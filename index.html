@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Horizon-X | NASA Space Mission Design Game</title>
+  <!-- Google Fonts Fallback for Tektur -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tektur:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Three.js Library for 3D FPS Facility Room -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Audio HUD Control (Top Right) -->
+  <div class="audio-control-hub">
+    <button id="audioToggleBtn" class="audio-btn" aria-label="Toggle Audio" title="Toggle Ambient Audio">
+      <svg id="audioIconOn" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+      </svg>
+      <svg id="audioIconOff" class="icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <line x1="23" y1="9" x2="17" y2="15"></line>
+        <line x1="17" y1="9" x2="23" y2="15"></line>
+      </svg>
+      <span class="audio-label">AUDIO: <span id="audioStatusText">OFF</span></span>
+    </button>
+  </div>
+
+  <!-- =========================================================================
+       SCREEN 1: MAIN MENU (Figma Node 378:2)
+       ========================================================================= -->
+  <section class="game-screen active" id="mainMenuScreen" data-node-id="378:2">
+    <!-- Nebula Starfield Layer -->
+    <div class="bg-nebula-container" aria-hidden="true">
+      <img src="assets/images/download (10) 1.png" alt="Cosmic Nebula" class="bg-nebula-img">
+    </div>
+
+    <!-- Saturn Planet Layer -->
+    <div class="bg-saturn-container" aria-hidden="true">
+      <img src="assets/images/Saturne 1.png" alt="Saturn" class="bg-saturn-img">
+    </div>
+
+    <!-- Ambient Overlay -->
+    <div class="ambient-overlay" aria-hidden="true"></div>
+
+    <!-- Center Content -->
+    <div class="menu-content">
+      <h1 class="game-title">Horizon-X</h1>
+      <nav class="menu-nav" aria-label="Main Navigation">
+        <button class="menu-item" id="btnStart" data-action="start">Start</button>
+        <button class="menu-item" id="btnRoom" data-action="room">Room</button>
+        <button class="menu-item" id="btnSettings" data-action="settings">Settings</button>
+      </nav>
+    </div>
+
+    <!-- Footers -->
+    <footer class="menu-footer">
+      <span class="footer-tag footer-credits">Made By ZeninXParth</span>
+      <span class="footer-tag footer-tagline">Nasa Space Design Game</span>
+    </footer>
+  </section>
+
+  <!-- =========================================================================
+       SCREEN 2: ROOM SCREEN (Figma Node 378:46)
+       ========================================================================= -->
+  <section class="game-screen" id="roomScreen" data-node-id="378:46">
+    <!-- Starfield Background -->
+    <div class="room-starfield-container" aria-hidden="true">
+      <img src="assets/images/download (9) 1.png" alt="Starfield" class="room-starfield-img">
+    </div>
+
+    <div class="room-layout">
+      <!-- Title: Room -->
+      <h1 class="room-title">Room</h1>
+
+      <!-- Section: Join Game -->
+      <div class="room-group">
+        <h2 class="room-label">Join Game</h2>
+        <div class="room-input-box">
+          <input type="text" id="joinGameInput" class="room-input" placeholder="ENTER ROOM IP / CODE" spellcheck="false" autocomplete="off">
+          <button id="joinGameSubmitBtn" class="room-icon-btn" aria-label="Join Game">
+            <svg class="room-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Action: Create the Private room -->
+      <button class="room-action-link" id="btnOpenPrivateRoom">
+        Create the Private room
+      </button>
+
+      <!-- Action: Back -->
+      <button class="room-back-btn" id="btnRoomBack">
+        Back
+      </button>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       SCREEN 3: CREATE THE PRIVATE ROOM SCREEN (Figma Node 378:72)
+       ========================================================================= -->
+  <section class="game-screen" id="pRoomScreen" data-node-id="378:72">
+    <!-- Starfield Background -->
+    <div class="room-starfield-container" aria-hidden="true">
+      <img src="assets/images/download (9) 1.png" alt="Starfield" class="room-starfield-img">
+    </div>
+
+    <div class="proom-layout">
+      <!-- Title: Create the Private room -->
+      <h1 class="proom-title">Create the Private room</h1>
+
+      <!-- Parameter 1: IP address -->
+      <div class="proom-group">
+        <label class="proom-label" for="ipAddressField">IP address</label>
+        <div class="room-input-box">
+          <input type="text" id="ipAddressField" class="room-input" value="192.168.1.104:7777" spellcheck="false">
+          <button id="btnRefreshIp" class="room-icon-btn" title="Refresh / Generate IP" aria-label="Refresh IP">
+            <svg class="room-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Parameter 2: Passcode -->
+      <div class="proom-group">
+        <label class="proom-label" for="passcodeField">Passcode</label>
+        <div class="room-input-box">
+          <input type="text" id="passcodeField" class="room-input" value="NASA-2026" spellcheck="false">
+          <button id="btnRefreshPasscode" class="room-icon-btn" title="Regenerate Passcode" aria-label="Refresh Passcode">
+            <svg class="room-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Parameter 3: No of Players -->
+      <div class="proom-group">
+        <span class="proom-label">No of Players</span>
+        <div class="room-input-box player-counter-box">
+          <button id="btnPlayerDec" class="room-icon-btn counter-arrow-btn" aria-label="Decrease Players">
+            <svg class="room-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+          </button>
+          <span id="playerCountDisplay" class="player-count-val">4</span>
+          <button id="btnPlayerInc" class="room-icon-btn counter-arrow-btn" aria-label="Increase Players">
+            <svg class="room-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Action: Back -->
+      <button class="room-back-btn" id="btnPRoomBack">
+        Back
+      </button>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       SCREEN 4: SETTINGS SCREEN (Figma Node 378:131)
+       ========================================================================= -->
+  <section class="game-screen" id="settingsScreen" data-node-id="378:131">
+    <!-- Starfield Background -->
+    <div class="room-starfield-container" aria-hidden="true">
+      <img src="assets/images/download (9) 1.png" alt="Starfield" class="room-starfield-img">
+    </div>
+
+    <div class="settings-layout">
+      <!-- Title: Settings -->
+      <h1 class="settings-title">Settings</h1>
+
+      <div class="settings-controls-list">
+        <!-- 1. Player Name -->
+        <div class="settings-group">
+          <label class="settings-label" for="settingPlayerName">Player Name</label>
+          <div class="settings-input-box">
+            <input type="text" id="settingPlayerName" class="settings-input" value="Player_0223" spellcheck="false">
+          </div>
+        </div>
+
+        <!-- 2. Master Volume -->
+        <div class="settings-group">
+          <label class="settings-label" for="sliderMasterVolume">Master Volume</label>
+          <div class="settings-slider-wrapper">
+            <input type="range" id="sliderMasterVolume" class="figma-range-slider" min="0" max="100" value="80" aria-label="Master Volume">
+          </div>
+        </div>
+
+        <!-- 3. Horizontal Sensitivity -->
+        <div class="settings-group">
+          <label class="settings-label" for="sliderHorizSens">Horizontal Sensitivity</label>
+          <div class="settings-slider-wrapper">
+            <input type="range" id="sliderHorizSens" class="figma-range-slider" min="1" max="100" value="80" aria-label="Horizontal Sensitivity">
+          </div>
+        </div>
+
+        <!-- 4. Vertical Sensitivity -->
+        <div class="settings-group">
+          <label class="settings-label" for="sliderVertSens">Vertical Sensitivity</label>
+          <div class="settings-slider-wrapper">
+            <input type="range" id="sliderVertSens" class="figma-range-slider" min="1" max="100" value="80" aria-label="Vertical Sensitivity">
+          </div>
+        </div>
+
+        <!-- 5. Instrument Volume -->
+        <div class="settings-group">
+          <label class="settings-label" for="sliderInstrumentVolume">Instrument Volume</label>
+          <div class="settings-slider-wrapper">
+            <input type="range" id="sliderInstrumentVolume" class="figma-range-slider" min="0" max="100" value="80" aria-label="Instrument Volume">
+          </div>
+        </div>
+      </div>
+
+      <!-- Action: Back -->
+      <button class="settings-back-btn" id="btnSettingsBack">
+        Back
+      </button>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       SCREEN: MISSIONS (Figma Node 391:2)
+       ========================================================================= -->
+  <section class="game-screen" id="missionsScreen" data-node-id="391:2">
+    <div class="room-starfield-container" aria-hidden="true">
+      <img src="assets/images/download (9) 1.png" alt="Starfield" class="room-starfield-img">
+    </div>
+
+    <div class="missions-layout">
+      <h1 class="missions-title">Missions</h1>
+
+      <div class="missions-grid">
+        <button class="mission-card" id="missionCard1" data-mission-id="earth-obs" aria-label="Mission 1">
+          <div class="mission-card-surface"></div>
+        </button>
+        <button class="mission-card" id="missionCard2" data-mission-id="deep-space" aria-label="Mission 2">
+          <div class="mission-card-surface"></div>
+        </button>
+      </div>
+
+      <button class="room-back-btn" id="btnMissionsBack">Back</button>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       SCREEN: OBJECTIVE (Figma Node 391:60)
+       ========================================================================= -->
+  <section class="game-screen" id="objectiveScreen" data-node-id="391:60">
+    <div class="room-starfield-container" aria-hidden="true">
+      <img src="assets/images/download (9) 1.png" alt="Starfield" class="room-starfield-img">
+    </div>
+
+    <div class="objective-layout">
+      <h1 class="objective-title">Objective</h1>
+
+      <div class="objective-card">
+        <div class="objective-card-surface"></div>
+      </div>
+
+      <div class="objective-footer-actions">
+        <button class="obj-action-btn" id="btnObjectivePrev">Previous</button>
+        <button class="obj-action-btn" id="btnObjectiveStart">Start</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Smooth Cinematic Transition Overlay -->
+  <div id="facilityTransitionOverlay" class="facility-transition-overlay" aria-hidden="true"></div>
+
+  <!-- =========================================================================
+       SCREEN 5: 3D FPS FACILITY ROOM (Figma Node 391:75)
+       ========================================================================= -->
+  <section class="game-screen" id="facilityScreen" data-node-id="391:75">
+    <div id="facility3dCanvasContainer" class="facility-canvas-container"></div>
+
+    <!-- HUD Overlay -->
+    <div class="fps-hud">
+      <!-- Crosshair -->
+      <div class="fps-crosshair" aria-hidden="true"></div>
+
+      <!-- Top Info Bar -->
+      <div class="fps-top-bar">
+        <span class="fps-badge">FACILITY RESEARCH CHAMBER // PERSPECTIVE MODE</span>
+        <span id="hudCoordinates" class="fps-coordinates">X: 0.0m | Z: 4.8m</span>
+        <button id="btnExitFacility" class="fps-exit-btn">EXIT TO MENU [ESC]</button>
+      </div>
+
+      <!-- Center Click to Focus Prompt -->
+      <div id="hudLockPrompt" class="fps-center-prompt">
+        <p class="fps-prompt-title">CLICK SCREEN TO CONTROL CAMERA</p>
+        <p class="fps-prompt-sub">[WASD] Walk | [MOUSE] Look Around (360°) | [SHIFT] Sprint</p>
+      </div>
+
+      <!-- Context Interaction Prompt (When near desk terminal) -->
+      <div id="hudConsolePrompt" class="fps-interaction-prompt">
+        <span class="fps-key-pill">E</span>
+        <span>ACCESS MISSION CONSOLE</span>
+      </div>
+
+      <!-- Bottom Controls Guide -->
+      <div class="fps-bottom-bar">
+        <span>[W A S D] MOVE</span>
+        <span>[MOUSE] LOOK</span>
+        <span>[SHIFT] SPRINT</span>
+        <span>[ESC] RELEASE MOUSE</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       CONFIRMATION POP-UP (Figma Node 381:273)
+       ========================================================================= -->
+  <div id="confirmationOverlay" class="confirmation-overlay hidden" aria-hidden="true" data-node-id="381:273">
+    <div class="confirmation-modal">
+      <p id="confirmationQuestionText" class="confirmation-question">Confirmation Question?</p>
+      <div class="confirmation-actions">
+        <button id="btnConfirmNo" class="confirm-btn confirm-btn-no">No</button>
+        <button id="btnConfirmYes" class="confirm-btn confirm-btn-yes">YES</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Audio Elements -->
+  <audio id="bgMusic" src="assets/audio/Bg-music-calm.mp3" loop preload="auto"></audio>
+  <audio id="clickSfx" src="assets/audio/click-audio-modern.wav" preload="auto"></audio>
+
+  <script src="facility3d.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

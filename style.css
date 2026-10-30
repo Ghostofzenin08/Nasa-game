@@ -1,0 +1,1074 @@
+/* ==========================================================================
+   Horizon-X | NASA Space Mission Design Game
+   Main Menu & Room Screens Stylesheet (Desktop Responsive)
+   Font-Family: Tektur
+   ========================================================================== */
+
+/* --- 1. Font Definitions (Tektur) --- */
+@font-face {
+  font-family: 'Tektur';
+  src: url('assets/fonts/Tektur/Tektur-VariableFont_wdth,wght.ttf') format('truetype-variations'),
+       url('assets/fonts/Tektur/static/Tektur-Regular.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Tektur';
+  src: url('assets/fonts/Tektur/static/Tektur-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Tektur';
+  src: url('assets/fonts/Tektur/static/Tektur-Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Tektur';
+  src: url('assets/fonts/Tektur/static/Tektur-SemiBold.ttf') format('truetype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Tektur';
+  src: url('assets/fonts/Tektur/static/Tektur-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* --- 2. CSS Variables & Reset --- */
+:root {
+  --color-bg-space: #02010a;
+  --color-text-primary: #ffffff;
+  --color-text-muted: rgba(255, 255, 255, 0.25);
+  --color-box-bg: rgba(217, 217, 217, 0.05);
+  --font-family-base: 'Tektur', sans-serif;
+  --transition-smooth: opacity 0.2s ease;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--color-bg-space);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-base);
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* --- 3. Screen View Management --- */
+.game-screen {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background-color: var(--color-bg-space);
+  display: none;
+}
+
+.game-screen.active {
+  display: block;
+}
+
+/* --- 4. Audio Control HUD (Top Right) --- */
+.audio-control-hub {
+  position: fixed;
+  top: clamp(20px, 3vh, 36px);
+  right: clamp(24px, 3.5vw, 48px);
+  z-index: 100;
+}
+
+.audio-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(10, 7, 28, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 8px 18px;
+  border-radius: 999px;
+  color: rgba(255, 255, 255, 0.75);
+  font-family: var(--font-family-base);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: var(--transition-smooth);
+}
+
+.audio-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+
+.audio-btn .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.audio-btn .icon.hidden {
+  display: none;
+}
+
+/* ==========================================================================
+   SCREEN 1: MAIN MENU (Node 378:2)
+   ========================================================================== */
+
+/* Nebula Background */
+.bg-nebula-container {
+  position: absolute;
+  left: 0;
+  top: -1.2px;
+  width: 110vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bg-nebula-img {
+  width: 100%;
+  height: auto;
+  min-height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+  transform: rotate(-90.07deg) scale(1.1);
+  transform-origin: center center;
+  mix-blend-mode: screen;
+}
+
+/* Saturn Planet */
+.bg-saturn-container {
+  position: absolute;
+  left: -46.4vw;
+  top: -42vh;
+  width: 104.5vw;
+  height: 127.6vh;
+  pointer-events: none;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bg-saturn-img {
+  width: 96%;
+  height: auto;
+  opacity: 0.55;
+  transform: rotate(21.12deg);
+  transform-origin: center center;
+}
+
+.ambient-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  background: radial-gradient(circle at 50% 50%, rgba(2, 1, 10, 0) 30%, rgba(2, 1, 10, 0.8) 100%);
+}
+
+/* Menu Content */
+.menu-content {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.game-title {
+  font-size: clamp(4.5rem, 6.25vw, 7.5rem); /* 120px at 1920px */
+  font-weight: 500;
+  line-height: normal;
+  color: var(--color-text-primary);
+  margin-bottom: clamp(2.2rem, 4.5vh, 4rem);
+  white-space: nowrap;
+}
+
+.menu-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(18px, 3vh, 32px);
+  width: auto;
+}
+
+.menu-item {
+  background: transparent;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  padding: 0;
+  margin: 0;
+  display: block;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-base);
+  font-size: clamp(2rem, 2.86vw, 3.44rem); /* 55px at 1920px */
+  font-weight: 400;
+  line-height: normal;
+  text-align: center;
+  transition: var(--transition-smooth);
+}
+
+.menu-item:hover {
+  opacity: 0.75;
+}
+
+.menu-item:active {
+  opacity: 0.5;
+}
+
+/* Footers */
+.menu-footer {
+  position: absolute;
+  bottom: clamp(20px, 4vh, 48px);
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 clamp(32px, 7vw, 135px);
+}
+
+.footer-tag {
+  font-size: clamp(0.95rem, 1.3vw, 1.56rem); /* 25px at 1920px */
+  font-weight: 500;
+  color: var(--color-text-primary);
+  opacity: 0.25;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.footer-credits {
+  text-align: left;
+}
+
+.footer-tagline {
+  margin-right: clamp(10px, 12vw, 180px);
+  text-align: right;
+}
+
+/* ==========================================================================
+   SHARED ROOM BACKGROUND (Starfield download (9) 1.png)
+   ========================================================================== */
+.room-starfield-container {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.room-starfield-img {
+  width: 100vw;
+  height: 100vh;
+  object-fit: cover;
+  opacity: 0.55;
+  transform: rotate(89.86deg) scale(1.1);
+  transform-origin: center center;
+}
+
+/* ==========================================================================
+   SCREEN 2: ROOM SCREEN (Node 378:46)
+   ========================================================================== */
+.room-layout {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 678px;
+  padding: 0 20px;
+}
+
+.room-title {
+  font-size: clamp(2.5rem, 3.8vw, 55px);
+  font-weight: 400;
+  color: var(--color-text-primary);
+  line-height: normal;
+  text-align: center;
+  margin-bottom: clamp(45px, 8vh, 85px);
+}
+
+.room-group {
+  width: 100%;
+  max-width: 678px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: clamp(40px, 6.5vh, 65px);
+}
+
+.room-label {
+  font-size: clamp(1.8rem, 2.4vw, 35px);
+  font-weight: 400;
+  color: var(--color-text-primary);
+  line-height: normal;
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.room-input-box {
+  width: 100%;
+  max-width: 678px;
+  height: 71px;
+  background: var(--color-box-bg);
+  border: 1px solid #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px 0 24px;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.room-input-box:focus-within {
+  border-color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.room-input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #ffffff;
+  font-family: var(--font-family-base);
+  font-size: clamp(1.2rem, 1.8vw, 26px);
+  font-weight: 400;
+  width: 100%;
+  letter-spacing: 2px;
+}
+
+.room-input::placeholder {
+  color: rgba(255, 255, 255, 0.3);
+  font-size: clamp(1rem, 1.4vw, 20px);
+  letter-spacing: 2px;
+}
+
+.room-icon-btn {
+  background: transparent;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  transition: var(--transition-smooth);
+  flex-shrink: 0;
+}
+
+.room-icon-btn:hover {
+  opacity: 0.65;
+}
+
+.room-icon-btn:active {
+  transform: scale(0.92);
+}
+
+.room-svg {
+  width: 32px;
+  height: 32px;
+  stroke: #ffffff;
+}
+
+.room-action-link {
+  background: transparent;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  font-family: var(--font-family-base);
+  font-size: clamp(1.6rem, 2.4vw, 35px);
+  font-weight: 400;
+  color: var(--color-text-primary);
+  line-height: normal;
+  text-align: center;
+  margin-bottom: clamp(50px, 8.5vh, 95px);
+  transition: var(--transition-smooth);
+}
+
+.room-action-link:hover {
+  opacity: 0.7;
+}
+
+.room-back-btn {
+  background: transparent;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  font-family: var(--font-family-base);
+  font-size: clamp(1.6rem, 2.4vw, 35px);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  line-height: normal;
+  text-align: center;
+  transition: var(--transition-smooth);
+}
+
+.room-back-btn:hover {
+  opacity: 0.7;
+}
+
+/* ==========================================================================
+   SCREEN 3: CREATE THE PRIVATE ROOM (Node 378:72)
+   ========================================================================== */
+.proom-layout {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 678px;
+  padding: 0 20px;
+}
+
+.proom-title {
+  font-size: clamp(1.8rem, 2.4vw, 35px);
+  font-weight: 400;
+  color: var(--color-text-primary);
+  line-height: normal;
+  text-align: center;
+  margin-bottom: clamp(24px, 4vh, 44px);
+}
+
+.proom-group {
+  width: 100%;
+  max-width: 678px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: clamp(18px, 3vh, 32px);
+}
+
+.proom-label {
+  font-size: clamp(1.6rem, 2.4vw, 35px);
+  font-weight: 400;
+  color: var(--color-text-primary);
+  line-height: normal;
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+/* Player Counter Specific Box */
+.player-counter-box {
+  padding: 0 32px;
+}
+
+.player-count-val {
+  font-family: var(--font-family-base);
+  font-size: clamp(1.8rem, 2.4vw, 35px);
+  font-weight: 400;
+  color: #ffffff;
+  line-height: normal;
+}
+
+.counter-arrow-btn {
+  width: 48px;
+  height: 48px;
+}
+
+.counter-arrow-btn .room-svg {
+  width: 36px;
+  height: 36px;
+}
+
+#btnPRoomBack {
+  margin-top: clamp(16px, 2.5vh, 28px);
+}
+
+/* ==========================================================================
+   SCREEN 4: SETTINGS SCREEN (Node 378:131)
+   ========================================================================== */
+.settings-layout {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 633px;
+  max-height: 96vh;
+  overflow-y: auto;
+  padding: clamp(10px, 2vh, 24px) 20px;
+  scrollbar-width: none; /* Hide default scrollbar for sleek HUD look */
+}
+
+.settings-layout::-webkit-scrollbar {
+  display: none;
+}
+
+.settings-title {
+  font-size: clamp(1.8rem, 2.4vw, 35px);
+  font-weight: 400;
+  color: var(--color-text-primary);
+  line-height: normal;
+  text-align: center;
+  margin-bottom: clamp(20px, 3.5vh, 40px);
+}
+
+.settings-controls-list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(14px, 2.8vh, 32px);
+  width: 100%;
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.settings-label {
+  font-size: clamp(1.5rem, 2.2vw, 35px);
+  font-weight: 400;
+  color: var(--color-text-primary);
+  line-height: normal;
+  text-align: center;
+  margin-bottom: clamp(8px, 1.6vh, 16px);
+  white-space: nowrap;
+}
+
+/* Player Name Box */
+.settings-input-box {
+  width: 100%;
+  max-width: 580px;
+  height: 71px;
+  background: var(--color-box-bg);
+  border: 1px solid #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+}
+
+.settings-input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #ffffff;
+  opacity: 0.65;
+  font-family: var(--font-family-base);
+  font-size: clamp(1.6rem, 2.2vw, 35px);
+  font-weight: 400;
+  text-align: center;
+  width: 100%;
+  letter-spacing: 1px;
+}
+
+.settings-input:focus {
+  opacity: 1;
+}
+
+/* Custom Sliders matching Figma exact Slider SVG */
+.settings-slider-wrapper {
+  width: 100%;
+  max-width: 626px;
+  height: 35px;
+  display: flex;
+  align-items: center;
+}
+
+.figma-range-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.28);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+  margin: 0;
+  padding: 0;
+}
+
+/* Slider Thumb: WebKit */
+.figma-range-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.figma-range-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+.figma-range-slider::-webkit-slider-thumb:active {
+  transform: scale(0.95);
+}
+
+/* Slider Thumb: Firefox */
+.figma-range-slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.figma-range-slider::-moz-range-thumb:hover {
+  transform: scale(1.15);
+}
+
+.figma-range-slider::-moz-range-thumb:active {
+  transform: scale(0.95);
+}
+
+.settings-back-btn {
+  background: transparent;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  font-family: var(--font-family-base);
+  font-size: clamp(1.6rem, 2.4vw, 35px);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  line-height: normal;
+  text-align: center;
+  margin-top: clamp(20px, 3.5vh, 40px);
+  transition: var(--transition-smooth);
+}
+
+.settings-back-btn:hover {
+  opacity: 0.7;
+}
+
+/* ==========================================================================
+   CONFIRMATION POP-UP (Figma Node 381:273)
+   ========================================================================== */
+.confirmation-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(1, 0, 6, 0.7);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.confirmation-overlay.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.confirmation-modal {
+  width: 90%;
+  max-width: 1305px;
+  height: clamp(380px, 49vh, 529px);
+  background: #010006;
+  border: 1px solid #d9d9d9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(24px, 4vh, 48px) clamp(20px, 4vw, 60px);
+  box-sizing: border-box;
+}
+
+.confirmation-question {
+  font-family: var(--font-family-base);
+  font-size: clamp(2rem, 3.8vw, 55px);
+  font-weight: 400;
+  color: var(--color-text-primary);
+  line-height: normal;
+  text-align: center;
+  margin-bottom: clamp(36px, 6.5vh, 65px);
+  white-space: nowrap;
+}
+
+.confirmation-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 1.5vw, 14px);
+  width: 100%;
+}
+
+.confirm-btn {
+  width: 100%;
+  max-width: 371px;
+  height: clamp(65px, 8.3vh, 90px);
+  border: 1px solid #d9d9d9;
+  font-family: var(--font-family-base);
+  font-size: clamp(1.6rem, 2.4vw, 35px);
+  font-weight: 400;
+  color: var(--color-text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  outline: none;
+  transition: var(--transition-smooth);
+}
+
+.confirm-btn-no {
+  background: #010006;
+}
+
+.confirm-btn-no:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.confirm-btn-yes {
+  background: rgba(209, 208, 221, 0.25);
+}
+
+.confirm-btn-yes:hover {
+  background: rgba(209, 208, 221, 0.38);
+}
+
+.confirm-btn:active {
+  transform: scale(0.98);
+}
+
+/* ==========================================================================
+   SCREEN 5: 3D FPS FACILITY ROOM (Figma Node 391:75)
+   ========================================================================== */
+.facility-canvas-container {
+  position: absolute;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background: #fcf6e6;
+  cursor: crosshair;
+}
+
+.facility-canvas-container canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+/* Minimalist Retro/Sci-Fi HUD */
+.fps-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(16px, 2.5vh, 32px) clamp(20px, 3vw, 40px);
+}
+
+.fps-crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(17, 17, 19, 0.75);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85);
+  pointer-events: none;
+}
+
+.fps-top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.fps-badge {
+  font-family: var(--font-family-base);
+  font-size: 13px;
+  font-weight: 600;
+  color: #111113;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid #111113;
+  padding: 6px 14px;
+  letter-spacing: 1.5px;
+}
+
+.fps-coordinates {
+  font-family: var(--font-family-base);
+  font-size: 13px;
+  font-weight: 500;
+  color: #111113;
+  letter-spacing: 1px;
+}
+
+.fps-exit-btn {
+  pointer-events: auto;
+  background: #111113;
+  color: #ffffff;
+  border: 1px solid #111113;
+  font-family: var(--font-family-base);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 18px;
+  cursor: pointer;
+  letter-spacing: 1.5px;
+  transition: opacity 0.2s ease;
+}
+
+.fps-exit-btn:hover {
+  opacity: 0.8;
+}
+
+.fps-center-prompt {
+  align-self: center;
+  text-align: center;
+  background: rgba(17, 17, 19, 0.88);
+  color: #ffffff;
+  padding: 18px 32px;
+  border: 1px solid #ffffff;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  transition: opacity 0.2s ease;
+}
+
+.fps-prompt-title {
+  font-family: var(--font-family-base);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  margin-bottom: 6px;
+}
+
+.fps-prompt-sub {
+  font-family: var(--font-family-base);
+  font-size: 13px;
+  font-weight: 400;
+  opacity: 0.85;
+  letter-spacing: 1px;
+}
+
+.fps-interaction-prompt {
+  display: none;
+  align-self: center;
+  margin-bottom: 40px;
+  background: rgba(17, 17, 19, 0.9);
+  border: 1px solid #ffffff;
+  color: #ffffff;
+  padding: 10px 22px;
+  font-family: var(--font-family-base);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+}
+
+.fps-key-pill {
+  background: #ffffff;
+  color: #111113;
+  padding: 2px 8px;
+  border-radius: 4px;
+  margin-right: 8px;
+  font-weight: 700;
+}
+
+.fps-bottom-bar {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  width: 100%;
+  font-family: var(--font-family-base);
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(17, 17, 19, 0.7);
+  letter-spacing: 1.5px;
+}
+
+/* ==========================================================================
+   SCREEN: MISSIONS (Figma Node 391:2)
+   ========================================================================== */
+.missions-layout {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 1200px;
+  padding: 0 20px;
+}
+
+.missions-title {
+  font-size: clamp(2.5rem, 3.8vw, 55px);
+  font-weight: 400;
+  color: var(--color-text-primary);
+  line-height: normal;
+  text-align: center;
+  margin-bottom: clamp(40px, 6.5vh, 70px);
+}
+
+.missions-grid {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(12px, 1.5vw, 16px);
+  width: 100%;
+}
+
+.mission-card {
+  width: clamp(280px, 36.5vw, 525px);
+  height: clamp(220px, 37.5vh, 405px);
+  background: #2b2b2b;
+  opacity: 0.8;
+  border-radius: 2px;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  padding: 0;
+}
+
+.mission-card:hover {
+  opacity: 0.95;
+  transform: translateY(-3px);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+}
+
+.mission-card:active {
+  transform: scale(0.98);
+}
+
+#btnMissionsBack {
+  margin-top: clamp(35px, 6.5vh, 75px);
+}
+
+/* ==========================================================================
+   SCREEN: OBJECTIVE (Figma Node 391:60)
+   ========================================================================== */
+.objective-layout {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 1086px;
+  padding: 0 20px;
+}
+
+.objective-title {
+  font-size: clamp(2.5rem, 3.8vw, 55px);
+  font-weight: 400;
+  color: var(--color-text-primary);
+  line-height: normal;
+  text-align: center;
+  margin-bottom: clamp(20px, 3.5vh, 40px);
+}
+
+.objective-card {
+  width: 100%;
+  max-width: 1086px;
+  height: clamp(360px, 61vh, 658px);
+  background: #2b2b2b;
+  border: 2px solid rgba(209, 208, 221, 0.25);
+  border-radius: 2px;
+  opacity: 0.8;
+  box-sizing: border-box;
+}
+
+.objective-footer-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin-top: clamp(24px, 4vh, 48px);
+}
+
+.obj-action-btn {
+  background: transparent;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  font-family: var(--font-family-base);
+  font-size: clamp(1.6rem, 2.4vw, 35px);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  line-height: normal;
+  transition: opacity 0.2s ease;
+}
+
+.obj-action-btn:hover {
+  opacity: 0.7;
+}
+
+.obj-action-btn:active {
+  transform: scale(0.96);
+}
+
+/* Smooth Transition Overlay */
+.facility-transition-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.facility-transition-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
