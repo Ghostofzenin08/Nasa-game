@@ -1452,6 +1452,86 @@ class Workbench3D {
     this.renderer.render(this.scene, this.camera);
   }
 
+  getState() {
+    return {
+      currentStep: this.currentStep,
+      isComplete: this.isComplete,
+      pgtEquipped: this.pgtEquipped,
+      pgtMode: this.pgtMode,
+      pgtTorqueSetting: this.pgtTorqueSetting,
+      bolts: this.bolts.map(b => ({ id: b.id, unbolted: b.unbolted, torqued: b.torqued })),
+      damagedGyroScrapped: this.damagedGyroScrapped,
+      guidePinsInstalled: [...this.guidePinsInstalled],
+      newGyroMounted: this.newGyroMounted
+    };
+  }
+
+  restoreState(s) {
+    if (!s) return;
+    this.currentStep = s.currentStep || this.currentStep;
+    this.isComplete = !!s.isComplete;
+    this.pgtEquipped = !!s.pgtEquipped;
+    this.pgtMode = s.pgtMode || this.pgtMode;
+    this.pgtTorqueSetting = s.pgtTorqueSetting !== undefined ? s.pgtTorqueSetting : 30.0;
+
+    if (s.damagedGyroScrapped) {
+      this.damagedGyroScrapped = true;
+      if (this.damagedGyroGroup) {
+        this.damagedGyroGroup.position.set(-3.2, 0.2, -0.6);
+        this.damagedGyroGroup.scale.set(0.6, 0.6, 0.6);
+      }
+    }
+
+    if (s.guidePinsInstalled && Array.isArray(s.guidePinsInstalled)) {
+      s.guidePinsInstalled.forEach((installed, pinIdx) => {
+        if (installed && !this.guidePinsInstalled[pinIdx]) {
+          const holeIdx = pinIdx === 0 ? 0 : 3;
+          this.installGuidePin(pinIdx, holeIdx);
+        }
+      });
+    }
+
+    if (s.newGyroMounted) {
+      this.newGyroMounted = true;
+      if (this.newGyroGroup) {
+        this.newGyroGroup.position.set(0, 0.35, 0);
+      }
+    }
+
+    if (s.bolts && Array.isArray(s.bolts)) {
+      s.bolts.forEach((savedB, idx) => {
+        if (this.bolts[idx]) {
+          this.bolts[idx].unbolted = !!savedB.unbolted;
+          this.bolts[idx].torqued = !!savedB.torqued;
+          if (this.bolts[idx].mesh) {
+            if (this.bolts[idx].unbolted && !s.newGyroMounted) {
+              this.bolts[idx].mesh.visible = false;
+            } else if (s.newGyroMounted) {
+              this.bolts[idx].mesh.visible = true;
+              if (this.bolts[idx].torqued) {
+                this.bolts[idx].mesh.position.y = this.bolts[idx].pos[1];
+                if (this.bolts[idx].mesh.userData && this.bolts[idx].mesh.userData.checkMesh) {
+                  this.bolts[idx].mesh.userData.checkMesh.visible = true;
+                }
+              } else {
+                this.bolts[idx].mesh.position.y = this.bolts[idx].pos[1] + 0.35;
+              }
+            }
+          }
+        }
+      });
+    }
+
+    if (this.isComplete) {
+      if (this.moduleCompletionCheck) {
+        this.moduleCompletionCheck.visible = true;
+      }
+    }
+
+    this.updateTaskPanel();
+    this.updatePgtHudUI();
+  }
+
   onResize() {
     if (!this.container || !this.renderer || !this.camera) return;
     const width = this.container.clientWidth;

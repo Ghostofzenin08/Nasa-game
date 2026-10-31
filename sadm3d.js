@@ -1068,6 +1068,61 @@ class Sadm3D {
     this.renderer.render(this.scene, this.camera);
   }
 
+  getState() {
+    return {
+      currentStep: this.currentStep,
+      isComplete: this.isComplete,
+      crankProgress: this.crankProgress,
+      latchLocked: this.latchLocked,
+      damperInstalled: this.damperInstalled,
+      toggleSwitchFlipped: this.toggleSwitchFlipped,
+      motorRunning: this.motorRunning,
+      warningBeaconState: this.warningBeaconState
+    };
+  }
+
+  restoreState(s) {
+    if (!s) return;
+    this.currentStep = s.currentStep || this.currentStep;
+    this.isComplete = !!s.isComplete;
+    this.crankProgress = s.crankProgress || 0;
+    this.latchLocked = !!s.latchLocked;
+    this.damperInstalled = !!s.damperInstalled;
+    this.toggleSwitchFlipped = !!s.toggleSwitchFlipped;
+    this.motorRunning = !!s.motorRunning;
+    this.warningBeaconState = s.warningBeaconState || this.warningBeaconState;
+
+    if (this.latchLocked) {
+      this.jitterAmount = 0.01;
+      if (this.driveShaft) this.driveShaft.rotation.z = Math.PI * 2 * 3;
+      if (this.hexKeyGroup) this.hexKeyGroup.visible = false;
+    }
+
+    if (this.damperInstalled) {
+      this.jitterAmount = 0.0;
+      if (this.damperToolGroup) this.damperToolGroup.visible = false;
+      if (this.ghostDamper) this.ghostDamper.visible = false;
+      if (this.installedDamperMesh) this.installedDamperMesh.visible = true;
+    }
+
+    if (this.toggleSwitchFlipped) {
+      if (this.switchLever) {
+        this.switchLever.rotation.x = Math.PI / 4;
+      }
+      if (this.beaconMat) {
+        this.beaconMat.color.setHex(0x059669);
+        this.beaconMat.emissive.setHex(0x10b981);
+        this.beaconMat.emissiveIntensity = 1.2;
+      }
+      if (this.beaconLight) {
+        this.beaconLight.color.setHex(0x10b981);
+        this.beaconLight.intensity = 2.0;
+      }
+    }
+
+    this.updateTaskPanel();
+  }
+
   onResize() {
     if (!this.container || !this.renderer || !this.camera) return;
     const width = this.container.clientWidth;

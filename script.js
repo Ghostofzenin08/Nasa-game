@@ -184,6 +184,7 @@ document.addEventListener('DOMContentLoaded', () => {
       window.location.hash = screenKey;
 
       if (screenKey === 'facility') {
+        gameState.hasEnteredFacility = true;
         if (!facilityRoomInstance && window.FacilityFPSRoom) {
           facilityRoomInstance = new window.FacilityFPSRoom('facility3dCanvasContainer');
         }
@@ -195,7 +196,9 @@ document.addEventListener('DOMContentLoaded', () => {
         updatePlayerFrameUI();
         updateMissionChecklistUI();
         // Trigger Phase 1 Facility Controller Transmission
-        initFacilityCommsSequence();
+        if (!gameState.commsDone) {
+          initFacilityCommsSequence();
+        }
       }
     }
   }
@@ -212,11 +215,25 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // --- Main Menu Navigation ---
+  const SAVE_KEY = 'nasa_space_design_autosave';
+  const btnContinue = document.getElementById('btnContinue');
+  const continueBadge = document.getElementById('continueBadge');
   const btnStart = document.getElementById('btnStart');
   const btnRoom = document.getElementById('btnRoom');
   const btnSettings = document.getElementById('btnSettings');
 
-  if (btnStart) btnStart.addEventListener('click', () => showScreen('missions'));
+  if (btnContinue) {
+    btnContinue.addEventListener('click', () => {
+      loadAutoSave();
+    });
+  }
+
+  if (btnStart) {
+    btnStart.addEventListener('click', () => {
+      resetGameState();
+      showScreen('missions');
+    });
+  }
   if (btnRoom) btnRoom.addEventListener('click', () => showScreen('room'));
   if (btnSettings) {
     btnSettings.addEventListener('click', () => {
@@ -266,13 +283,18 @@ document.addEventListener('DOMContentLoaded', () => {
   // Facility Exit Button
   const btnExitFacility = document.getElementById('btnExitFacility');
   if (btnExitFacility) {
-    btnExitFacility.addEventListener('click', () => showScreen('menu'));
+    btnExitFacility.addEventListener('click', () => {
+      autoSaveGame();
+      showScreen('menu');
+      updateContinueButtonState();
+    });
   }
 
   // =========================================================================
   // PHASE 1: GAME STATE & MECHANICAL DEPARTMENT ARCHITECTURE
   // =========================================================================
   const gameState = {
+    hasEnteredFacility: false,
     isCheckedIn: false,
     operatorName: 'Engineer Apprentice',
     checkInTimestamp: null,
@@ -292,8 +314,264 @@ document.addEventListener('DOMContentLoaded', () => {
     },
     damperInstalled: false,
     subtask01Complete: false,
-    subtask02Complete: false
+    subtask02Complete: false,
+    commsDone: false
   };
+
+  let lastSavedFacilityPlayer = null;
+  let lastSavedWb3dState = null;
+  let lastSavedSadmState = null;
+
+  function resetGameState() {
+    gameState.hasEnteredFacility = false;
+    gameState.isCheckedIn = false;
+    gameState.operatorName = 'Engineer Apprentice';
+    gameState.checkInTimestamp = null;
+    if (gameState.durationInterval) {
+      clearInterval(gameState.durationInterval);
+      gameState.durationInterval = null;
+    }
+    gameState.budget = 150000;
+    gameState.purchased = {};
+    gameState.playerFrame = [];
+    gameState.selectedSlot = 0;
+    gameState.papersChecked = false;
+    gameState.inventory = {
+      pgt: false,
+      pins: false,
+      gyro: false,
+      hex: false,
+      damper: false,
+      sadm: false
+    };
+    gameState.damperInstalled = false;
+    gameState.subtask01Complete = false;
+    gameState.subtask02Complete = false;
+    gameState.commsDone = false;
+    lastSavedFacilityPlayer = null;
+    lastSavedWb3dState = null;
+    lastSavedSadmState = null;
+    if (workbench3DInstance) {
+      try { workbench3DInstance.destroy(); } catch (e) {}
+      workbench3DInstance = null;
+    }
+    if (sadm3DInstance) {
+      try { sadm3DInstance.destroy(); } catch (e) {}
+      sadm3DInstance = null;
+    }
+  }
+
+  function autoSaveGame() {
+    try {
+      if (!gameState.hasEnteredFacility && !gameState.isCheckedIn && gameState.budget === 150000 && gameState.playerFrame.length === 0) {
+        return;
+      }
+
+      let currentFacilityPlayer = null;
+      if (facilityRoomInstance && facilityRoomInstance.player) {
+        currentFacilityPlayer = {
+          x: facilityRoomInstance.player.pos.x,
+          y: facilityRoomInstance.player.pos.y,
+          z: facilityRoomInstance.player.pos.z,
+          yaw: facilityRoomInstance.player.yaw,
+          pitch: facilityRoomInstance.player.pitch
+        };
+        lastSavedFacilityPlayer = currentFacilityPlayer;
+      } else {
+        currentFacilityPlayer = lastSavedFacilityPlayer;
+      }
+
+      if (workbench3DInstance && workbench3DInstance.getState) {
+        lastSavedWb3dState = workbench3DInstance.getState();
+      }
+      if (sadm3DInstance && sadm3DInstance.getState) {
+        lastSavedSadmState = sadm3DInstance.getState();
+      }
+
+      const savePayload = {
+        version: 1,
+        savedAt: Date.now(),
+        gameState: {
+          hasEnteredFacility: !!gameState.hasEnteredFacility,
+          isCheckedIn: !!gameState.isCheckedIn,
+          operatorName: gameState.operatorName || 'Engineer Apprentice',
+          checkInTimestamp: gameState.checkInTimestamp ? gameState.checkInTimestamp.toISOString() : null,
+          budget: gameState.budget,
+          purchased: gameState.purchased || {},
+          playerFrame: gameState.playerFrame || [],
+          selectedSlot: gameState.selectedSlot || 0,
+          papersChecked: !!gameState.papersChecked,
+          inventory: gameState.inventory || {},
+          damperInstalled: !!gameState.damperInstalled,
+          subtask01Complete: !!gameState.subtask01Complete,
+          subtask02Complete: !!gameState.subtask02Complete,
+          commsDone: !!gameState.commsDone
+        },
+        facilityPlayer: currentFacilityPlayer,
+        workbench3d: lastSavedWb3dState,
+        sadm3d: lastSavedSadmState
+      };
+
+      localStorage.setItem(SAVE_KEY, JSON.stringify(savePayload));
+      updateContinueButtonState();
+    } catch (e) {
+      console.warn('Auto-save error:', e);
+    }
+  }
+
+  function updateContinueButtonState() {
+    if (!btnContinue) return;
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) {
+        btnContinue.disabled = true;
+        if (continueBadge) continueBadge.classList.add('hidden');
+        return;
+      }
+
+      const data = JSON.parse(raw);
+      if (!data || !data.savedAt || !data.gameState) {
+        btnContinue.disabled = true;
+        if (continueBadge) continueBadge.classList.add('hidden');
+        return;
+      }
+
+      btnContinue.disabled = false;
+      if (continueBadge) {
+        continueBadge.classList.remove('hidden');
+        const diffMs = Math.max(0, Date.now() - data.savedAt);
+        const mins = Math.floor(diffMs / 60000);
+        if (mins < 1) {
+          continueBadge.textContent = 'AUTO-SAVED: JUST NOW';
+        } else if (mins < 60) {
+          continueBadge.textContent = `AUTO-SAVED: ${mins}M AGO`;
+        } else {
+          const hours = Math.floor(mins / 60);
+          continueBadge.textContent = `AUTO-SAVED: ${hours}H AGO`;
+        }
+      }
+    } catch (e) {
+      btnContinue.disabled = true;
+      if (continueBadge) continueBadge.classList.add('hidden');
+    }
+  }
+
+  function loadAutoSave() {
+    playClick();
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) {
+        showToast('No auto-save found. Starting fresh mission.', '⚠️');
+        return;
+      }
+      const data = JSON.parse(raw);
+      if (!data || !data.gameState) {
+        showToast('Auto-save data corrupted.', '⚠️');
+        return;
+      }
+
+      // 1. Restore gameState
+      Object.assign(gameState, data.gameState);
+
+      if (gameState.checkInTimestamp) {
+        gameState.checkInTimestamp = new Date(gameState.checkInTimestamp);
+        if (gameState.isCheckedIn) {
+          if (gameState.durationInterval) clearInterval(gameState.durationInterval);
+          gameState.durationInterval = setInterval(() => {
+            if (!gameState.isCheckedIn || !gameState.checkInTimestamp) return;
+            const diffMs = Date.now() - gameState.checkInTimestamp.getTime();
+            const totalSec = Math.floor(diffMs / 1000);
+            const hh = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+            const mm = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+            const ss = String(totalSec % 60).padStart(2, '0');
+            if (sessionLogDuration) {
+              sessionLogDuration.innerHTML = `<span>Active Working Duration:</span> <span>${hh}:${mm}:${ss}</span>`;
+            }
+          }, 1000);
+        }
+      }
+
+      // 2. Cache 3D states
+      lastSavedFacilityPlayer = data.facilityPlayer || null;
+      lastSavedWb3dState = data.workbench3d || null;
+      lastSavedSadmState = data.sadm3d || null;
+
+      // 3. Switch directly to Facility room
+      showScreen('facility');
+
+      // 4. Restore 3D player position in facilityRoomInstance
+      if (lastSavedFacilityPlayer && facilityRoomInstance && facilityRoomInstance.player) {
+        facilityRoomInstance.player.pos.x = lastSavedFacilityPlayer.x;
+        facilityRoomInstance.player.pos.y = lastSavedFacilityPlayer.y || 1.7;
+        facilityRoomInstance.player.pos.z = lastSavedFacilityPlayer.z;
+        if (typeof lastSavedFacilityPlayer.yaw === 'number') {
+          facilityRoomInstance.player.yaw = lastSavedFacilityPlayer.yaw;
+          facilityRoomInstance.player.pitch = lastSavedFacilityPlayer.pitch || 0;
+        }
+        if (facilityRoomInstance.camera) {
+          facilityRoomInstance.camera.position.set(
+            facilityRoomInstance.player.pos.x,
+            facilityRoomInstance.player.pos.y,
+            facilityRoomInstance.player.pos.z
+          );
+          facilityRoomInstance.camera.rotation.y = facilityRoomInstance.player.yaw;
+          facilityRoomInstance.camera.rotation.x = facilityRoomInstance.player.pitch;
+        }
+      }
+
+      // 5. Dismiss comms if already completed
+      if (gameState.commsDone) {
+        closeComms();
+      }
+
+      // 6. Update all UI components
+      updatePlayerFrameUI();
+      updateMissionChecklistUI();
+      updateSessionSheetUI();
+      renderMarketplace();
+      updateWorkbenchUI();
+
+      // 7. Update HUD Tasks
+      if (gameState.isCheckedIn) {
+        if (hudMainTaskCard) hudMainTaskCard.classList.add('completed');
+        if (mainTaskStatusBadge) {
+          mainTaskStatusBadge.textContent = 'CONTROL TAKEN';
+          mainTaskStatusBadge.classList.remove('pending');
+          mainTaskStatusBadge.classList.add('completed');
+        }
+        if (mainTaskHint) {
+          mainTaskHint.textContent = 'Control authorized! Proceed to Laptop (Marketplace) & Workbench.';
+        }
+        if (subtaskCard01) {
+          subtaskCard01.classList.remove('locked');
+          if (gameState.subtask01Complete) {
+            subtaskCard01.classList.remove('active');
+            subtaskCard01.classList.add('done');
+          } else {
+            subtaskCard01.classList.add('active');
+          }
+        }
+        if (subtaskPill01) subtaskPill01.textContent = gameState.subtask01Complete ? 'COMPLETED' : 'ACTIVE';
+
+        if (subtaskCard02) {
+          subtaskCard02.classList.remove('locked');
+          if (gameState.subtask02Complete) {
+            subtaskCard02.classList.remove('active');
+            subtaskCard02.classList.add('done');
+          } else {
+            subtaskCard02.classList.add('active');
+          }
+        }
+        if (subtaskPill02) subtaskPill02.textContent = gameState.subtask02Complete ? 'COMPLETED' : 'ACTIVE';
+      }
+
+      playSuccessChime();
+      showToast(`Mission restored. Welcome back, ${gameState.operatorName}!`, '🚀');
+    } catch (e) {
+      console.error('Failed to load auto-save:', e);
+      showToast('Error restoring saved game.', '⚠️');
+    }
+  }
 
   // --- Facility Controller Transmission Sequencer ---
   const commsDialogues = [
@@ -312,7 +590,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnCommsSkip = document.getElementById('btnCommsSkip');
 
   function initFacilityCommsSequence() {
-    if (!commsOverlay) return;
+    if (!commsOverlay || gameState.commsDone) return;
     commsStep = 0;
     commsActive = true;
     commsOverlay.classList.remove('hidden');
@@ -361,7 +639,9 @@ document.addEventListener('DOMContentLoaded', () => {
       window.speechSynthesis.cancel();
     }
     commsActive = false;
+    gameState.commsDone = true;
     if (commsOverlay) commsOverlay.classList.add('hidden');
+    autoSaveGame();
   }
 
   if (btnCommsNext) btnCommsNext.addEventListener('click', nextCommsStep);
@@ -418,6 +698,7 @@ document.addEventListener('DOMContentLoaded', () => {
       else if (modalKey === 'papers') {
         gameState.papersChecked = true;
         updateMissionChecklistUI();
+        autoSaveGame();
       }
       else if (modalKey === 'workbench') {
         updateWorkbenchUI();
@@ -525,6 +806,24 @@ document.addEventListener('DOMContentLoaded', () => {
         btnPerformCheckOut.disabled = false;
         btnPerformCheckOut.classList.remove('disabled');
       }
+    } else {
+      if (sessionStatusBanner) {
+        sessionStatusBanner.classList.remove('checked');
+        const dot = sessionStatusBanner.querySelector('.status-indicator-dot');
+        if (dot) {
+          dot.classList.remove('checked');
+          dot.classList.add('not-checked');
+        }
+      }
+      if (sessionStatusLabel) sessionStatusLabel.textContent = 'STATUS: NOT CHECKED IN (VISITOR / PENDING)';
+      if (btnPerformCheckIn) {
+        btnPerformCheckIn.disabled = false;
+        btnPerformCheckIn.classList.remove('disabled');
+      }
+      if (btnPerformCheckOut) {
+        btnPerformCheckOut.disabled = true;
+        btnPerformCheckOut.classList.add('disabled');
+      }
     }
   }
 
@@ -585,6 +884,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       updateMissionChecklistUI();
       showToast(`Welcome ${gameState.operatorName}. Mechanical Department control authorized!`, '✅');
+      autoSaveGame();
     });
   }
 
@@ -597,6 +897,7 @@ document.addEventListener('DOMContentLoaded', () => {
       updateMissionChecklistUI();
       showToast('Checked out of GSFC Cleanroom session.', '📋');
       closeAllModals();
+      autoSaveGame();
     });
   }
 
@@ -742,6 +1043,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updatePlayerFrameUI();
     renderMarketplace();
     updateWorkbenchUI();
+    autoSaveGame();
   }
 
   // --- EQUIP INSTRUMENT ACTION (FROM MARKET) ---
@@ -765,6 +1067,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updatePlayerFrameUI();
     renderMarketplace();
     updateWorkbenchUI();
+    autoSaveGame();
   }
 
   // --- BUY MARKET ITEM ACTION ---
@@ -792,6 +1095,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderMarketplace();
     updatePlayerFrameUI();
     updateWorkbenchUI();
+    autoSaveGame();
   }
 
   // --- RENDER MARKETPLACE ---
@@ -912,9 +1216,16 @@ document.addEventListener('DOMContentLoaded', () => {
           if (subtaskPill01) subtaskPill01.textContent = 'COMPLETED';
 
           showToast('SUBTASK 01 COMPLETE: RSU-02 Gyroscope Mounted and Torqued to 30 N·m!', '🚀');
+          autoSaveGame();
         }
       });
+      if (lastSavedWb3dState && workbench3DInstance.restoreState) {
+        workbench3DInstance.restoreState(lastSavedWb3dState);
+      }
     } else if (workbench3DInstance) {
+      if (lastSavedWb3dState && workbench3DInstance.restoreState) {
+        workbench3DInstance.restoreState(lastSavedWb3dState);
+      }
       setTimeout(() => workbench3DInstance.onResize(), 60);
     }
   }
@@ -940,9 +1251,16 @@ document.addEventListener('DOMContentLoaded', () => {
           if (subtaskPill02) subtaskPill02.textContent = 'COMPLETED';
 
           showToast('TASK 02 COMPLETE: Solar Array Drive Serviced, Damped, and Synchronized!', '☀️');
+          autoSaveGame();
         }
       });
+      if (lastSavedSadmState && sadm3DInstance.restoreState) {
+        sadm3DInstance.restoreState(lastSavedSadmState);
+      }
     } else if (sadm3DInstance) {
+      if (lastSavedSadmState && sadm3DInstance.restoreState) {
+        sadm3DInstance.restoreState(lastSavedSadmState);
+      }
       setTimeout(() => sadm3DInstance.onResize(), 60);
     }
   }
@@ -1469,6 +1787,31 @@ document.addEventListener('DOMContentLoaded', () => {
       else if (screens.facility?.classList.contains('active')) showScreen('menu');
     }
   });
+
+  // --- Background Auto-Save Loop & Window Lifecycle Listeners ---
+  setInterval(() => {
+    if (activeScreenKey === 'facility' || document.querySelector('.facility-modal-backdrop:not(.hidden)')) {
+      autoSaveGame();
+    }
+  }, 4000);
+
+  // Refresh Continue button relative time every 10s on menu
+  setInterval(() => {
+    if (activeScreenKey === 'menu') {
+      updateContinueButtonState();
+    }
+  }, 10000);
+
+  window.addEventListener('beforeunload', () => autoSaveGame());
+  window.addEventListener('pagehide', () => autoSaveGame());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      autoSaveGame();
+    }
+  });
+
+  // Initialize Continue button state on page load
+  updateContinueButtonState();
 
   if (window.location.hash) {
     handleHashChange();
