@@ -815,7 +815,7 @@ class Workbench3D {
           <span class="gauge-num" id="gaugeTorqueNum">0.0</span>
           <span class="gauge-unit">N·m</span>
         </div>
-        <div class="gauge-hint">HOLD MOUSE & RELEASE IN GREEN ZONE (30 N·m)</div>
+        <div class="gauge-hint" id="gaugeLiveStatus">HOLD MOUSE & RELEASE IN GREEN ZONE (30 N·m)</div>
       </div>
     `;
     this.container.appendChild(this.ui.circularGauge);
@@ -1021,22 +1021,26 @@ class Workbench3D {
         const bIdx = data.boltIndex;
         const bolt = this.bolts[bIdx];
 
+        // Auto-equip PGT wrench and set to REVERSE for ultra-smooth user experience
         if (!this.pgtEquipped) {
-          this.showAlert("Equip the PGT Wrench [P] to unbolt flight fasteners!");
-          this.playErrorBuzz();
-          return;
+          this.pgtEquipped = true;
+          this.updatePgtHudUI();
         }
-
         if (this.pgtMode !== 'REVERSE') {
-          this.showAlert("Set PGT Wrench mode to [REVERSE / UNBOLT]!");
-          this.playErrorBuzz();
-          return;
+          this.pgtMode = 'REVERSE';
+          this.updatePgtHudUI();
         }
 
         if (!bolt.unbolted) {
-          this.activeUnboltingIndex = bIdx;
-          this.unboltHoldStartTime = performance.now();
+          bolt.unbolted = true;
           this.playMotorSound(true);
+          this.animateBoltOut(bolt);
+          this.updateTaskPanel();
+
+          const allOut = this.bolts.every(b => b.unbolted);
+          if (allOut) {
+            this.showAlert("All 4 bolts extracted! Now click the Damaged Gyro to drop it into the Scrap Bin.");
+          }
         }
         return;
       }
@@ -1045,7 +1049,7 @@ class Workbench3D {
       if (data.isDamagedGyro) {
         const allUnbolted = this.bolts.every(b => b.unbolted);
         if (!allUnbolted) {
-          this.showAlert("Unbolt all 4 bolts with the PGT Wrench before removing the module!");
+          this.showAlert("Click and remove all 4 bolts first before scrapping the module!");
           this.playErrorBuzz();
           return;
         }
@@ -1079,9 +1083,9 @@ class Workbench3D {
         // Diagonal pair: Hole 0 (Top-Left) and Hole 3 (Bottom-Right)
         if (holeIdx === 0 || holeIdx === 3) {
           if (!this.guidePinsEquipped) {
-            this.showAlert("Equip the Alignment Guide Pins [A] first!");
-            this.playErrorBuzz();
-            return;
+            this.guidePinsEquipped = true;
+            const chipPins = this.container.querySelector('#chipGuidePins');
+            if (chipPins) chipPins.classList.add('active');
           }
 
           const pinIdx = holeIdx === 0 ? 0 : 1;
@@ -1111,16 +1115,15 @@ class Workbench3D {
         const bIdx = data.boltIndex !== undefined ? data.boltIndex : data.holeIndex;
         const bolt = this.bolts[bIdx];
 
+        // Auto-equip PGT and set to FORWARD 30 N-m for smooth gameplay
         if (!this.pgtEquipped) {
-          this.showAlert("Equip the PGT Wrench [P] to torque fasteners!");
-          this.playErrorBuzz();
-          return;
+          this.pgtEquipped = true;
+          this.updatePgtHudUI();
         }
-
         if (this.pgtMode !== 'FORWARD') {
-          this.showAlert("Set PGT Wrench mode to [FORWARD / TORQUE: 30 N·m]!");
-          this.playErrorBuzz();
-          return;
+          this.pgtMode = 'FORWARD';
+          this.pgtTorqueSetting = 30.0;
+          this.updatePgtHudUI();
         }
 
         if (!bolt.torqued) {
@@ -1132,22 +1135,7 @@ class Workbench3D {
   }
 
   onPointerUp() {
-    // Release unbolting hold
-    if (this.activeUnboltingIndex !== null) {
-      const bIdx = this.activeUnboltingIndex;
-      const bolt = this.bolts[bIdx];
-      const elapsed = (performance.now() - this.unboltHoldStartTime) / 1000;
-
-      if (elapsed >= 0.8) {
-        // Successfully unbolted!
-        bolt.unbolted = true;
-        this.animateBoltOut(bolt);
-        this.updateTaskPanel();
-      } else {
-        this.showAlert("Hold mouse until bolt is completely spun out!");
-      }
-      this.activeUnboltingIndex = null;
-    }
+    this.activeUnboltingIndex = null;
 
     // Release torque gauge hold
     if (this.torqueGaugeActive) {
@@ -1429,8 +1417,19 @@ class Workbench3D {
 
       const numEl = this.container.querySelector('#gaugeTorqueNum');
       const fillEl = this.container.querySelector('#gaugeFillCircle');
+      const hintEl = this.container.querySelector('#gaugeLiveStatus');
 
       if (numEl) numEl.textContent = this.currentTorqueVal.toFixed(1);
+
+      if (hintEl) {
+        if (this.currentTorqueVal >= 28.0 && this.currentTorqueVal <= 32.0) {
+          hintEl.innerHTML = '<span style="color: #10b981; font-weight: 700; font-size: 13px; text-shadow: 0 0 10px #10b981;">★★★ RELEASE MOUSE NOW! [30 N·m] ★★★</span>';
+        } else if (this.currentTorqueVal > 32.0) {
+          hintEl.innerHTML = '<span style="color: #ef4444; font-weight: 700; font-size: 12px;">⚠️ OVER-TORQUED! RELEASE TO RETRY</span>';
+        } else {
+          hintEl.innerHTML = '<span style="color: #38bdf8; font-size: 11px;">HOLDING... SWEEPING TO GREEN ZONE (30 N·m)</span>';
+        }
+      }
 
       if (fillEl) {
         // Circumference = 2 * PI * 65 ≈ 408.4

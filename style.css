@@ -2390,6 +2390,18 @@ html, body {
   background: rgba(209, 208, 221, 0.25);
 }
 
+.hidden {
+  display: none !important;
+}
+
+.wb3d-circular-gauge-wrap.hidden {
+  display: none !important;
+}
+
+.wb3d-alert-pill.hidden {
+  display: none !important;
+}
+
 /* 3D Workbench Circular Timing Gauge */
 .wb3d-circular-gauge-wrap {
   position: absolute;
