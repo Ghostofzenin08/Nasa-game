@@ -83,15 +83,15 @@ class FacilityFPSRoom {
       height: 0.88
     };
 
-    // Interactive target coordinates on Desk 01 & Center
+    // Interactive target coordinates on Desk 01 & Center (3D positions + max reach)
     this.interactables = {
-      computer: { x: 4.8, z: -0.2, label: 'CHECK IN / ACCESS SESSION SHEET' },
-      laptop: { x: 4.8, z: -1.3, label: 'OPEN MARKETPLACE (LAPTOP)' },
-      papers: { x: 4.8, z: 0.8, label: 'READ RESEARCH & ASSEMBLY PAPERS' },
-      coffee: { x: 4.3, z: -1.8, label: 'COFFEE CUP (NIO - NOT INTERACT OBJECT)' },
-      workbench: { x: 4.8, z: 1.8, label: 'ACCESS ASSEMBLY WORKBENCH' },
-      hubble: { x: 0.0, z: 0.0, label: 'EXAMINE HUBBLE SPACE TELESCOPE' },
-      console: { x: -4.0, z: -0.5, label: 'ACCESS MISSION CONSOLE' }
+      computer: { x: 4.8, y: 1.15, z: -0.2, maxDist: 2.8, label: 'CHECK IN / ACCESS SESSION SHEET' },
+      laptop: { x: 4.8, y: 0.95, z: -1.3, maxDist: 2.8, label: 'OPEN MARKETPLACE (LAPTOP)' },
+      papers: { x: 4.8, y: 0.93, z: 0.8, maxDist: 2.8, label: 'READ RESEARCH & ASSEMBLY PAPERS' },
+      coffee: { x: 4.3, y: 0.93, z: -1.8, maxDist: 1.8, label: 'COFFEE CUP (NIO - NOT INTERACT OBJECT)' },
+      workbench: { x: 4.8, y: 0.95, z: 1.8, maxDist: 2.8, label: 'ACCESS ASSEMBLY WORKBENCH' },
+      hubble: { x: 0.0, y: 1.25, z: 0.0, maxDist: 4.2, label: 'EXAMINE HUBBLE SPACE TELESCOPE' },
+      console: { x: -4.0, y: 1.10, z: -0.5, maxDist: 3.2, label: 'ACCESS MISSION CONSOLE' }
     };
 
     this.activeInteractable = null;
@@ -282,6 +282,9 @@ class FacilityFPSRoom {
     // --- 8. HUBBLE REPAIR TARGET HIGHLIGHTS & TELEMETRY BEAM ---
     this.createHubbleRepairHighlights();
     this.createHolographicTelemetryBeam();
+    if (typeof window.getNasaGameState === 'function') {
+      this.updateMissionVisuals(window.getNasaGameState());
+    }
   }
 
   generateFacilityWallTexture() {
@@ -1302,38 +1305,46 @@ class FacilityFPSRoom {
   }
 
   checkInteractiveProximity() {
-    const px = this.player.pos.x;
-    const pz = this.player.pos.z;
+    if (!this.camera) return;
 
-    const items = this.interactables;
-    const distComputer = Math.hypot(px - items.computer.x, pz - items.computer.z);
-    const distLaptop = Math.hypot(px - items.laptop.x, pz - items.laptop.z);
-    const distPapers = Math.hypot(px - items.papers.x, pz - items.papers.z);
-    const distCoffee = Math.hypot(px - items.coffee.x, pz - items.coffee.z);
-    const distWorkbench = Math.hypot(px - items.workbench.x, pz - items.workbench.z);
-    const distHubble = Math.hypot(px - items.hubble.x, pz - items.hubble.z);
-    const distConsole = Math.hypot(px - items.console.x, pz - items.console.z);
+    const camPos = this.camera.position;
+    const forward = new THREE.Vector3();
+    this.camera.getWorldDirection(forward);
+
+    let bestItem = null;
+    let highestScore = -Infinity;
+
+    for (const [key, item] of Object.entries(this.interactables)) {
+      if (key === 'coffee') continue; // Not an interactable object
+
+      const itemPos = new THREE.Vector3(item.x, item.y || 1.0, item.z);
+      const toItem = new THREE.Vector3().subVectors(itemPos, camPos);
+      const dist = toItem.length();
+      const maxAllowed = item.maxDist || 2.8;
+
+      if (dist <= maxAllowed) {
+        toItem.normalize();
+        const alignment = forward.dot(toItem); // Cosine of angle between camera aim and object
+
+        // Alignment threshold: player must be looking towards the object cone (alignment > 0.68)
+        // For larger objects like Hubble, allow wider angle (alignment > 0.50)
+        const threshold = (key === 'hubble') ? 0.50 : 0.68;
+
+        if (alignment > threshold) {
+          // Weight alignment heavily so whatever is closest to the crosshair center wins!
+          const score = Math.pow(alignment, 3) / (dist * 0.4 + 0.6);
+          if (score > highestScore) {
+            highestScore = score;
+            bestItem = { type: key, label: item.label };
+          }
+        }
+      }
+    }
+
+    this.activeInteractable = bestItem;
 
     const promptEl = document.getElementById('hudInteractionPrompt');
     const labelEl = document.getElementById('interactionPromptLabel');
-
-    if (distComputer < 2.2) {
-      this.activeInteractable = { type: 'computer', label: items.computer.label };
-    } else if (distLaptop < 2.2) {
-      this.activeInteractable = { type: 'laptop', label: items.laptop.label };
-    } else if (distPapers < 2.2) {
-      this.activeInteractable = { type: 'papers', label: items.papers.label };
-    } else if (distCoffee < 1.6) {
-      this.activeInteractable = { type: 'coffee', label: items.coffee.label };
-    } else if (distWorkbench < 2.2) {
-      this.activeInteractable = { type: 'workbench', label: items.workbench.label };
-    } else if (distHubble < 2.6) {
-      this.activeInteractable = { type: 'hubble', label: items.hubble.label };
-    } else if (distConsole < 2.4) {
-      this.activeInteractable = { type: 'console', label: items.console.label };
-    } else {
-      this.activeInteractable = null;
-    }
 
     if (promptEl && labelEl) {
       if (this.activeInteractable) {
@@ -1381,9 +1392,9 @@ class FacilityFPSRoom {
   createHubbleRepairHighlights() {
     this.hubbleHighlightsGroup = new THREE.Group();
 
-    // 1. Bay 2 Gyro Recess Beacon
+    // 1. Bay 2 Gyro Recess Beacon (Positioned on East face towards Desk 01)
     this.gyroBeaconGroup = new THREE.Group();
-    this.gyroBeaconGroup.position.set(-0.35, 1.25, -0.28);
+    this.gyroBeaconGroup.position.set(0.38, 1.25, -0.28);
 
     const ringMat1 = new THREE.MeshStandardMaterial({
       color: 0x38bdf8,
@@ -1435,6 +1446,9 @@ class FacilityFPSRoom {
     this.sadmLabelSprite.position.set(0, 0.28, 0);
     this.sadmBeaconGroup.add(this.sadmLabelSprite);
 
+    // Initial state: Hide SADM beacon until Subtask 01 Gyroscope is completed!
+    this.sadmBeaconGroup.visible = false;
+
     this.hubbleHighlightsGroup.add(this.sadmBeaconGroup);
 
     this.scene.add(this.hubbleHighlightsGroup);
@@ -1473,7 +1487,7 @@ class FacilityFPSRoom {
 
     const points = [
       new THREE.Vector3(4.5, 0.98, 1.8),
-      new THREE.Vector3(-0.35, 1.25, -0.28)
+      new THREE.Vector3(0.38, 1.25, -0.28)
     ];
     this.telemetryBeamGeo = new THREE.BufferGeometry().setFromPoints(points);
 
@@ -1518,21 +1532,25 @@ class FacilityFPSRoom {
 
     // 1. Task 1 active (Gyro needs repair)
     if (!gameState.subtask01Complete) {
+      if (this.gyroBeaconGroup) this.gyroBeaconGroup.visible = true;
+      if (this.sadmBeaconGroup) this.sadmBeaconGroup.visible = false;
+
       if (this.gyroRing1) {
         this.gyroRing1.material.color.setHex(0x38bdf8);
         this.gyroRing1.material.emissive.setHex(0x0284c7);
-        if (this.gyroBeaconLight) this.gyroBeaconLight.color.setHex(0x38bdf8);
+        if (this.gyroBeaconLight) {
+          this.gyroBeaconLight.color.setHex(0x38bdf8);
+          this.gyroBeaconLight.intensity = 1.0;
+        }
       }
-      if (this.sadmRing1) {
-        this.sadmRing1.material.color.setHex(0x64748b);
-        this.sadmRing1.material.emissive.setHex(0x334155);
-        if (this.sadmBeaconLight) this.sadmBeaconLight.intensity = 0.2;
-      }
-      const targetPos = new THREE.Vector3(-0.35, 1.25, -0.28);
+      const targetPos = new THREE.Vector3(0.38, 1.25, -0.28);
       this.updateTelemetryBeam(deskPos, targetPos, 0x38bdf8);
     }
     // 2. Task 1 done, Task 2 active (SADM needs repair)
     else if (gameState.subtask01Complete && !gameState.subtask02Complete) {
+      if (this.gyroBeaconGroup) this.gyroBeaconGroup.visible = true;
+      if (this.sadmBeaconGroup) this.sadmBeaconGroup.visible = true;
+
       if (this.gyroRing1) {
         this.gyroRing1.material.color.setHex(0x10b981);
         this.gyroRing1.material.emissive.setHex(0x059669);
@@ -1546,7 +1564,7 @@ class FacilityFPSRoom {
         this.sadmRing1.material.emissive.setHex(0xd97706);
         if (this.sadmBeaconLight) {
           this.sadmBeaconLight.color.setHex(0xf59e0b);
-          this.sadmBeaconLight.intensity = 0.8;
+          this.sadmBeaconLight.intensity = 1.0;
         }
       }
       const targetPos = new THREE.Vector3(0.42, 1.30, 0.22);
@@ -1554,6 +1572,9 @@ class FacilityFPSRoom {
     }
     // 3. Both Tasks Complete (Mandatory Check-out Protocol)
     else if (gameState.subtask01Complete && gameState.subtask02Complete) {
+      if (this.gyroBeaconGroup) this.gyroBeaconGroup.visible = true;
+      if (this.sadmBeaconGroup) this.sadmBeaconGroup.visible = true;
+
       if (this.gyroRing1) {
         this.gyroRing1.material.color.setHex(0x10b981);
         this.gyroRing1.material.emissive.setHex(0x059669);
