@@ -8,9 +8,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Tektur:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <!-- Three.js Library & GLTF Loader for 3D FPS Facility Room -->
+  <!-- Three.js Library & GLTF / STL Loaders for 3D FPS Facility Room -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="assets/js/GLTFLoader.js"></script>
+  <script src="assets/js/STLLoader.js"></script>
+  <script>
+    if (typeof THREE !== 'undefined' && !THREE.GLTFLoader) {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"><\/script>');
+    }
+  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>

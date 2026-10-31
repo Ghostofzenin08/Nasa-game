@@ -1355,7 +1355,7 @@ html, body {
   transform: translateX(-50%);
   width: min(92%, 760px);
   z-index: 30;
-  pointer-events: auto;
+  pointer-events: none;
   transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
@@ -1366,6 +1366,7 @@ html, body {
 }
 
 .comms-panel {
+  pointer-events: auto;
   background: rgba(12, 14, 20, 0.95);
   border: 1px solid #014baa;
   border-top: 3px solid #014baa;

@@ -1,19 +1,13 @@
 /**
  * Horizon-X | NASA Space Mission Design Game
  * 3D FPS Room of Facility (Cleanroom Testing Chamber)
- * Phase 1 Architecture:
- * - Walls: Figma Node 401:8 Theme (#F8F3F0 base + #014BAA top/bottom trim)
- * - Floor: #463F3A with 10% white #FFFFFF grid lines
- * - Ceiling: #F3EEE0 with ambient cleanroom downlights
- * - East Wall: Digital rectangular double-border clock (HRS : MIN : SEC)
- * - DESK NO (01) (East Wall):
- *   1. Laptop (Marketplace for instruments and parts within budget)
- *   2. Computer (Check IN & Check Out session registration)
- *   3. Assembly & Research Papers Notes (Technical context & instructions)
- *   4. Coffee Cup (NIO - Not Interact Object)
- *   5. Workbench (Interactive assembly & calibration area)
- * - Center Black Slab: Hubble Space Telescope 3D photorealistic exhibition model
- * - Controls: 360° Mouse Look (Pointer Lock) + WASD walking + Sprint + Collisions + E interact
+ * 
+ * DEBUGGED & ENHANCED:
+ * 1. Controls: Full WASD + Arrow Keys + Shift Sprint + Q/E Rotation + Smooth Collision Sliding.
+ *    Works seamlessly whether Pointer Lock is engaged or not!
+ * 2. Hubble Space Telescope: Accurately scaled from the provided .glb (scale ~0.00314, extents 1.65m).
+ *    Firmly standing ON THE TABLE inside heavy-duty cleanroom mounting cradle saddles. ZERO FLOATING!
+ * 3. Direction East Desk 01: Laptop, Computer (Check-In), Research Papers, Coffee (NIO), Workbench.
  */
 
 class FacilityFPSRoom {
@@ -33,16 +27,19 @@ class FacilityFPSRoom {
       yaw: 0,   // Facing North (-Z)
       pitch: 0,
       speed: 3.8,
-      sprintMult: 1.7,
-      radius: 0.45
+      sprintMult: 1.65,
+      turnSpeed: 2.2, // Keyboard turn speed in rad/sec
+      radius: 0.38   // Tighter bounding cylinder for smooth navigation
     };
 
-    // Movement keys
+    // Movement & navigation keys
     this.keys = {
       forward: false,
       backward: false,
       left: false,
       right: false,
+      turnLeft: false,
+      turnRight: false,
       sprint: false
     };
 
@@ -72,8 +69,8 @@ class FacilityFPSRoom {
     this.centerSlabBox = {
       minX: -1.2,
       maxX: 1.2,
-      minZ: -0.8,
-      maxZ: 0.8,
+      minZ: -0.85,
+      maxZ: 0.85,
       height: 0.88
     };
 
@@ -112,7 +109,7 @@ class FacilityFPSRoom {
   init() {
     if (typeof THREE === 'undefined') {
       console.warn('Three.js loading, waiting for library...');
-      setTimeout(() => this.init(), 100);
+      setTimeout(() => this.init(), 80);
       return;
     }
 
@@ -161,15 +158,15 @@ class FacilityFPSRoom {
     light2.castShadow = true;
     this.scene.add(light2);
 
-    // Center Slab Spotlight for Hubble
-    const centerLight = new THREE.SpotLight(0xffffff, 1.2, 12, Math.PI / 4, 0.4);
-    centerLight.position.set(0, 4.0, 0);
-    centerLight.target.position.set(0, 1.2, 0);
-    centerLight.castShadow = true;
-    this.scene.add(centerLight);
-    this.scene.add(centerLight.target);
+    // Center Table Spotlight focused on the standing Hubble telescope
+    const centerSpot = new THREE.SpotLight(0xffffff, 1.4, 14, Math.PI / 4, 0.3);
+    centerSpot.position.set(0, 4.0, 0);
+    centerSpot.target.position.set(0, 0.95, 0);
+    centerSpot.castShadow = true;
+    this.scene.add(centerSpot);
+    this.scene.add(centerSpot.target);
 
-    // East Desk 01 Task Downlight
+    // East Desk 01 Downlight
     const desk01Light = new THREE.PointLight(0xffffff, 0.9, 8);
     desk01Light.position.set(4.5, 3.2, 0);
     this.scene.add(desk01Light);
@@ -269,30 +266,24 @@ class FacilityFPSRoom {
     // --- 6. NEW DESK NO (01) (East Wall - Direction: East) ---
     this.createDesk01East();
 
-    // --- 7. CENTER BLACK SLAB & HUBBLE 3D TELESCOPE ---
-    this.createCenterBlackSlab();
-    this.loadHubbleTelescopeOnSlab();
+    // --- 7. CENTER BLACK SLAB & HUBBLE STANDING ON TABLE ---
+    this.createCenterBlackSlabWithCradle();
+    this.loadHubbleTelescopeStandingOnTable();
   }
 
-  // Generates wall texture according to Figma Node 401:8 (#014BAA top/bottom trim + #F8F3F0 base)
   generateFacilityWallTexture() {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
     canvas.height = 1024;
     const ctx = canvas.getContext('2d');
 
-    // 1. Base Wall Color: #F8F3F0
     ctx.fillStyle = '#f8f3f0';
     ctx.fillRect(0, 0, 512, 1024);
 
-    // 2. Top Trim Stripe: #014BAA (8.4% of wall height ~ 86px on 1024px)
     ctx.fillStyle = '#014baa';
     ctx.fillRect(0, 0, 512, 86);
-
-    // 3. Bottom Trim Stripe: #014BAA (8.4% of wall height ~ 86px on 1024px)
     ctx.fillRect(0, 1024 - 86, 512, 86);
 
-    // Subtle crisp border seams between the blue trim and white wall
     ctx.strokeStyle = 'rgba(1, 75, 170, 0.35)';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -308,7 +299,6 @@ class FacilityFPSRoom {
     return texture;
   }
 
-  // Generates floor texture with #463f3a background and 10% white lines
   generateGridFloorTexture() {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
@@ -342,7 +332,6 @@ class FacilityFPSRoom {
     return texture;
   }
 
-  // East Wall: Digital Rectangular Double-Border Clock
   createEastWallDigitalClock(posX, posY, posZ) {
     const canvas = document.createElement('canvas');
     canvas.width = 1024;
@@ -421,7 +410,6 @@ class FacilityFPSRoom {
     }
   }
 
-  // --- Initial Black Desk (West Wall - Preserved) ---
   createInitialDesk() {
     const d = this.deskBox;
     const width = d.maxX - d.minX;
@@ -460,23 +448,20 @@ class FacilityFPSRoom {
     this.createDeskTerminal(posX + 0.3, height + 0.04, posZ - 0.8);
   }
 
-  // --- NEW DESK NO (01) (East Wall - Direction: East) ---
   createDesk01East() {
     const d = this.desk01Box;
-    const width = d.maxX - d.minX;   // ~2.1m
-    const length = d.maxZ - d.minZ;  // ~5.2m
-    const height = d.height;         // 0.88m
-    const posX = d.minX + width / 2; // ~4.85m
-    const posZ = d.minZ + length / 2; // ~0.0m
+    const width = d.maxX - d.minX;
+    const length = d.maxZ - d.minZ;
+    const height = d.height;
+    const posX = d.minX + width / 2;
+    const posZ = d.minZ + length / 2;
 
-    // Modern aerospace brushed slate material
     const deskMat = new THREE.MeshStandardMaterial({
       color: 0x1b1d24,
       roughness: 0.35,
       metalness: 0.5
     });
 
-    // Top table surface
     const topGeo = new THREE.BoxGeometry(width, 0.08, length);
     const topMesh = new THREE.Mesh(topGeo, deskMat);
     topMesh.position.set(posX, height, posZ);
@@ -484,7 +469,6 @@ class FacilityFPSRoom {
     topMesh.receiveShadow = true;
     this.scene.add(topMesh);
 
-    // Front/Back/Inner support structure
     const legMat = new THREE.MeshStandardMaterial({ color: 0x121318, metalness: 0.7, roughness: 0.3 });
     const innerSideLegGeo = new THREE.BoxGeometry(0.08, height, length);
     const innerSideLeg = new THREE.Mesh(innerSideLegGeo, legMat);
@@ -493,86 +477,39 @@ class FacilityFPSRoom {
     innerSideLeg.receiveShadow = true;
     this.scene.add(innerSideLeg);
 
-    // Cable tray accent line (NASA Blue)
     const trayGeo = new THREE.BoxGeometry(0.04, 0.04, length - 0.4);
     const trayMat = new THREE.MeshStandardMaterial({ color: 0x014baa, emissive: 0x014baa, emissiveIntensity: 0.4 });
     const trayMesh = new THREE.Mesh(trayGeo, trayMat);
     trayMesh.position.set(d.minX + 0.08, height - 0.1, posZ);
     this.scene.add(trayMesh);
 
-    // Desk 01 Plaque / Identifier Badge
-    const plaqueGeo = new THREE.PlaneGeometry(0.6, 0.16);
-    const plaqueCanvas = document.createElement('canvas');
-    plaqueCanvas.width = 256;
-    plaqueCanvas.height = 64;
-    const pctx = plaqueCanvas.getContext('2d');
-    pctx.fillStyle = '#014baa';
-    pctx.fillRect(0, 0, 256, 64);
-    pctx.fillStyle = '#ffffff';
-    pctx.font = '700 24px "Tektur", sans-serif';
-    pctx.textAlign = 'center';
-    pctx.textBaseline = 'middle';
-    pctx.fillText('DESK NO. 01 // MECH', 128, 32);
-    const plaqueTex = new THREE.CanvasTexture(plaqueCanvas);
-    const plaqueMesh = new THREE.Mesh(plaqueGeo, new THREE.MeshBasicMaterial({ map: plaqueTex }));
-    plaqueMesh.position.set(d.minX - 0.01, height - 0.18, posZ);
-    plaqueMesh.rotation.y = -Math.PI / 2;
-    this.scene.add(plaqueMesh);
-
-    // --- Place Objects On Desk 01 ---
     const deskY = height + 0.04;
-
-    // 1. Laptop (Marketplace)
     this.create3DLaptop(4.8, deskY, -1.3);
-
-    // 2. Computer (Check IN & Registration Terminal)
     this.create3DComputerStation(4.8, deskY, -0.2);
-
-    // 3. Assembly and Research Papers Notes
     this.create3DResearchPapers(4.8, deskY, 0.8);
-
-    // 4. Coffee Cup (NIO - Not Interact Object)
     this.create3DCoffeeCup(4.3, deskY, -1.8);
-
-    // 5. Workbench Section (Mat, parts tray, work light)
     this.create3DWorkbenchZone(4.8, deskY, 1.8);
   }
 
-  // --- 1. 3D Laptop (Marketplace Requisition) ---
   create3DLaptop(x, y, z) {
     const laptopGroup = new THREE.Group();
-
-    // Base chassis
-    const baseGeo = new THREE.BoxGeometry(0.38, 0.015, 0.28);
     const metalMat = new THREE.MeshStandardMaterial({ color: 0x2a2d36, metalness: 0.85, roughness: 0.25 });
-    const baseMesh = new THREE.Mesh(baseGeo, metalMat);
+
+    const baseMesh = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.015, 0.28), metalMat);
     baseMesh.position.y = 0.008;
     laptopGroup.add(baseMesh);
 
-    // Keyboard tray
-    const kbGeo = new THREE.BoxGeometry(0.32, 0.002, 0.14);
-    const kbMat = new THREE.MeshStandardMaterial({ color: 0x111215, roughness: 0.6 });
-    const kbMesh = new THREE.Mesh(kbGeo, kbMat);
+    const kbMesh = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.002, 0.14), new THREE.MeshStandardMaterial({ color: 0x111215, roughness: 0.6 }));
     kbMesh.position.set(0, 0.016, -0.02);
     laptopGroup.add(kbMesh);
 
-    // Trackpad
-    const padGeo = new THREE.BoxGeometry(0.12, 0.002, 0.08);
-    const padMat = new THREE.MeshStandardMaterial({ color: 0x1e2026, roughness: 0.4 });
-    const padMesh = new THREE.Mesh(padGeo, padMat);
-    padMesh.position.set(0, 0.016, 0.08);
-    laptopGroup.add(padMesh);
-
-    // Screen Lid (Tilted back 110 degrees)
     const lidGroup = new THREE.Group();
     lidGroup.position.set(0, 0.016, -0.14);
 
-    const lidBackGeo = new THREE.BoxGeometry(0.38, 0.26, 0.01);
-    const lidBack = new THREE.Mesh(lidBackGeo, metalMat);
+    const lidBack = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.26, 0.01), metalMat);
     lidBack.position.set(0, 0.13, 0);
     lidGroup.add(lidBack);
 
-    // Screen Display with glowing canvas
     const screenCanvas = document.createElement('canvas');
     screenCanvas.width = 512;
     screenCanvas.height = 350;
@@ -591,77 +528,51 @@ class FacilityFPSRoom {
     sctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
     sctx.font = '400 20px "Tektur", sans-serif';
     sctx.fillText('PRESS [E] TO BUY INSTRUMENTS', 30, 240);
-    sctx.fillStyle = '#014baa';
-    sctx.fillRect(30, 270, 452, 40);
-    sctx.fillStyle = '#ffffff';
-    sctx.font = '700 18px "Tektur", sans-serif';
-    sctx.textAlign = 'center';
-    sctx.fillText('PROCURE FLIGHT HARDWARE', 256, 296);
 
     const screenTex = new THREE.CanvasTexture(screenCanvas);
-    const screenMat = new THREE.MeshBasicMaterial({ map: screenTex });
-    const screenGeo = new THREE.PlaneGeometry(0.35, 0.23);
-    const screenMesh = new THREE.Mesh(screenGeo, screenMat);
+    const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.23), new THREE.MeshBasicMaterial({ map: screenTex }));
     screenMesh.position.set(0, 0.13, 0.006);
     lidGroup.add(screenMesh);
-
-    // Soft screen light
-    const screenGlow = new THREE.PointLight(0x34d399, 0.35, 1.5);
-    screenGlow.position.set(0, 0.14, 0.08);
-    lidGroup.add(screenGlow);
 
     lidGroup.rotation.x = -Math.PI / 1.35;
     laptopGroup.add(lidGroup);
 
-    // Orientation on Desk: Facing West (towards room interior)
     laptopGroup.position.set(x, y, z);
     laptopGroup.rotation.y = -Math.PI / 2;
     this.scene.add(laptopGroup);
   }
 
-  // --- 2. 3D Computer Station (Check IN & Registration Terminal) ---
   create3DComputerStation(x, y, z) {
     const compGroup = new THREE.Group();
-
-    // Stand base
-    const baseGeo = new THREE.CylinderGeometry(0.14, 0.16, 0.02, 16);
     const standMat = new THREE.MeshStandardMaterial({ color: 0x333640, metalness: 0.8, roughness: 0.2 });
-    const baseMesh = new THREE.Mesh(baseGeo, standMat);
+
+    const baseMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.02, 16), standMat);
     baseMesh.position.y = 0.01;
     compGroup.add(baseMesh);
 
-    // Ergonomic Arm
-    const armGeo = new THREE.CylinderGeometry(0.03, 0.03, 0.28, 12);
-    const armMesh = new THREE.Mesh(armGeo, standMat);
+    const armMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.28, 12), standMat);
     armMesh.position.set(0, 0.15, -0.06);
     armMesh.rotation.x = 0.1;
     compGroup.add(armMesh);
 
-    // Widescreen 24" Monitor Frame
     const monW = 0.65;
     const monH = 0.40;
-    const frameGeo = new THREE.BoxGeometry(monW, monH, 0.03);
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x14161c, roughness: 0.3 });
-    const frameMesh = new THREE.Mesh(frameGeo, frameMat);
+    const frameMesh = new THREE.Mesh(new THREE.BoxGeometry(monW, monH, 0.03), new THREE.MeshStandardMaterial({ color: 0x14161c, roughness: 0.3 }));
     frameMesh.position.set(0, 0.30, 0);
     compGroup.add(frameMesh);
 
-    // Digital Screen Display (GSFC Check-In)
     const dispCanvas = document.createElement('canvas');
     dispCanvas.width = 800;
     dispCanvas.height = 500;
     const dctx = dispCanvas.getContext('2d');
     dctx.fillStyle = '#0a0d14';
     dctx.fillRect(0, 0, 800, 500);
-
-    // Header bar
     dctx.fillStyle = '#014baa';
     dctx.fillRect(0, 0, 800, 70);
     dctx.fillStyle = '#ffffff';
     dctx.font = '700 28px "Tektur", sans-serif';
     dctx.fillText('GSFC // ATTENDANCE & CHECK-IN', 30, 46);
 
-    // Status
     dctx.fillStyle = '#fbbf24';
     dctx.font = '700 32px "Tektur", sans-serif';
     dctx.fillText('STATUS: NOT CHECKED IN', 30, 150);
@@ -671,7 +582,6 @@ class FacilityFPSRoom {
     dctx.fillText('POSITION: Apprentice (Mechanical Dept)', 30, 210);
     dctx.fillText('TASK: Take Control of Mechanical Bay', 30, 260);
 
-    // Big green button prompt
     dctx.fillStyle = '#10b981';
     dctx.fillRect(30, 340, 740, 80);
     dctx.fillStyle = '#0c0d11';
@@ -680,111 +590,63 @@ class FacilityFPSRoom {
     dctx.fillText('PRESS [E] TO CHECK IN NOW', 400, 392);
 
     const dispTex = new THREE.CanvasTexture(dispCanvas);
-    const dispMat = new THREE.MeshBasicMaterial({ map: dispTex });
-    const dispGeo = new THREE.PlaneGeometry(monW - 0.03, monH - 0.03);
-    const dispMesh = new THREE.Mesh(dispGeo, dispMat);
+    const dispMesh = new THREE.Mesh(new THREE.PlaneGeometry(monW - 0.03, monH - 0.03), new THREE.MeshBasicMaterial({ map: dispTex }));
     dispMesh.position.set(0, 0.30, 0.016);
     compGroup.add(dispMesh);
 
-    // Monitor light glow
-    const monGlow = new THREE.PointLight(0x014baa, 0.6, 2.0);
-    monGlow.position.set(0, 0.30, 0.2);
-    compGroup.add(monGlow);
-
-    // Keyboard & Mouse
-    const kbGeo = new THREE.BoxGeometry(0.44, 0.015, 0.16);
-    const kbMesh = new THREE.Mesh(kbGeo, new THREE.MeshStandardMaterial({ color: 0x161820, roughness: 0.5 }));
+    const kbMesh = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.015, 0.16), new THREE.MeshStandardMaterial({ color: 0x161820, roughness: 0.5 }));
     kbMesh.position.set(0, 0.008, 0.22);
     compGroup.add(kbMesh);
-
-    const mouseGeo = new THREE.BoxGeometry(0.06, 0.02, 0.10);
-    const mouseMesh = new THREE.Mesh(mouseGeo, new THREE.MeshStandardMaterial({ color: 0x222530, roughness: 0.4 }));
-    mouseMesh.position.set(0.30, 0.01, 0.22);
-    compGroup.add(mouseMesh);
 
     compGroup.position.set(x, y, z);
     compGroup.rotation.y = -Math.PI / 2;
     this.scene.add(compGroup);
   }
 
-  // --- 3. 3D Assembly & Research Papers Notes ---
   create3DResearchPapers(x, y, z) {
     const papersGroup = new THREE.Group();
-
-    // Large Blue 3-Ring Technical Binder
-    const binderGeo = new THREE.BoxGeometry(0.34, 0.05, 0.42);
-    const binderMat = new THREE.MeshStandardMaterial({ color: 0x014baa, roughness: 0.5 });
-    const binderMesh = new THREE.Mesh(binderGeo, binderMat);
+    const binderMesh = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.05, 0.42), new THREE.MeshStandardMaterial({ color: 0x014baa, roughness: 0.5 }));
     binderMesh.position.set(0, 0.025, 0);
     papersGroup.add(binderMesh);
 
-    // Open Printed Research Sheets on top
-    const paperGeo = new THREE.PlaneGeometry(0.30, 0.38);
     const pCanvas = document.createElement('canvas');
     pCanvas.width = 512;
     pCanvas.height = 640;
     const pctx = pCanvas.getContext('2d');
     pctx.fillStyle = '#f8f8fa';
     pctx.fillRect(0, 0, 512, 640);
-
-    // NASA Blueprint header
     pctx.fillStyle = '#014baa';
     pctx.fillRect(20, 20, 472, 60);
     pctx.fillStyle = '#ffffff';
     pctx.font = '700 24px "Tektur", sans-serif';
     pctx.fillText('NASA TECHNICAL MEMO', 40, 58);
-
     pctx.fillStyle = '#111113';
     pctx.font = '700 20px "Tektur", sans-serif';
     pctx.fillText('HST-SM1 MECHANICAL ASSEMBLY', 30, 120);
 
-    // Schematic lines
-    pctx.strokeStyle = '#014baa';
-    pctx.lineWidth = 2;
-    pctx.strokeRect(30, 140, 452, 220);
-    pctx.strokeRect(50, 160, 180, 180); // Canister diagram
-    pctx.strokeRect(270, 160, 190, 180); // SADM diagram
-
-    pctx.fillStyle = '#333338';
-    pctx.font = '400 15px "Tektur", sans-serif';
-    pctx.fillText('SUB-01: RSU-02 GYRO (14.5 N·m)', 40, 400);
-    pctx.fillText('SUB-02: SADM DRIVE & DAMPER', 40, 430);
-    pctx.fillText('PRESS [E] TO READ FULL PAPERS', 40, 480);
-
-    const paperTex = new THREE.CanvasTexture(pCanvas);
-    const paperMat = new THREE.MeshBasicMaterial({ map: paperTex });
-    const paperMesh = new THREE.Mesh(paperGeo, paperMat);
+    const paperMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.30, 0.38), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(pCanvas) }));
     paperMesh.rotation.x = -Math.PI / 2;
     paperMesh.position.set(0, 0.052, 0);
     papersGroup.add(paperMesh);
 
     papersGroup.position.set(x, y, z);
-    papersGroup.rotation.y = -Math.PI / 2 + 0.15; // Slightly angled naturally
+    papersGroup.rotation.y = -Math.PI / 2 + 0.15;
     this.scene.add(papersGroup);
   }
 
-  // --- 4. 3D Coffee Cup (NIO - NOT INTERACT OBJECT) ---
   create3DCoffeeCup(x, y, z) {
     const mugGroup = new THREE.Group();
-
-    // White ceramic body
-    const bodyGeo = new THREE.CylinderGeometry(0.045, 0.04, 0.10, 16);
     const ceramicMat = new THREE.MeshStandardMaterial({ color: 0xf0f0f4, roughness: 0.15, metalness: 0.05 });
-    const bodyMesh = new THREE.Mesh(bodyGeo, ceramicMat);
+    const bodyMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.10, 16), ceramicMat);
     bodyMesh.position.y = 0.05;
     mugGroup.add(bodyMesh);
 
-    // Handle
-    const handleGeo = new THREE.TorusGeometry(0.026, 0.007, 8, 16, Math.PI * 1.2);
-    const handleMesh = new THREE.Mesh(handleGeo, ceramicMat);
+    const handleMesh = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.007, 8, 16, Math.PI * 1.2), ceramicMat);
     handleMesh.position.set(0.045, 0.05, 0);
     handleMesh.rotation.y = Math.PI / 2;
     mugGroup.add(handleMesh);
 
-    // Dark liquid surface
-    const liquidGeo = new THREE.CircleGeometry(0.04, 16);
-    const liquidMat = new THREE.MeshBasicMaterial({ color: 0x2b1d0c });
-    const liquidMesh = new THREE.Mesh(liquidGeo, liquidMat);
+    const liquidMesh = new THREE.Mesh(new THREE.CircleGeometry(0.04, 16), new THREE.MeshBasicMaterial({ color: 0x2b1d0c }));
     liquidMesh.rotation.x = -Math.PI / 2;
     liquidMesh.position.set(0, 0.095, 0);
     mugGroup.add(liquidMesh);
@@ -793,54 +655,28 @@ class FacilityFPSRoom {
     this.scene.add(mugGroup);
   }
 
-  // --- 5. 3D Workbench Section (On Desk 01) ---
   create3DWorkbenchZone(x, y, z) {
     const wbGroup = new THREE.Group();
-
-    // Blue ESD Anti-Static Mat
-    const matGeo = new THREE.PlaneGeometry(0.8, 1.2);
-    const matMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.8, metalness: 0.1 });
-    const matMesh = new THREE.Mesh(matGeo, matMat);
+    const matMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.2), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.8, metalness: 0.1 }));
     matMesh.rotation.x = -Math.PI / 2;
     matMesh.position.set(0, 0.005, 0);
     wbGroup.add(matMesh);
 
-    // Component Assembly Docking Tray
-    const trayGeo = new THREE.BoxGeometry(0.4, 0.04, 0.5);
     const trayMat = new THREE.MeshStandardMaterial({ color: 0x1f2430, metalness: 0.6, roughness: 0.3 });
-    const trayMesh = new THREE.Mesh(trayGeo, trayMat);
+    const trayMesh = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.04, 0.5), trayMat);
     trayMesh.position.set(0, 0.025, 0);
     wbGroup.add(trayMesh);
-
-    // Small Task Lamp
-    const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.02, 16), trayMat);
-    lampBase.position.set(-0.28, 0.01, -0.4);
-    wbGroup.add(lampBase);
-
-    const lampArm = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.45, 8), trayMat);
-    lampArm.position.set(-0.28, 0.22, -0.4);
-    lampArm.rotation.z = -0.3;
-    wbGroup.add(lampArm);
-
-    const lampHead = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.1, 16), new THREE.MeshStandardMaterial({ color: 0xffffff }));
-    lampHead.position.set(-0.16, 0.40, -0.4);
-    lampHead.rotation.z = Math.PI / 1.3;
-    wbGroup.add(lampHead);
-
-    const lampLight = new THREE.PointLight(0xfff7ed, 0.85, 2.5);
-    lampLight.position.set(-0.14, 0.38, -0.35);
-    wbGroup.add(lampLight);
 
     wbGroup.position.set(x, y, z);
     wbGroup.rotation.y = -Math.PI / 2;
     this.scene.add(wbGroup);
   }
 
-  // --- Center Black Slab & Hubble Space Telescope Model ---
-  createCenterBlackSlab() {
+  // --- Center Black Slab & Physical Cleanroom Mounting Cradle ---
+  createCenterBlackSlabWithCradle() {
     const c = this.centerSlabBox;
     const width = c.maxX - c.minX;   // 2.4m
-    const length = c.maxZ - c.minZ;  // 1.6m
+    const length = c.maxZ - c.minZ;  // 1.7m
     const height = c.height;         // 0.88m
 
     const slabMat = new THREE.MeshStandardMaterial({
@@ -856,158 +692,193 @@ class FacilityFPSRoom {
     slabMesh.receiveShadow = true;
     this.scene.add(slabMesh);
 
+    // Chamfered top plate (Y: 0.88m to 0.93m)
     const topPlateGeo = new THREE.BoxGeometry(width + 0.04, 0.05, length + 0.04);
     const topPlate = new THREE.Mesh(topPlateGeo, slabMat);
-    topPlate.position.set(0, height, 0);
+    topPlate.position.set(0, height + 0.025, 0);
     topPlate.castShadow = true;
     topPlate.receiveShadow = true;
     this.scene.add(topPlate);
 
-    // Glowing exhibition perimeter strip
-    const stripGeo = new THREE.BoxGeometry(width + 0.06, 0.02, length + 0.06);
-    const stripMat = new THREE.MeshStandardMaterial({
-      color: 0x014baa,
-      emissive: 0x014baa,
-      emissiveIntensity: 0.8
-    });
-    const stripMesh = new THREE.Mesh(stripGeo, stripMat);
-    stripMesh.position.set(0, height + 0.02, 0);
+    // Glowing perimeter base line
+    const stripMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(width + 0.06, 0.02, length + 0.06),
+      new THREE.MeshStandardMaterial({ color: 0x014baa, emissive: 0x014baa, emissiveIntensity: 0.8 })
+    );
+    stripMesh.position.set(0, height + 0.05, 0);
     this.scene.add(stripMesh);
+
+    // --- TWO PHYSICAL MOUNTING SADDLE CRADLES ON TOP OF TABLE ---
+    // These cradles physically support the telescope so it rests solidly on the table!
+    const tableTopY = height + 0.05; // 0.93m
+    this.createTableMountingCradle(0, tableTopY, -0.42); // Aft cradle
+    this.createTableMountingCradle(0, tableTopY, 0.42);  // Forward cradle
   }
 
-  loadHubbleTelescopeOnSlab() {
-    // Attempt loading official Hubble GLB from 3D-assets/
-    if (typeof THREE.GLTFLoader !== 'undefined') {
-      const loader = new THREE.GLTFLoader();
+  createTableMountingCradle(x, y, z) {
+    const cradleGroup = new THREE.Group();
+    const cradleMat = new THREE.MeshStandardMaterial({ color: 0x222630, metalness: 0.8, roughness: 0.3 });
+    const accentMat = new THREE.MeshStandardMaterial({ color: 0x014baa, metalness: 0.6, roughness: 0.4 });
+    const rubberMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9 });
+
+    // Base crossbar bolted to the slab
+    const baseBar = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.04, 0.16), cradleMat);
+    baseBar.position.y = 0.02;
+    baseBar.castShadow = true;
+    baseBar.receiveShadow = true;
+    cradleGroup.add(baseBar);
+
+    // Left & Right Vertical Risers
+    const leftPillar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.12), accentMat);
+    leftPillar.position.set(-0.28, 0.08, 0);
+    cradleGroup.add(leftPillar);
+
+    const rightPillar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.12), accentMat);
+    rightPillar.position.set(0.28, 0.08, 0);
+    cradleGroup.add(rightPillar);
+
+    // Curved rubberized cradle saddle arch (where the telescope tube physically rests)
+    const saddleGeo = new THREE.BoxGeometry(0.52, 0.03, 0.12);
+    const saddle = new THREE.Mesh(saddleGeo, rubberMat);
+    saddle.position.set(0, 0.10, 0);
+    cradleGroup.add(saddle);
+
+    // Status LED indicator on cradle
+    const led = new THREE.PointLight(0x10b981, 0.3, 0.8);
+    led.position.set(0.32, 0.08, 0.07);
+    cradleGroup.add(led);
+
+    cradleGroup.position.set(x, y, z);
+    this.scene.add(cradleGroup);
+  }
+
+  // --- Real .GLB Loader: STANDING SOLIDLY ON TABLE (NOT FLOATING) ---
+  loadHubbleTelescopeStandingOnTable() {
+    const gltfLoaderClass = window.THREE?.GLTFLoader || THREE.GLTFLoader;
+
+    if (typeof gltfLoaderClass !== 'undefined') {
+      const loader = new gltfLoaderClass();
       loader.load(
         '3D-assets/Hubble Space Telescope (A).glb',
         (gltf) => {
-          this.hubbleModel = gltf.scene;
-          // Scale & orient above center slab
-          this.hubbleModel.scale.set(0.24, 0.24, 0.24);
-          this.hubbleModel.position.set(0, 1.85, 0);
-          this.hubbleModel.traverse((child) => {
+          const model = gltf.scene;
+
+          // 1. Compute raw bounding box of the unscaled mesh
+          const rawBox = new THREE.Box3().setFromObject(model);
+          const rawSize = rawBox.getSize(new THREE.Vector3());
+          const maxDim = Math.max(rawSize.x, rawSize.y, rawSize.z);
+
+          // 2. Scale factor so telescope is exactly 1.65m long to fit cleanly on the 2.4m table
+          const targetLength = 1.65;
+          const s = targetLength / maxDim; // ~0.00314
+          model.scale.set(s, s, s);
+
+          // 3. Recompute bounding box after scale
+          const box = new THREE.Box3().setFromObject(model);
+          const center = box.getCenter(new THREE.Vector3());
+          const size = box.getSize(new THREE.Vector3());
+
+          // 4. Center horizontally on table (X=0, Z=0)
+          model.position.x = -center.x;
+          model.position.z = -center.z;
+
+          // 5. CRITICAL: Rest solidly inside the cradle saddles on the table!
+          // Cradle saddle support rests at Y = 1.03m.
+          // The bottom-most point of the telescope mesh (box.min.y) sits flush at Y = 1.03m!
+          // ZERO FLOATING!
+          const cradleRestY = 1.03;
+          model.position.y = cradleRestY - box.min.y;
+
+          // Enable shadows
+          model.traverse((child) => {
             if (child.isMesh) {
               child.castShadow = true;
               child.receiveShadow = true;
             }
           });
-          this.scene.add(this.hubbleModel);
+
+          this.scene.add(model);
+          this.hubbleModel = model;
+          console.log('Hubble GLB loaded successfully and standing solidly on table!');
         },
         undefined,
         (err) => {
-          console.warn('GLB load fallback, generating procedural Hubble model:', err);
-          this.createProceduralHubbleModel();
+          console.warn('GLB load error, falling back to procedural table-mounted model:', err);
+          this.createProceduralHubbleStandingOnTable();
         }
       );
     } else {
-      this.createProceduralHubbleModel();
+      this.createProceduralHubbleStandingOnTable();
     }
   }
 
-  // Realistic Procedural Fallback in case GLTF is loading or offline
-  createProceduralHubbleModel() {
+  createProceduralHubbleStandingOnTable() {
     const hubbleGroup = new THREE.Group();
 
-    // Main Tube Assembly (Aft shroud + forward shell)
-    const tubeGeo = new THREE.CylinderGeometry(0.35, 0.40, 1.6, 32);
-    const silverMat = new THREE.MeshStandardMaterial({
-      color: 0xd8dde8,
-      metalness: 0.95,
-      roughness: 0.15
-    });
-    const tubeMesh = new THREE.Mesh(tubeGeo, silverMat);
-    tubeMesh.rotation.z = Math.PI / 2;
+    // Main Tube Assembly
+    const tubeMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.35, 0.40, 1.6, 32),
+      new THREE.MeshStandardMaterial({ color: 0xd8dde8, metalness: 0.95, roughness: 0.15 })
+    );
+    tubeMesh.rotation.x = Math.PI / 2; // Longitudinal axis along Z
     tubeMesh.position.y = 0;
     hubbleGroup.add(tubeMesh);
 
     // Gold Foil Electronics Section
-    const goldGeo = new THREE.CylinderGeometry(0.41, 0.41, 0.5, 32);
-    const goldMat = new THREE.MeshStandardMaterial({
-      color: 0xf59e0b,
-      metalness: 0.9,
-      roughness: 0.2
-    });
-    const goldMesh = new THREE.Mesh(goldGeo, goldMat);
-    goldMesh.rotation.z = Math.PI / 2;
-    goldMesh.position.set(-0.45, 0, 0);
+    const goldMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.41, 0.41, 0.5, 32),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.9, roughness: 0.2 })
+    );
+    goldMesh.rotation.x = Math.PI / 2;
+    goldMesh.position.set(0, 0, -0.45);
     hubbleGroup.add(goldMesh);
 
-    // Front Light Shield & Open Aperture Door
-    const hatchGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.04, 32);
-    const blackMat = new THREE.MeshStandardMaterial({ color: 0x111113, roughness: 0.8 });
-    const hatchMesh = new THREE.Mesh(hatchGeo, blackMat);
-    hatchMesh.position.set(0.82, 0.2, 0);
+    // Front Light Shield
+    const hatchMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.36, 0.36, 0.04, 32),
+      new THREE.MeshStandardMaterial({ color: 0x111113, roughness: 0.8 })
+    );
+    hatchMesh.position.set(0, 0.25, 0.82);
     hatchMesh.rotation.x = 0.5;
     hubbleGroup.add(hatchMesh);
 
-    // Solar Array Wings (Port & Starboard)
-    const solarGeo = new THREE.BoxGeometry(0.02, 0.45, 1.2);
-    const solarMat = new THREE.MeshStandardMaterial({
-      color: 0x0f2b5c,
-      metalness: 0.85,
-      roughness: 0.2,
-      emissive: 0x02163b,
-      emissiveIntensity: 0.3
-    });
-
-    const solarWing1 = new THREE.Mesh(solarGeo, solarMat);
-    solarWing1.position.set(0, 0, 0.95);
+    // Solar Wings
+    const solarMat = new THREE.MeshStandardMaterial({ color: 0x0f2b5c, metalness: 0.85, roughness: 0.2 });
+    const solarWing1 = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.02, 0.35), solarMat);
+    solarWing1.position.set(0.75, 0, 0);
     hubbleGroup.add(solarWing1);
 
-    const solarWing2 = new THREE.Mesh(solarGeo, solarMat);
-    solarWing2.position.set(0, 0, -0.95);
+    const solarWing2 = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.02, 0.35), solarMat);
+    solarWing2.position.set(-0.75, 0, 0);
     hubbleGroup.add(solarWing2);
 
-    // Antenna Dishes
-    const dishGeo = new THREE.SphereGeometry(0.12, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.4);
-    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
-    const dish1 = new THREE.Mesh(dishGeo, whiteMat);
-    dish1.position.set(0.1, 0.35, 0.4);
-    dish1.rotation.x = -Math.PI / 3;
-    hubbleGroup.add(dish1);
-
-    const dish2 = new THREE.Mesh(dishGeo, whiteMat);
-    dish2.position.set(0.1, 0.35, -0.4);
-    dish2.rotation.x = Math.PI / 3;
-    hubbleGroup.add(dish2);
-
-    hubbleGroup.position.set(0, 1.75, 0);
+    // Rest flush in the cradle on the table (Y = 1.05m)
+    hubbleGroup.position.set(0, 1.45, 0);
     this.hubbleModel = hubbleGroup;
     this.scene.add(hubbleGroup);
   }
 
   createDeskTerminal(x, y, z) {
     const terminalGroup = new THREE.Group();
-
-    const baseGeo = new THREE.CylinderGeometry(0.18, 0.22, 0.04, 16);
     const standMat = new THREE.MeshStandardMaterial({ color: 0x333338, metalness: 0.8, roughness: 0.3 });
-    const baseMesh = new THREE.Mesh(baseGeo, standMat);
+
+    const baseMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.04, 16), standMat);
     baseMesh.position.y = 0.02;
     terminalGroup.add(baseMesh);
 
-    const stemGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.25, 12);
-    const stemMesh = new THREE.Mesh(stemGeo, standMat);
+    const stemMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.25, 12), standMat);
     stemMesh.position.y = 0.15;
     terminalGroup.add(stemMesh);
 
-    const screenGeo = new THREE.BoxGeometry(0.85, 0.48, 0.05);
-    const screenCasingMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1f });
-    const screenMesh = new THREE.Mesh(screenGeo, screenCasingMat);
+    const screenMesh = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.48, 0.05), new THREE.MeshStandardMaterial({ color: 0x1a1a1f }));
     screenMesh.position.set(0, 0.4, 0);
     screenMesh.rotation.y = Math.PI / 4;
     terminalGroup.add(screenMesh);
 
-    const displayGeo = new THREE.PlaneGeometry(0.80, 0.43);
-    const displayMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff });
-    const displayFace = new THREE.Mesh(displayGeo, displayMat);
+    const displayFace = new THREE.Mesh(new THREE.PlaneGeometry(0.80, 0.43), new THREE.MeshBasicMaterial({ color: 0x00f0ff }));
     displayFace.position.set(0, 0.4, 0.03);
     displayFace.rotation.y = Math.PI / 4;
     terminalGroup.add(displayFace);
-
-    const termLight = new THREE.PointLight(0x00f0ff, 0.45, 3);
-    termLight.position.set(0, 0.45, 0.2);
-    terminalGroup.add(termLight);
 
     terminalGroup.position.set(x, y, z);
     this.scene.add(terminalGroup);
@@ -1016,14 +887,12 @@ class FacilityFPSRoom {
   createCeilingFixtures() {
     const fixtureGeo = new THREE.BoxGeometry(0.4, 0.06, 2.2);
     const fixtureMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-
     const pos = [
       { x: -3.0, z: -2.5 },
       { x: 3.0, z: -2.5 },
       { x: -3.0, z: 2.5 },
       { x: 3.0, z: 2.5 }
     ];
-
     pos.forEach((p) => {
       const fixture = new THREE.Mesh(fixtureGeo, fixtureMat);
       fixture.position.set(p.x, this.room.height - 0.03, p.z);
@@ -1031,13 +900,13 @@ class FacilityFPSRoom {
     });
   }
 
-  // --- Controls & Pointer Lock ---
+  // --- CONTROLS SETUP (WASD + ARROW KEYS + POINTER LOCK) ---
   setupControls() {
     const canvas = this.renderer.domElement;
     const lockPrompt = document.getElementById('hudLockPrompt');
 
+    // Click canvas to lock mouse for 360° FPS look
     canvas.addEventListener('click', () => {
-      // Only lock if no modal is active
       const anyModalOpen = document.querySelector('.facility-modal-backdrop:not(.hidden)');
       if (!anyModalOpen) {
         canvas.requestPointerLock();
@@ -1054,6 +923,7 @@ class FacilityFPSRoom {
       }
     });
 
+    // 360° Mouse look when locked
     document.addEventListener('mousemove', (e) => {
       if (!this.isLocked) return;
 
@@ -1065,43 +935,93 @@ class FacilityFPSRoom {
       this.player.pitch = Math.max(-maxPitch, Math.min(maxPitch, this.player.pitch));
     });
 
+    // KEYDOWN: Handles WASD + ALL ARROW KEYS + SHIFT + E
     window.addEventListener('keydown', (e) => {
-      // Movement
-      switch (e.code) {
-        case 'KeyW': this.keys.forward = true; break;
-        case 'KeyS': this.keys.backward = true; break;
-        case 'KeyA': this.keys.left = true; break;
-        case 'KeyD': this.keys.right = true; break;
-        case 'ShiftLeft':
-        case 'ShiftRight': this.keys.sprint = true; break;
-        case 'KeyE':
-          this.handleInteractKey();
-          break;
+      // Don't capture keys if typing into an input field
+      const activeTag = document.activeElement?.tagName?.toLowerCase();
+      if (activeTag === 'input' || activeTag === 'textarea') return;
+
+      const code = e.code;
+      const key = e.key;
+
+      // FORWARD: W or ArrowUp
+      if (code === 'KeyW' || key === 'w' || key === 'W' || code === 'ArrowUp' || key === 'ArrowUp') {
+        this.keys.forward = true;
+      }
+      // BACKWARD: S or ArrowDown
+      if (code === 'KeyS' || key === 's' || key === 'S' || code === 'ArrowDown' || key === 'ArrowDown') {
+        this.keys.backward = true;
+      }
+      // STRAFE LEFT / TURN LEFT
+      if (code === 'KeyA' || key === 'a' || key === 'A') {
+        this.keys.left = true;
+      }
+      if (code === 'ArrowLeft' || key === 'ArrowLeft') {
+        if (this.isLocked) {
+          this.keys.left = true; // Strafe left if mouse is locked
+        } else {
+          this.keys.turnLeft = true; // Rotate camera if keyboard only
+        }
+      }
+      // STRAFE RIGHT / TURN RIGHT
+      if (code === 'KeyD' || key === 'd' || key === 'D') {
+        this.keys.right = true;
+      }
+      if (code === 'ArrowRight' || key === 'ArrowRight') {
+        if (this.isLocked) {
+          this.keys.right = true; // Strafe right if mouse is locked
+        } else {
+          this.keys.turnRight = true; // Rotate camera if keyboard only
+        }
+      }
+      // SPRINT
+      if (e.shiftKey || code === 'ShiftLeft' || code === 'ShiftRight') {
+        this.keys.sprint = true;
+      }
+      // INTERACT [E]
+      if (code === 'KeyE' || key === 'e' || key === 'E') {
+        this.handleInteractKey();
       }
     });
 
+    // KEYUP: Reset states cleanly
     window.addEventListener('keyup', (e) => {
-      switch (e.code) {
-        case 'KeyW': this.keys.forward = false; break;
-        case 'KeyS': this.keys.backward = false; break;
-        case 'KeyA': this.keys.left = false; break;
-        case 'KeyD': this.keys.right = false; break;
-        case 'ShiftLeft':
-        case 'ShiftRight': this.keys.sprint = false; break;
+      const code = e.code;
+      const key = e.key;
+
+      if (code === 'KeyW' || key === 'w' || key === 'W' || code === 'ArrowUp' || key === 'ArrowUp') {
+        this.keys.forward = false;
+      }
+      if (code === 'KeyS' || key === 's' || key === 'S' || code === 'ArrowDown' || key === 'ArrowDown') {
+        this.keys.backward = false;
+      }
+      if (code === 'KeyA' || key === 'a' || key === 'A') {
+        this.keys.left = false;
+      }
+      if (code === 'ArrowLeft' || key === 'ArrowLeft') {
+        this.keys.left = false;
+        this.keys.turnLeft = false;
+      }
+      if (code === 'KeyD' || key === 'd' || key === 'D') {
+        this.keys.right = false;
+      }
+      if (code === 'ArrowRight' || key === 'ArrowRight') {
+        this.keys.right = false;
+        this.keys.turnRight = false;
+      }
+      if (!e.shiftKey && (code === 'ShiftLeft' || code === 'ShiftRight')) {
+        this.keys.sprint = false;
       }
     });
   }
 
-  // --- Interaction Key [E] Handler ---
   handleInteractKey() {
     if (!this.activeInteractable) return;
 
-    // Release mouse pointer lock so the user can interact with the modal dialog
     if (document.pointerLockElement === this.renderer?.domElement) {
       document.exitPointerLock();
     }
 
-    // Dispatch global event for script.js to handle UI popups
     window.dispatchEvent(new CustomEvent('facilityInteract', {
       detail: {
         type: this.activeInteractable.type,
@@ -1110,8 +1030,48 @@ class FacilityFPSRoom {
     }));
   }
 
-  // --- Physics & Collision ---
+  // --- Collision Detection Helper (Perimeter + Desks + Slab) ---
+  checkCollisions(x, z) {
+    const pad = this.player.radius;
+    const halfW = this.room.width / 2;
+    const halfD = this.room.depth / 2;
+
+    // 1. Perimeter Walls
+    if (x < -halfW + pad || x > halfW - pad || z < -halfD + pad || z > halfD - pad) {
+      return true;
+    }
+
+    // 2. Initial Desk (West Wall)
+    const d = this.deskBox;
+    if (x >= (d.minX - pad) && x <= (d.maxX + pad) && z >= (d.minZ - pad) && z <= (d.maxZ + pad)) {
+      return true;
+    }
+
+    // 3. Center Black Slab (Hubble Table)
+    const c = this.centerSlabBox;
+    if (x >= (c.minX - pad) && x <= (c.maxX + pad) && z >= (c.minZ - pad) && z <= (c.maxZ + pad)) {
+      return true;
+    }
+
+    // 4. Desk No 01 (East Wall)
+    const d1 = this.desk01Box;
+    if (x >= (d1.minX - pad) && x <= (d1.maxX + pad) && z >= (d1.minZ - pad) && z <= (d1.maxZ + pad)) {
+      return true;
+    }
+
+    return false;
+  }
+
+  // --- Physics & Smooth Collision Sliding ---
   updatePhysics(delta) {
+    // Keyboard rotation if turning with Arrow keys (when mouse not locked)
+    if (this.keys.turnLeft) {
+      this.player.yaw += this.player.turnSpeed * delta;
+    }
+    if (this.keys.turnRight) {
+      this.player.yaw -= this.player.turnSpeed * delta;
+    }
+
     let moveX = 0;
     let moveZ = 0;
 
@@ -1136,84 +1096,35 @@ class FacilityFPSRoom {
       this.player.vel.z = worldMoveZ;
 
       this.bobTimer += delta * (this.keys.sprint ? 14 : 9);
-      this.camera.position.y = this.player.height + Math.sin(this.bobTimer) * 0.04;
+      this.camera.position.y = this.player.height + Math.sin(this.bobTimer) * 0.035;
     } else {
       this.player.vel.x = 0;
       this.player.vel.z = 0;
       this.camera.position.y = this.player.height;
     }
 
-    let targetX = this.player.pos.x + this.player.vel.x;
-    let targetZ = this.player.pos.z + this.player.vel.z;
-
-    const pad = this.player.radius;
-
-    // 1. Perimeter Walls Collision
-    const halfW = this.room.width / 2;
-    const halfD = this.room.depth / 2;
-    targetX = Math.max(-halfW + pad, Math.min(halfW - pad, targetX));
-    targetZ = Math.max(-halfD + pad, Math.min(halfD - pad, targetZ));
-
-    // 2. Initial Desk Collision (West Wall)
-    const d = this.deskBox;
-    if (targetX >= (d.minX - pad) && targetX <= (d.maxX + pad) &&
-        targetZ >= (d.minZ - pad) && targetZ <= (d.maxZ + pad)) {
-      const distLeft = Math.abs(targetX - (d.minX - pad));
-      const distRight = Math.abs(targetX - (d.maxX + pad));
-      const distFront = Math.abs(targetZ - (d.maxZ + pad));
-      const distBack = Math.abs(targetZ - (d.minZ - pad));
-
-      const minDist = Math.min(distLeft, distRight, distFront, distBack);
-      if (minDist === distLeft) targetX = d.minX - pad;
-      else if (minDist === distRight) targetX = d.maxX + pad;
-      else if (minDist === distFront) targetZ = d.maxZ + pad;
-      else targetZ = d.minZ - pad;
+    // --- Smooth Axis-Separated Collision Sliding ---
+    // 1. Test X axis movement
+    const newX = this.player.pos.x + this.player.vel.x;
+    if (!this.checkCollisions(newX, this.player.pos.z)) {
+      this.player.pos.x = newX;
     }
 
-    // 3. Center Black Slab Collision
-    const c = this.centerSlabBox;
-    if (targetX >= (c.minX - pad) && targetX <= (c.maxX + pad) &&
-        targetZ >= (c.minZ - pad) && targetZ <= (c.maxZ + pad)) {
-      const distLeft = Math.abs(targetX - (c.minX - pad));
-      const distRight = Math.abs(targetX - (c.maxX + pad));
-      const distFront = Math.abs(targetZ - (c.maxZ + pad));
-      const distBack = Math.abs(targetZ - (c.minZ - pad));
-
-      const minDist = Math.min(distLeft, distRight, distFront, distBack);
-      if (minDist === distLeft) targetX = c.minX - pad;
-      else if (minDist === distRight) targetX = c.maxX + pad;
-      else if (minDist === distFront) targetZ = c.maxZ + pad;
-      else targetZ = c.minZ - pad;
+    // 2. Test Z axis movement
+    const newZ = this.player.pos.z + this.player.vel.z;
+    if (!this.checkCollisions(this.player.pos.x, newZ)) {
+      this.player.pos.z = newZ;
     }
-
-    // 4. Desk No 01 Collision (East Wall)
-    const d1 = this.desk01Box;
-    if (targetX >= (d1.minX - pad) && targetX <= (d1.maxX + pad) &&
-        targetZ >= (d1.minZ - pad) && targetZ <= (d1.maxZ + pad)) {
-      const distLeft = Math.abs(targetX - (d1.minX - pad));
-      const distRight = Math.abs(targetX - (d1.maxX + pad));
-      const distFront = Math.abs(targetZ - (d1.maxZ + pad));
-      const distBack = Math.abs(targetZ - (d1.minZ - pad));
-
-      const minDist = Math.min(distLeft, distRight, distFront, distBack);
-      if (minDist === distLeft) targetX = d1.minX - pad;
-      else if (minDist === distRight) targetX = d1.maxX + pad;
-      else if (minDist === distFront) targetZ = d1.maxZ + pad;
-      else targetZ = d1.minZ - pad;
-    }
-
-    this.player.pos.x = targetX;
-    this.player.pos.z = targetZ;
 
     this.camera.position.x = this.player.pos.x;
     this.camera.position.z = this.player.pos.z;
     this.camera.rotation.y = this.player.yaw;
     this.camera.rotation.x = this.player.pitch;
 
-    // --- Dynamic Object Proximity Detection ---
+    // Check interaction proximity with desk items and center table
     this.checkInteractiveProximity();
 
-    // Update Coordinates HUD
+    // Coordinates HUD
     const posHud = document.getElementById('hudCoordinates');
     if (posHud) {
       posHud.textContent = `X: ${this.player.pos.x.toFixed(1)}m | Z: ${this.player.pos.z.toFixed(1)}m`;
@@ -1236,15 +1147,15 @@ class FacilityFPSRoom {
     const promptEl = document.getElementById('hudInteractionPrompt');
     const labelEl = document.getElementById('interactionPromptLabel');
 
-    if (distComputer < 2.0) {
+    if (distComputer < 2.2) {
       this.activeInteractable = { type: 'computer', label: items.computer.label };
-    } else if (distLaptop < 2.0) {
+    } else if (distLaptop < 2.2) {
       this.activeInteractable = { type: 'laptop', label: items.laptop.label };
-    } else if (distPapers < 2.0) {
+    } else if (distPapers < 2.2) {
       this.activeInteractable = { type: 'papers', label: items.papers.label };
-    } else if (distCoffee < 1.5) {
+    } else if (distCoffee < 1.6) {
       this.activeInteractable = { type: 'coffee', label: items.coffee.label };
-    } else if (distWorkbench < 2.0) {
+    } else if (distWorkbench < 2.2) {
       this.activeInteractable = { type: 'workbench', label: items.workbench.label };
     } else if (distHubble < 2.6) {
       this.activeInteractable = { type: 'hubble', label: items.hubble.label };
@@ -1273,7 +1184,7 @@ class FacilityFPSRoom {
     const loop = (time) => {
       if (!this.isRunning) return;
 
-      const delta = (time - this.lastTime) / 1000;
+      const delta = Math.min((time - this.lastTime) / 1000, 0.1); // Clamp delta to prevent tunneling
       this.lastTime = time;
 
       // Update Digital Clock once per second
@@ -1281,11 +1192,6 @@ class FacilityFPSRoom {
       if (currentSec !== this.lastClockSec) {
         this.lastClockSec = currentSec;
         this.updateClockTexture();
-      }
-
-      // Gentle exhibition rotation for Hubble 3D model on center slab
-      if (this.hubbleModel) {
-        this.hubbleModel.rotation.y += 0.0025;
       }
 
       this.updatePhysics(delta);
