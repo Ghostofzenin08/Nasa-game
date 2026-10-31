@@ -665,7 +665,7 @@ document.addEventListener('DOMContentLoaded', () => {
       slotEl.className = 'frame-slot-item';
       slotEl.setAttribute('data-slot', i);
       slotEl.setAttribute('data-id', item.id);
-      slotEl.title = `${item.name} (Click or press [D] to drop)`;
+      slotEl.title = `${item.name} (Click or press [R] to drop)`;
 
       slotEl.innerHTML = `
         <img src="${item.image}" alt="${item.name}" class="slot-tool-img">
@@ -715,7 +715,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- EQUIP INSTRUMENT ACTION (FROM MARKET) ---
   function equipInstrument(itemId) {
     if (gameState.playerFrame.length >= 5) {
-      alert("Inventory frame full (maximum 5 instruments). Press [D] to drop an instrument first!");
+      alert("Inventory frame full (maximum 5 instruments). Press [R] to drop an instrument first!");
       return;
     }
 
@@ -754,7 +754,7 @@ document.addEventListener('DOMContentLoaded', () => {
       gameState.inventory[item.id] = true;
       showToast(`Acquired & equipped: ${item.shortName} to frame.`, '📦');
     } else {
-      showToast(`Acquired: ${item.shortName}. Frame is full (5/5) — use [D] to drop a tool to equip it.`, '⚠️');
+      showToast(`Acquired: ${item.shortName}. Frame is full (5/5) — use [R] to drop a tool to equip it.`, '⚠️');
     }
 
     renderMarketplace();
@@ -789,8 +789,8 @@ document.addEventListener('DOMContentLoaded', () => {
         buttonHtml = `
           <div class="market-equipped-group">
             <span class="market-equipped-tag">EQUIPPED (IN FRAME)</span>
-            <button class="btn-drop-market" data-action="drop" data-id="${item.id}" title="Drop this tool [D]">
-              DROP [D]
+            <button class="btn-drop-market" data-action="drop" data-id="${item.id}" title="Drop this tool [R]">
+              DROP [R]
             </button>
           </div>
         `;
@@ -1087,7 +1087,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // --- Keyboard Drop [D] and Slot Selection [1-5] ---
+  // --- Keyboard Drop [R] and Slot Selection [1-5] ---
   window.addEventListener('keydown', (e) => {
     const activeTag = document.activeElement?.tagName?.toLowerCase();
     if (activeTag === 'input' || activeTag === 'textarea') return;
@@ -1095,17 +1095,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const code = e.code;
     const key = e.key;
 
-    // [D] Key to DROP active/selected instrument from frame
-    if (code === 'KeyD' || key === 'd' || key === 'D') {
-      // Allow drop when mouse cursor is free (not in mouse-locked walk), OR with Shift+D
-      const isLocked = (document.pointerLockElement !== null);
-      if (!isLocked || e.shiftKey) {
-        if (gameState.playerFrame.length > 0) {
-          const targetId = gameState.playerFrame[gameState.selectedSlot] || gameState.playerFrame[0];
-          if (targetId) {
-            e.preventDefault();
-            dropInstrument(targetId);
-          }
+    // [R] Key to DROP active/selected instrument from frame
+    if (code === 'KeyR' || key === 'r' || key === 'R') {
+      if (gameState.playerFrame.length > 0) {
+        const targetId = gameState.playerFrame[gameState.selectedSlot] || gameState.playerFrame[0];
+        if (targetId) {
+          e.preventDefault();
+          dropInstrument(targetId);
         }
       }
     }
