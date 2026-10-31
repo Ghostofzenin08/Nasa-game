@@ -145,37 +145,53 @@ class FacilityFPSRoom {
 
   setupLighting() {
     // Ambient Light
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
-    this.scene.add(ambientLight);
+    this.ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
+    this.scene.add(this.ambientLight);
 
     // Ceiling Main Downlights
-    const light1 = new THREE.PointLight(0xffffff, 0.75, 16);
-    light1.position.set(-2.8, 3.8, -2.5);
-    light1.castShadow = true;
-    this.scene.add(light1);
+    this.light1 = new THREE.PointLight(0xffffff, 0.75, 16);
+    this.light1.position.set(-2.8, 3.8, -2.5);
+    this.light1.castShadow = true;
+    this.scene.add(this.light1);
 
-    const light2 = new THREE.PointLight(0xffffff, 0.75, 16);
-    light2.position.set(2.8, 3.8, -2.5);
-    light2.castShadow = true;
-    this.scene.add(light2);
+    this.light2 = new THREE.PointLight(0xffffff, 0.75, 16);
+    this.light2.position.set(2.8, 3.8, -2.5);
+    this.light2.castShadow = true;
+    this.scene.add(this.light2);
 
     // Center Table Spotlight focused on the standing Hubble telescope
-    const centerSpot = new THREE.SpotLight(0xffffff, 1.4, 14, Math.PI / 4, 0.3);
-    centerSpot.position.set(0, 4.0, 0);
-    centerSpot.target.position.set(0, 0.95, 0);
-    centerSpot.castShadow = true;
-    this.scene.add(centerSpot);
-    this.scene.add(centerSpot.target);
+    this.centerSpot = new THREE.SpotLight(0xffffff, 1.4, 14, Math.PI / 4, 0.3);
+    this.centerSpot.position.set(0, 4.0, 0);
+    this.centerSpot.target.position.set(0, 0.95, 0);
+    this.centerSpot.castShadow = true;
+    this.scene.add(this.centerSpot);
+    this.scene.add(this.centerSpot.target);
 
     // East Desk 01 Downlight
-    const desk01Light = new THREE.PointLight(0xffffff, 0.9, 8);
-    desk01Light.position.set(4.5, 3.2, 0);
-    this.scene.add(desk01Light);
+    this.desk01Light = new THREE.PointLight(0xffffff, 0.9, 8);
+    this.desk01Light.position.set(4.5, 3.2, 0);
+    this.scene.add(this.desk01Light);
 
     // Soft Entrance Fill Light
-    const fillLight = new THREE.DirectionalLight(0xffffff, 0.35);
-    fillLight.position.set(0, 3.5, 6);
-    this.scene.add(fillLight);
+    this.fillLight = new THREE.DirectionalLight(0xffffff, 0.35);
+    this.fillLight.position.set(0, 3.5, 6);
+    this.scene.add(this.fillLight);
+
+    // Apply any previously configured brightness
+    if (window.currentGameBrightness) {
+      this.setBrightness(window.currentGameBrightness);
+    }
+  }
+
+  setBrightness(percentage) {
+    // Range: 25 to 80 (baseline default 50 = factor 1.0)
+    const factor = Math.max(0.4, Math.min(1.8, percentage / 50));
+    if (this.ambientLight) this.ambientLight.intensity = 0.72 * factor;
+    if (this.light1) this.light1.intensity = 0.75 * factor;
+    if (this.light2) this.light2.intensity = 0.75 * factor;
+    if (this.centerSpot) this.centerSpot.intensity = 1.4 * factor;
+    if (this.desk01Light) this.desk01Light.intensity = 0.9 * factor;
+    if (this.fillLight) this.fillLight.intensity = 0.35 * factor;
   }
 
   buildFacilityRoom() {

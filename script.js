@@ -1065,6 +1065,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (btnFacilitySettings) {
     btnFacilitySettings.addEventListener('click', () => {
       playClick();
+      captureBaselineSettings();
       showScreen('settings');
     });
   }
@@ -1256,9 +1257,38 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnSettingsBack = document.getElementById('btnSettingsBack');
   const settingPlayerName = document.getElementById('settingPlayerName');
   const sliderMasterVolume = document.getElementById('sliderMasterVolume');
+  const sliderBrightness = document.getElementById('sliderBrightness');
+  const brightnessValText = document.getElementById('brightnessValText');
   const sliderHorizSens = document.getElementById('sliderHorizSens');
   const sliderVertSens = document.getElementById('sliderVertSens');
   const sliderInstrumentVolume = document.getElementById('sliderInstrumentVolume');
+
+  window.currentGameBrightness = 50;
+
+  function applyGameBrightness(val) {
+    const num = Math.max(25, Math.min(80, parseInt(val) || 50));
+    window.currentGameBrightness = num;
+
+    const container = document.getElementById('facility3dCanvasContainer');
+    if (container) {
+      const factor = (num / 50).toFixed(2);
+      container.style.filter = `brightness(${factor})`;
+    }
+
+    if (facilityRoomInstance && typeof facilityRoomInstance.setBrightness === 'function') {
+      facilityRoomInstance.setBrightness(num);
+    }
+
+    if (brightnessValText) {
+      brightnessValText.textContent = `${num}%`;
+    }
+  }
+
+  if (sliderBrightness) {
+    sliderBrightness.addEventListener('input', (e) => {
+      applyGameBrightness(e.target.value);
+    });
+  }
 
   let baselineSettings = {};
 
@@ -1266,6 +1296,7 @@ document.addEventListener('DOMContentLoaded', () => {
     baselineSettings = {
       playerName: settingPlayerName ? settingPlayerName.value : '',
       masterVolume: sliderMasterVolume ? sliderMasterVolume.value : '80',
+      brightness: sliderBrightness ? sliderBrightness.value : '50',
       horizSens: sliderHorizSens ? sliderHorizSens.value : '80',
       vertSens: sliderVertSens ? sliderVertSens.value : '80',
       instrumentVolume: sliderInstrumentVolume ? sliderInstrumentVolume.value : '80'
@@ -1277,6 +1308,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return (
       settingPlayerName.value !== baselineSettings.playerName ||
       sliderMasterVolume.value !== baselineSettings.masterVolume ||
+      (sliderBrightness && sliderBrightness.value !== baselineSettings.brightness) ||
       sliderHorizSens.value !== baselineSettings.horizSens ||
       sliderVertSens.value !== baselineSettings.vertSens ||
       sliderInstrumentVolume.value !== baselineSettings.instrumentVolume
@@ -1286,6 +1318,9 @@ document.addEventListener('DOMContentLoaded', () => {
   function applySettings() {
     if (sliderMasterVolume && bgMusic) {
       bgMusic.volume = (sliderMasterVolume.value / 100) * 0.5;
+    }
+    if (sliderBrightness) {
+      applyGameBrightness(sliderBrightness.value);
     }
     if (sliderInstrumentVolume && clickSfx) {
       clickSfx.volume = (sliderInstrumentVolume.value / 100);
@@ -1303,6 +1338,10 @@ document.addEventListener('DOMContentLoaded', () => {
       }, () => {
         if (settingPlayerName) settingPlayerName.value = baselineSettings.playerName;
         if (sliderMasterVolume) sliderMasterVolume.value = baselineSettings.masterVolume;
+        if (sliderBrightness) {
+          sliderBrightness.value = baselineSettings.brightness;
+          applyGameBrightness(baselineSettings.brightness);
+        }
         if (sliderHorizSens) sliderHorizSens.value = baselineSettings.horizSens;
         if (sliderVertSens) sliderVertSens.value = baselineSettings.vertSens;
         if (sliderInstrumentVolume) sliderInstrumentVolume.value = baselineSettings.instrumentVolume;
