@@ -600,7 +600,7 @@
                 <ol class="doc-steps">
                   <li><strong>Slide Alignment Guide Pins:</strong> Screw titanium guide pins into the Aft Shroud mounting holes to prevent rail gouging.</li>
                   <li><strong>Seat RSU-02 Canister:</strong> Slide the dual-gyro canister into Bay 2 until bottoming out on the precision reference datum.</li>
-                  <li><strong>Torque Fasteners:</strong> Use the <strong>Pistol Grip Torque Wrench (PGT)</strong> set strictly to <strong>14.5 N·m</strong> in a cross-star pattern.</li>
+                  <li><strong>Torque Fasteners:</strong> Use the <strong>Pistol Grip Torque Wrench (PGT)</strong> set strictly to <strong>30 N·m</strong> in a cross-star pattern.</li>
                   <li><strong>Telemetry Check:</strong> Verify zero-drift signal output on the diagnostic bus.</li>
                 </ol>
               </div>
@@ -630,7 +630,7 @@
               <div class="tools-spec-grid">
                 <div class="tool-spec-card">
                   <h4>Pistol Grip Torque Wrench (PGT)</h4>
-                  <p>Computerized aerospace micro-torque driver. Prevents thread stripping in zero-g flight alloys. Required Torque: 14.5 N·m.</p>
+                  <p>Computerized aerospace micro-torque driver. Prevents thread stripping in zero-g flight alloys. Required Torque: 30 N·m.</p>
                 </div>
                 <div class="tool-spec-card">
                   <h4>Alignment Guide Pins</h4>
@@ -656,48 +656,43 @@
        MODAL 4: MECHANICAL WORKBENCH STATION (On Desk 01)
        ========================================================================= -->
   <div id="modalWorkbench" class="facility-modal-backdrop hidden" aria-hidden="true">
-    <div class="facility-modal-window modal-wide">
+    <div class="facility-modal-window modal-workbench-interactive">
       <div class="modal-header">
         <div class="modal-badge-title">
           <span class="modal-dot workbench-dot"></span>
           <span>MECHANICAL DEPARTMENT // ESD ASSEMBLY WORKBENCH</span>
         </div>
+        <div class="wb-nav-tabs">
+          <button class="wb-nav-tab active" id="tabSubtask01">[SUB-TSK-M-01] 3D GYROSCOPE ASSEMBLY</button>
+          <button class="wb-nav-tab" id="tabSubtask02">[SUB-TSK-M-02] SADM SOLAR DRIVE</button>
+        </div>
         <button class="modal-close-btn" id="btnCloseWorkbenchModal" aria-label="Close Modal">&times;</button>
       </div>
 
-      <div class="modal-content">
-        <div class="workbench-grid">
-          <!-- Left: Subtask 1 Station -->
-          <div class="wb-station-card" id="wbStationGyro">
-            <div class="wb-station-header">
-              <span class="wb-station-code">[SUB-TSK-M-01]</span>
-              <span class="wb-station-title">GYROSCOPE ASSEMBLY STATION</span>
-            </div>
-            <div class="wb-station-body">
-              <div class="wb-part-preview gyro-preview">
-                <div class="preview-label">PART: RSU-02 GYRO CANISTER</div>
-                <div class="preview-status" id="gyroPartStatus">NOT PROCURED</div>
-              </div>
-
-              <div class="wb-requirements-list">
-                <div class="req-item" id="reqGyroPart"><span>• RSU-02 Canister:</span> <span class="req-val">Missing</span></div>
-                <div class="req-item" id="reqPGTTool"><span>• PGT Torque Wrench:</span> <span class="req-val">Missing</span></div>
-                <div class="req-item" id="reqGuidePins"><span>• Alignment Guide Pins:</span> <span class="req-val">Missing</span></div>
-              </div>
-
-              <div class="wb-interactive-area" id="gyroInteractiveArea">
-                <div class="torque-dial-wrap">
-                  <label>TORQUE CALIBRATION (TARGET: 14.5 N·m)</label>
-                  <input type="range" id="sliderTorqueSetting" min="0" max="30" step="0.5" value="0" class="figma-range-slider">
-                  <div class="torque-readout"><span id="torqueValDisplay">0.0</span> N·m</div>
-                </div>
-                <button class="wb-action-btn" id="btnAssembleGyro" disabled>MOUNT & TORQUE GYRO MODULE</button>
-              </div>
-            </div>
+      <div class="modal-content wb-modal-body">
+        <!-- VIEW 1: Interactive 3D Assembly Bay for Subtask 01 -->
+        <div id="wbViewSubtask01" class="wb-subtask-view active">
+          <div id="wb3dCanvasContainer" class="wb3d-viewport-container">
+            <!-- 3D Canvas, Task Panel, PGT Mini-HUD, and Circular Timing Gauge rendered by Workbench3D -->
           </div>
 
-          <!-- Right: Subtask 2 Station -->
-          <div class="wb-station-card" id="wbStationSadm">
+          <!-- Bottom Requisition Status Footer -->
+          <div class="wb-subtask-footer">
+            <div class="wb-footer-status">
+              <span class="status-indicator-dot" id="wbGyroOverallDot"></span>
+              <span id="gyroPartStatus">3D ASSEMBLY BAY ACTIVE</span>
+            </div>
+            <div class="wb-req-tags">
+              <span class="req-tag" id="reqGyroPart">RSU-02 CANISTER</span>
+              <span class="req-tag" id="reqPGTTool">PGT WRENCH [P]</span>
+              <span class="req-tag" id="reqGuidePins">ALIGNMENT PINS [A]</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 2: Subtask 02 SADM Station -->
+        <div id="wbViewSubtask02" class="wb-subtask-view hidden">
+          <div class="wb-station-card wb-station-full" id="wbStationSadm">
             <div class="wb-station-header">
               <span class="wb-station-code">[SUB-TSK-M-02]</span>
               <span class="wb-station-title">SOLAR ARRAY DRIVE (SADM) STATION</span>
@@ -730,6 +725,8 @@
       </div>
     </div>
   </div>
+    </div>
+  </div>
 
   <!-- Subtle Toast Notification (e.g. for Coffee NIO) -->
   <div id="toastNIO" class="toast-notification hidden" aria-live="polite">
@@ -755,6 +752,7 @@
   <audio id="clickSfx" src="assets/audio/click-audio-modern.wav" preload="auto"></audio>
 
   <script src="facility3d.js"></script>
+  <script src="workbench3d.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

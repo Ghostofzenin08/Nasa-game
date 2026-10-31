@@ -419,7 +419,10 @@ document.addEventListener('DOMContentLoaded', () => {
         gameState.papersChecked = true;
         updateMissionChecklistUI();
       }
-      else if (modalKey === 'workbench') updateWorkbenchUI();
+      else if (modalKey === 'workbench') {
+        updateWorkbenchUI();
+        initOrResizeWorkbench3D();
+      }
     }
   }
 
@@ -882,13 +885,62 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // =========================================================================
-  // 4. ASSEMBLY WORKBENCH INTERACTION & CALIBRATION
+  // 4. ASSEMBLY WORKBENCH INTERACTION & 3D CALIBRATION
   // =========================================================================
-  const sliderTorqueSetting = document.getElementById('sliderTorqueSetting');
-  const torqueValDisplay = document.getElementById('torqueValDisplay');
-  const btnAssembleGyro = document.getElementById('btnAssembleGyro');
-  const gyroPartStatus = document.getElementById('gyroPartStatus');
+  let workbench3DInstance = null;
 
+  function initOrResizeWorkbench3D() {
+    const container = document.getElementById('wb3dCanvasContainer');
+    if (!container) return;
+
+    if (!workbench3DInstance && window.Workbench3D) {
+      workbench3DInstance = new window.Workbench3D('wb3dCanvasContainer', {
+        onComplete: () => {
+          gameState.subtask01Complete = true;
+          updateMissionChecklistUI();
+          updateWorkbenchUI();
+
+          if (subtaskCard01) {
+            subtaskCard01.classList.remove('active');
+            subtaskCard01.classList.add('done');
+          }
+          if (subtaskPill01) subtaskPill01.textContent = 'COMPLETED';
+
+          showToast('SUBTASK 01 COMPLETE: RSU-02 Gyroscope Mounted and Torqued to 30 N·m!', '🚀');
+        }
+      });
+    } else if (workbench3DInstance) {
+      setTimeout(() => workbench3DInstance.onResize(), 60);
+    }
+  }
+
+  // Workbench Navigation Tabs
+  const tabSubtask01 = document.getElementById('tabSubtask01');
+  const tabSubtask02 = document.getElementById('tabSubtask02');
+  const wbViewSubtask01 = document.getElementById('wbViewSubtask01');
+  const wbViewSubtask02 = document.getElementById('wbViewSubtask02');
+
+  if (tabSubtask01 && tabSubtask02 && wbViewSubtask01 && wbViewSubtask02) {
+    tabSubtask01.addEventListener('click', () => {
+      playClick();
+      tabSubtask01.classList.add('active');
+      tabSubtask02.classList.remove('active');
+      wbViewSubtask01.classList.remove('hidden');
+      wbViewSubtask02.classList.add('hidden');
+      initOrResizeWorkbench3D();
+    });
+
+    tabSubtask02.addEventListener('click', () => {
+      playClick();
+      tabSubtask02.classList.add('active');
+      tabSubtask01.classList.remove('active');
+      wbViewSubtask02.classList.remove('hidden');
+      wbViewSubtask01.classList.add('hidden');
+    });
+  }
+
+  const gyroPartStatus = document.getElementById('gyroPartStatus');
+  const wbGyroOverallDot = document.getElementById('wbGyroOverallDot');
   const reqGyroPart = document.getElementById('reqGyroPart');
   const reqPGTTool = document.getElementById('reqPGTTool');
   const reqGuidePins = document.getElementById('reqGuidePins');
@@ -902,29 +954,26 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnServiceSadm = document.getElementById('btnServiceSadm');
 
   function updateWorkbenchUI() {
-    // 1. Gyro Requirements
+    // 1. Gyro Requirements Tags in Footer
     const hasGyro = gameState.inventory.gyro;
     const hasPGT = gameState.inventory.pgt;
     const hasPins = gameState.inventory.pins;
 
-    updateReqItem(reqGyroPart, hasGyro);
-    updateReqItem(reqPGTTool, hasPGT);
-    updateReqItem(reqGuidePins, hasPins);
+    if (reqGyroPart) reqGyroPart.classList.toggle('ready', hasGyro);
+    if (reqPGTTool) reqPGTTool.classList.toggle('ready', hasPGT);
+    if (reqGuidePins) reqGuidePins.classList.toggle('ready', hasPins);
 
     if (gyroPartStatus) {
       if (gameState.subtask01Complete) {
-        gyroPartStatus.textContent = 'MOUNTED & CALIBRATED [DONE]';
-        gyroPartStatus.className = 'preview-status done';
-      } else if (hasGyro && hasPGT && hasPins) {
-        gyroPartStatus.textContent = 'PARTS READY FOR TORQUE';
-        gyroPartStatus.className = 'preview-status ready';
+        gyroPartStatus.textContent = 'MOUNTED & TORQUED TO 30 N·m [DONE]';
+        gyroPartStatus.style.color = '#10b981';
+        if (wbGyroOverallDot) wbGyroOverallDot.style.background = '#10b981';
       } else {
-        gyroPartStatus.textContent = 'MISSING REQUISITIONS';
-        gyroPartStatus.className = 'preview-status';
+        gyroPartStatus.textContent = '3D PRECISION ASSEMBLY BAY ACTIVE';
+        gyroPartStatus.style.color = '#38bdf8';
+        if (wbGyroOverallDot) wbGyroOverallDot.style.background = '#38bdf8';
       }
     }
-
-    checkGyroAssemblyEligibility();
 
     // 2. SADM Requirements
     const hasSadm = gameState.inventory.sadm;
@@ -974,51 +1023,6 @@ document.addEventListener('DOMContentLoaded', () => {
       valEl.textContent = hasItem ? 'Present' : 'Missing';
       valEl.className = `req-val ${hasItem ? 'ok' : 'missing'}`;
     }
-  }
-
-  function checkGyroAssemblyEligibility() {
-    if (!btnAssembleGyro) return;
-    if (gameState.subtask01Complete) {
-      btnAssembleGyro.disabled = true;
-      btnAssembleGyro.textContent = 'MOUNTED & TORQUED [14.5 N·m]';
-      btnAssembleGyro.classList.add('assembled');
-      return;
-    }
-
-    const hasAll = gameState.inventory.gyro && gameState.inventory.pgt && gameState.inventory.pins;
-    const currentTorque = parseFloat(sliderTorqueSetting?.value || '0');
-    // Target: 14.5 N·m (+/- 0.5 N·m tolerance)
-    const isTorqueCalibrated = Math.abs(currentTorque - 14.5) <= 0.5;
-
-    btnAssembleGyro.disabled = !(hasAll && isTorqueCalibrated);
-  }
-
-  if (sliderTorqueSetting) {
-    sliderTorqueSetting.addEventListener('input', (e) => {
-      const val = parseFloat(e.target.value).toFixed(1);
-      if (torqueValDisplay) torqueValDisplay.textContent = val;
-      checkGyroAssemblyEligibility();
-    });
-  }
-
-  if (btnAssembleGyro) {
-    btnAssembleGyro.addEventListener('click', () => {
-      playClick();
-      playSuccessChime();
-
-      gameState.subtask01Complete = true;
-      updateWorkbenchUI();
-
-      // Update Subtask 01 Card on HUD
-      if (subtaskCard01) {
-        subtaskCard01.classList.remove('active');
-        subtaskCard01.classList.add('done');
-      }
-      if (subtaskPill01) subtaskPill01.textContent = 'COMPLETED';
-
-      showToast('SUBTASK 01 COMPLETE: RSU-02 Gyroscope Mounted and Torqued to 14.5 N·m!', '🚀');
-      updateMissionChecklistUI();
-    });
   }
 
   if (btnInstallDamper) {

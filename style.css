@@ -2102,6 +2102,472 @@ html, body {
 }
 
 /* Modal 4: Assembly Workbench Station (Black & White Outline) */
+.facility-modal-window.modal-workbench-interactive {
+  max-width: 1040px;
+  width: 95vw;
+  max-height: 94vh;
+}
+
+.wb-nav-tabs {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.wb-nav-tab {
+  background: #010006;
+  color: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 0;
+  padding: 6px 14px;
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.wb-nav-tab:hover {
+  color: #ffffff;
+  border-color: #ffffff;
+}
+
+.wb-nav-tab.active {
+  background: rgba(209, 208, 221, 0.25);
+  color: #ffffff;
+  border-color: #ffffff;
+}
+
+.wb-modal-body {
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.wb-subtask-view {
+  width: 100%;
+}
+
+.wb-subtask-view.hidden {
+  display: none !important;
+}
+
+.wb3d-viewport-container {
+  position: relative;
+  width: 100%;
+  height: 540px;
+  background: #06070a;
+  overflow: hidden;
+  border-bottom: 1px solid #ffffff;
+}
+
+/* 3D Workbench Task Progress Panel */
+.wb3d-task-panel {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  background: rgba(1, 0, 6, 0.94);
+  border: 1px solid #ffffff;
+  padding: 12px 16px;
+  max-width: 440px;
+  z-index: 10;
+  color: #ffffff;
+  font-family: var(--font-family-base);
+  pointer-events: auto;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.85);
+}
+
+.task-header-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.task-code {
+  color: #38bdf8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.task-title {
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.task-steps-bar {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.task-step-pill {
+  padding: 3px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: rgba(255, 255, 255, 0.5);
+  background: transparent;
+  letter-spacing: 0.5px;
+}
+
+.task-step-pill.active {
+  border-color: #ffffff;
+  color: #ffffff;
+  background: rgba(209, 208, 221, 0.25);
+}
+
+.task-step-pill.done {
+  border-color: #10b981;
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.15);
+}
+
+.task-instructions {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #e2e8f0;
+}
+
+.task-warning {
+  color: #ef4444;
+  font-weight: 700;
+  display: block;
+  margin-top: 4px;
+}
+
+/* 3D Workbench Alert Notification */
+.wb3d-alert-pill {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #ef4444;
+  color: #ffffff;
+  border: 1px solid #ffffff;
+  font-family: var(--font-family-base);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 24px;
+  z-index: 25;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 20px rgba(239, 68, 68, 0.5);
+  pointer-events: none;
+}
+
+.wb3d-alert-pill.shake-anim {
+  animation: wbShake 0.4s ease-in-out;
+}
+
+@keyframes wbShake {
+  0%, 100% { transform: translateX(-50%); }
+  20%, 60% { transform: translateX(calc(-50% - 8px)); }
+  40%, 80% { transform: translateX(calc(-50% + 8px)); }
+}
+
+/* 3D Workbench PGT Mini-HUD */
+.wb3d-pgt-hud {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  background: rgba(1, 0, 6, 0.94);
+  border: 1px solid #ffffff;
+  padding: 12px 14px;
+  width: 300px;
+  z-index: 10;
+  color: #ffffff;
+  font-family: var(--font-family-base);
+  pointer-events: auto;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.85);
+}
+
+.pgt-hud-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.pgt-status-badge {
+  font-size: 10px;
+  padding: 2px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.pgt-status-badge.active {
+  border-color: #10b981;
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.15);
+}
+
+.pgt-hud-screen {
+  background: #000000;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pgt-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+}
+
+.pgt-lbl {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.pgt-mode-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pgt-arrow-btn {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  color: #ffffff;
+  cursor: pointer;
+  padding: 1px 7px;
+  font-size: 11px;
+}
+
+.pgt-arrow-btn:hover {
+  background: #ffffff;
+  color: #010006;
+}
+
+.pgt-val.mode-rev {
+  color: #f59e0b;
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.pgt-val.mode-fwd {
+  color: #38bdf8;
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.pgt-val.highlight {
+  color: #10b981;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.wb3d-btn {
+  width: 100%;
+  background: #010006;
+  color: #ffffff;
+  border: 1px solid #ffffff;
+  border-radius: 0;
+  padding: 7px 12px;
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.wb3d-btn:hover, .wb3d-btn.active {
+  background: rgba(209, 208, 221, 0.25);
+}
+
+/* 3D Workbench Circular Timing Gauge */
+.wb3d-circular-gauge-wrap {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(1, 0, 6, 0.96);
+  border: 1px solid #ffffff;
+  padding: 20px 24px;
+  z-index: 30;
+  text-align: center;
+  color: #ffffff;
+  font-family: var(--font-family-base);
+  pointer-events: none;
+  box-shadow: 0 0 35px rgba(0, 0, 0, 0.95);
+}
+
+.gauge-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin-bottom: 12px;
+}
+
+.gauge-svg {
+  width: 150px;
+  height: 150px;
+  transform: rotate(-90deg);
+}
+
+.gauge-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.15);
+  stroke-width: 12;
+}
+
+.gauge-target-zone {
+  fill: none;
+  stroke: rgba(16, 185, 129, 0.35);
+  stroke-width: 14;
+  /* Green zone arc between 28 - 32 N-m on a 45 N-m circle */
+  stroke-dasharray: 45 363.4;
+  stroke-dashoffset: -250;
+}
+
+.gauge-fill {
+  fill: none;
+  stroke: #38bdf8;
+  stroke-width: 12;
+  stroke-dasharray: 408.4;
+  stroke-dashoffset: 408.4;
+  stroke-linecap: round;
+  transition: stroke 0.1s ease;
+}
+
+.gauge-readout {
+  margin-top: 8px;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+}
+
+.gauge-num {
+  font-size: 26px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.gauge-unit {
+  font-size: 14px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.gauge-hint {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.7);
+  letter-spacing: 0.5px;
+  margin-top: 6px;
+}
+
+/* 3D Workbench Tool Bar */
+.wb3d-bottom-tools {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  display: flex;
+  gap: 10px;
+  z-index: 10;
+  pointer-events: auto;
+}
+
+.wb3d-tool-chip {
+  background: #010006;
+  color: #ffffff;
+  border: 1px solid #ffffff;
+  border-radius: 0;
+  padding: 7px 14px;
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.wb3d-tool-chip:hover {
+  background: rgba(209, 208, 221, 0.25);
+}
+
+.wb3d-tool-chip.active {
+  background: rgba(209, 208, 221, 0.25);
+  border-color: #38bdf8;
+  color: #38bdf8;
+}
+
+.tool-key {
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid #ffffff;
+  padding: 1px 6px;
+  font-size: 10px;
+  color: #ffffff;
+}
+
+/* Workbench Subtask Footer */
+.wb-subtask-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background: #010006;
+  font-family: var(--font-family-base);
+  font-size: 11px;
+}
+
+.wb-footer-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.5px;
+}
+
+.status-indicator-dot {
+  width: 8px;
+  height: 8px;
+  background: #38bdf8;
+  border-radius: 0;
+}
+
+.wb-req-tags {
+  display: flex;
+  gap: 10px;
+}
+
+.req-tag {
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  padding: 3px 10px;
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.req-tag.ready {
+  border-color: #10b981;
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.wb-station-full {
+  margin: 18px;
+}
+
 .workbench-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
