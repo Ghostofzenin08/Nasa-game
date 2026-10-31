@@ -86,6 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- Audio Logic ---
   let isAudioMuted = true;
+  window.isNasaAudioMuted = () => isAudioMuted;
   let bgMusicStarted = false;
   if (bgMusic) bgMusic.volume = 0.45;
   if (clickSfx) clickSfx.volume = 0.6;
@@ -112,6 +113,9 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       bgMusic.pause();
       isAudioMuted = true;
+      if (sadm3DInstance && sadm3DInstance.stopServoHum) {
+        sadm3DInstance.stopServoHum();
+      }
       updateAudioUI();
     }
   }
@@ -713,6 +717,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function closeAllModals() {
+    if (sadm3DInstance && sadm3DInstance.stopServoHum) {
+      sadm3DInstance.stopServoHum();
+    }
     Object.values(modals).forEach((m) => {
       if (m) m.classList.add('hidden');
     });
@@ -1274,6 +1281,9 @@ document.addEventListener('DOMContentLoaded', () => {
   if (tabSubtask01 && tabSubtask02 && wbViewSubtask01 && wbViewSubtask02) {
     tabSubtask01.addEventListener('click', () => {
       playClick();
+      if (sadm3DInstance && sadm3DInstance.stopServoHum) {
+        sadm3DInstance.stopServoHum();
+      }
       tabSubtask01.classList.add('active');
       tabSubtask02.classList.remove('active');
       wbViewSubtask01.classList.remove('hidden');

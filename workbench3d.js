@@ -74,6 +74,13 @@ class Workbench3D {
   // -------------------------------------------------------------
   // AUDIO SYNTHESIZER (Aerospace Procedural Sounds)
   // -------------------------------------------------------------
+  isMuted() {
+    if (typeof window.isNasaAudioMuted === 'function') {
+      return window.isNasaAudioMuted();
+    }
+    return false;
+  }
+
   initAudio() {
     try {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -83,16 +90,20 @@ class Workbench3D {
     } catch (e) {
       console.warn("Web Audio not supported in Workbench3D", e);
     }
+
+    if (this.container) {
+      this.container.addEventListener('pointerdown', () => this.ensureAudio(), { passive: true });
+    }
   }
 
   ensureAudio() {
     if (this.audioCtx && this.audioCtx.state === 'suspended') {
-      this.audioCtx.resume();
+      this.audioCtx.resume().catch(() => {});
     }
   }
 
   playMotorSound(isReverse = true) {
-    if (!this.audioCtx) return;
+    if (this.isMuted() || !this.audioCtx) return;
     this.ensureAudio();
     const now = this.audioCtx.currentTime;
     const osc = this.audioCtx.createOscillator();
@@ -103,7 +114,7 @@ class Workbench3D {
     osc.frequency.linearRampToValueAtTime(isReverse ? 380 : 440, now + 0.3);
 
     gain.gain.setValueAtTime(0.08, now);
-    gain.gain.linearRampToValueAtTime(0.01, now + 0.35);
+    gain.gain.linearRampToValueAtTime(0.0001, now + 0.35);
 
     osc.connect(gain);
     gain.connect(this.audioCtx.destination);
@@ -112,7 +123,7 @@ class Workbench3D {
   }
 
   playPinScrewSound() {
-    if (!this.audioCtx) return;
+    if (this.isMuted() || !this.audioCtx) return;
     this.ensureAudio();
     const now = this.audioCtx.currentTime;
     for (let i = 0; i < 4; i++) {

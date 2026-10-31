@@ -56,6 +56,9 @@ class Sadm3D {
 
     // Web Audio Synthesizer
     this.audioCtx = null;
+    this.servoOsc = null;
+    this.servoGain = null;
+    this.lastRatchetSoundTime = 0;
     this.initAudio();
 
     this.init();
@@ -64,6 +67,13 @@ class Sadm3D {
   // -------------------------------------------------------------
   // AUDIO SYNTHESIZER (Aerospace Procedural Sounds)
   // -------------------------------------------------------------
+  isMuted() {
+    if (typeof window.isNasaAudioMuted === 'function') {
+      return window.isNasaAudioMuted();
+    }
+    return false;
+  }
+
   initAudio() {
     try {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -73,149 +83,257 @@ class Sadm3D {
     } catch (e) {
       console.warn("Web Audio not supported in Sadm3D", e);
     }
+
+    if (this.container) {
+      this.container.addEventListener('pointerdown', () => this.ensureAudio(), { passive: true });
+    }
   }
 
   ensureAudio() {
     if (this.audioCtx && this.audioCtx.state === 'suspended') {
-      this.audioCtx.resume();
+      this.audioCtx.resume().catch(() => {});
     }
   }
 
   playRatchetClick() {
-    if (!this.audioCtx) return;
+    if (this.isMuted() || !this.audioCtx) return;
     this.ensureAudio();
-    const now = this.audioCtx.currentTime;
-    const osc = this.audioCtx.createOscillator();
-    const gain = this.audioCtx.createGain();
 
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(1100, now);
-    osc.frequency.exponentialRampToValueAtTime(320, now + 0.025);
+    // Debounce to prevent audio buffer congestion on high-rate mouse dragging
+    const nowMs = performance.now();
+    if (nowMs - this.lastRatchetSoundTime < 35) return;
+    this.lastRatchetSoundTime = nowMs;
 
-    gain.gain.setValueAtTime(0.18, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+    try {
+      const now = this.audioCtx.currentTime;
+      const osc = this.audioCtx.createOscillator();
+      const gain = this.audioCtx.createGain();
 
-    osc.connect(gain);
-    gain.connect(this.audioCtx.destination);
-    osc.start(now);
-    osc.stop(now + 0.03);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(1100, now);
+      osc.frequency.exponentialRampToValueAtTime(320, now + 0.025);
+
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.025);
+
+      osc.connect(gain);
+      gain.connect(this.audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.028);
+
+      setTimeout(() => {
+        try { osc.disconnect(); gain.disconnect(); } catch (e) {}
+      }, 45);
+    } catch (e) {}
   }
 
   playHeavyLatchLock() {
-    if (!this.audioCtx) return;
+    if (this.isMuted() || !this.audioCtx) return;
     this.ensureAudio();
-    const now = this.audioCtx.currentTime;
 
-    // Heavy mechanical dog-clutch impact
-    const osc1 = this.audioCtx.createOscillator();
-    const gain1 = this.audioCtx.createGain();
-    osc1.type = 'square';
-    osc1.frequency.setValueAtTime(160, now);
-    osc1.frequency.exponentialRampToValueAtTime(38, now + 0.22);
-    gain1.gain.setValueAtTime(0.3, now);
-    gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
-    osc1.connect(gain1);
-    gain1.connect(this.audioCtx.destination);
-    osc1.start(now);
-    osc1.stop(now + 0.22);
+    try {
+      const now = this.audioCtx.currentTime;
 
-    // Resonant metallic latch chime
-    setTimeout(() => {
-      if (!this.audioCtx) return;
-      const t = this.audioCtx.currentTime;
-      const osc2 = this.audioCtx.createOscillator();
-      const gain2 = this.audioCtx.createGain();
-      osc2.type = 'sine';
-      osc2.frequency.setValueAtTime(740, t);
-      gain2.gain.setValueAtTime(0.14, t);
-      gain2.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
-      osc2.connect(gain2);
-      gain2.connect(this.audioCtx.destination);
-      osc2.start(t);
-      osc2.stop(t + 0.35);
-    }, 70);
+      // Heavy mechanical dog-clutch impact
+      const osc1 = this.audioCtx.createOscillator();
+      const gain1 = this.audioCtx.createGain();
+      osc1.type = 'triangle';
+      osc1.frequency.setValueAtTime(200, now);
+      osc1.frequency.exponentialRampToValueAtTime(42, now + 0.22);
+
+      gain1.gain.setValueAtTime(0.24, now);
+      gain1.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+
+      osc1.connect(gain1);
+      gain1.connect(this.audioCtx.destination);
+      osc1.start(now);
+      osc1.stop(now + 0.23);
+
+      setTimeout(() => {
+        try { osc1.disconnect(); gain1.disconnect(); } catch (e) {}
+      }, 250);
+
+      // Resonant metallic latch chime (solid steel dog-latch lock)
+      setTimeout(() => {
+        if (this.isMuted() || !this.audioCtx) return;
+        try {
+          const t = this.audioCtx.currentTime;
+          const osc2 = this.audioCtx.createOscillator();
+          const gain2 = this.audioCtx.createGain();
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(780, t);
+          osc2.frequency.exponentialRampToValueAtTime(520, t + 0.35);
+
+          gain2.gain.setValueAtTime(0.14, t);
+          gain2.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+
+          osc2.connect(gain2);
+          gain2.connect(this.audioCtx.destination);
+          osc2.start(t);
+          osc2.stop(t + 0.36);
+
+          setTimeout(() => {
+            try { osc2.disconnect(); gain2.disconnect(); } catch (e) {}
+          }, 400);
+        } catch (e) {}
+      }, 60);
+    } catch (e) {}
   }
 
   playClipSnap() {
-    if (!this.audioCtx) return;
+    if (this.isMuted() || !this.audioCtx) return;
     this.ensureAudio();
-    const now = this.audioCtx.currentTime;
-    const osc = this.audioCtx.createOscillator();
-    const gain = this.audioCtx.createGain();
 
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(1800, now);
-    osc.frequency.exponentialRampToValueAtTime(450, now + 0.06);
+    try {
+      const now = this.audioCtx.currentTime;
+      const osc = this.audioCtx.createOscillator();
+      const gain = this.audioCtx.createGain();
 
-    gain.gain.setValueAtTime(0.28, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(1600, now);
+      osc.frequency.exponentialRampToValueAtTime(400, now + 0.07);
 
-    osc.connect(gain);
-    gain.connect(this.audioCtx.destination);
-    osc.start(now);
-    osc.stop(now + 0.08);
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
+
+      osc.connect(gain);
+      gain.connect(this.audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.075);
+
+      setTimeout(() => {
+        try { osc.disconnect(); gain.disconnect(); } catch (e) {}
+      }, 100);
+
+      // Secondary spring clamp resonance
+      setTimeout(() => {
+        if (this.isMuted() || !this.audioCtx) return;
+        try {
+          const t = this.audioCtx.currentTime;
+          const osc2 = this.audioCtx.createOscillator();
+          const gain2 = this.audioCtx.createGain();
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(920, t);
+          gain2.gain.setValueAtTime(0.08, t);
+          gain2.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+          osc2.connect(gain2);
+          gain2.connect(this.audioCtx.destination);
+          osc2.start(t);
+          osc2.stop(t + 0.13);
+
+          setTimeout(() => {
+            try { osc2.disconnect(); gain2.disconnect(); } catch (e) {}
+          }, 150);
+        } catch (e) {}
+      }, 30);
+    } catch (e) {}
   }
 
   playSwitchClick() {
-    if (!this.audioCtx) return;
+    if (this.isMuted() || !this.audioCtx) return;
     this.ensureAudio();
-    const now = this.audioCtx.currentTime;
-    const osc = this.audioCtx.createOscillator();
-    const gain = this.audioCtx.createGain();
 
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(880, now);
-    osc.frequency.exponentialRampToValueAtTime(220, now + 0.05);
+    try {
+      const now = this.audioCtx.currentTime;
+      const osc = this.audioCtx.createOscillator();
+      const gain = this.audioCtx.createGain();
 
-    gain.gain.setValueAtTime(0.25, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(950, now);
+      osc.frequency.exponentialRampToValueAtTime(260, now + 0.045);
 
-    osc.connect(gain);
-    gain.connect(this.audioCtx.destination);
-    osc.start(now);
-    osc.stop(now + 0.06);
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+
+      osc.connect(gain);
+      gain.connect(this.audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.05);
+
+      setTimeout(() => {
+        try { osc.disconnect(); gain.disconnect(); } catch (e) {}
+      }, 70);
+    } catch (e) {}
   }
 
   playServoHum() {
-    if (!this.audioCtx) return;
+    if (this.isMuted() || !this.audioCtx) return;
     this.ensureAudio();
-    const now = this.audioCtx.currentTime;
-    const osc = this.audioCtx.createOscillator();
-    const gain = this.audioCtx.createGain();
 
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(180, now);
-    osc.frequency.linearRampToValueAtTime(480, now + 0.8);
+    // Cleanly stop any existing servo oscillation before starting a new one
+    this.stopServoHum();
 
-    gain.gain.setValueAtTime(0.04, now);
-    gain.gain.linearRampToValueAtTime(0.12, now + 0.8);
+    try {
+      const now = this.audioCtx.currentTime;
+      const osc = this.audioCtx.createOscillator();
+      const gain = this.audioCtx.createGain();
 
-    osc.connect(gain);
-    gain.connect(this.audioCtx.destination);
-    osc.start(now);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.linearRampToValueAtTime(440, now + 0.7);
 
-    this.servoOsc = osc;
-    this.servoGain = gain;
+      gain.gain.setValueAtTime(0.01, now);
+      gain.gain.linearRampToValueAtTime(0.08, now + 0.7);
+
+      osc.connect(gain);
+      gain.connect(this.audioCtx.destination);
+      osc.start(now);
+
+      this.servoOsc = osc;
+      this.servoGain = gain;
+
+      // Automatically fade out and stop after 2.2 seconds calibration run
+      setTimeout(() => {
+        this.stopServoHum();
+      }, 2200);
+    } catch (e) {}
+  }
+
+  stopServoHum() {
+    if (!this.servoOsc) return;
+    try {
+      if (this.servoGain && this.audioCtx) {
+        const now = this.audioCtx.currentTime;
+        this.servoGain.gain.setValueAtTime(this.servoGain.gain.value, now);
+        this.servoGain.gain.linearRampToValueAtTime(0.0001, now + 0.3);
+      }
+      const osc = this.servoOsc;
+      setTimeout(() => {
+        try { osc.stop(); osc.disconnect(); } catch (e) {}
+      }, 320);
+    } catch (e) {}
+    this.servoOsc = null;
+    this.servoGain = null;
   }
 
   playVictoryFanfare() {
-    if (!this.audioCtx) return;
+    if (this.isMuted() || !this.audioCtx) return;
     this.ensureAudio();
-    const now = this.audioCtx.currentTime;
-    const notes = [440.0, 554.37, 659.25, 880.0]; // A4, C#5, E5, A5
-    notes.forEach((freq, idx) => {
-      const t = now + idx * 0.11;
-      const osc = this.audioCtx.createOscillator();
-      const gain = this.audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, t);
-      gain.gain.setValueAtTime(0.18, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
-      osc.connect(gain);
-      gain.connect(this.audioCtx.destination);
-      osc.start(t);
-      osc.stop(t + 0.5);
-    });
+
+    // Silencing servo hum so the fanfare plays clean and crisp
+    this.stopServoHum();
+
+    try {
+      const now = this.audioCtx.currentTime;
+      const notes = [440.0, 554.37, 659.25, 880.0]; // A4, C#5, E5, A5
+      notes.forEach((freq, idx) => {
+        const t = now + idx * 0.11;
+        const osc = this.audioCtx.createOscillator();
+        const gain = this.audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.16, t);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+        osc.connect(gain);
+        gain.connect(this.audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.45);
+
+        setTimeout(() => {
+          try { osc.disconnect(); gain.disconnect(); } catch (e) {}
+        }, 550);
+      });
+    } catch (e) {}
   }
 
   // -------------------------------------------------------------
@@ -1136,9 +1254,7 @@ class Sadm3D {
     if (this.animId) cancelAnimationFrame(this.animId);
     window.removeEventListener('resize', this.onResize);
     window.removeEventListener('keydown', this.keyHandler);
-    if (this.servoOsc) {
-      try { this.servoOsc.stop(); } catch (e) {}
-    }
+    this.stopServoHum();
     if (this.renderer && this.renderer.domElement) {
       this.renderer.domElement.remove();
     }
