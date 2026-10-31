@@ -91,10 +91,7 @@ html, body {
 
 /* --- 4. Audio Control HUD (Top Right) --- */
 .audio-control-hub {
-  position: fixed;
-  top: clamp(20px, 3vh, 36px);
-  right: clamp(24px, 3.5vw, 48px);
-  z-index: 100;
+  display: none !important;
 }
 
 .audio-btn {
@@ -825,9 +822,13 @@ html, body {
 
 .fps-top-bar {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
   width: 100%;
+}
+.top-bar-left,
+.fps-bottom-bar {
+  display: none !important;
 }
 
 .fps-badge {
@@ -2281,43 +2282,45 @@ html, body {
   align-items: center;
   gap: 12px;
   pointer-events: auto;
+  margin-left: auto;
 }
 .hud-budget-box {
   display: flex;
   align-items: baseline;
-  gap: 3px;
+  gap: 2px;
   font-family: var(--font-family-base);
   font-weight: 700;
   font-size: 24px;
   color: #111113;
-  background: rgba(255, 255, 255, 0.95);
-  padding: 4px 14px;
-  border: 1px solid #111113;
-  letter-spacing: 1px;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  letter-spacing: 0.5px;
 }
 .hud-budget-currency {
-  color: #014baa;
-  font-size: 20px;
+  color: #111113;
+  font-size: 24px;
+  font-weight: 700;
 }
 .hud-cog-btn {
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px solid #111113;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
   color: #111113;
-  width: 38px;
-  height: 38px;
+  width: 32px;
+  height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s;
 }
 .hud-cog-btn:hover {
-  background: #014baa;
-  color: #ffffff;
+  transform: rotate(45deg);
 }
 .hud-cog-btn svg {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
 }
 
 /* Controls list (Top Left - Matching Screenshot) */

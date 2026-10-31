@@ -28,22 +28,6 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- Audio HUD Control (Top Right) -->
-  <div class="audio-control-hub">
-    <button id="audioToggleBtn" class="audio-btn" aria-label="Toggle Audio" title="Toggle Ambient Audio">
-      <svg id="audioIconOn" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-      </svg>
-      <svg id="audioIconOff" class="icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-        <line x1="23" y1="9" x2="17" y2="15"></line>
-        <line x1="17" y1="9" x2="23" y2="15"></line>
-      </svg>
-      <span class="audio-label">AUDIO: <span id="audioStatusText">OFF</span></span>
-    </button>
-  </div>
 
   <!-- =========================================================================
        SCREEN 1: MAIN MENU (Figma Node 378:2)
@@ -346,11 +330,6 @@
 
       <!-- Top Info Bar -->
       <div class="fps-top-bar">
-        <div class="top-bar-left">
-          <span class="fps-badge">GSFC FACILITY CHAMBER // PERSPECTIVE</span>
-          <span class="fps-dept-chip">DEPT: MECHANICAL</span>
-          <span id="hudCoordinates" class="fps-coordinates">X: 0.0m | Z: 5.0m</span>
-        </div>
         <div class="top-bar-right">
           <div class="hud-budget-box">
             <span class="hud-budget-currency">$</span>
@@ -362,7 +341,6 @@
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
             </svg>
           </button>
-          <button id="btnExitFacility" class="fps-exit-btn">EXIT [ESC]</button>
         </div>
       </div>
 
@@ -455,16 +433,6 @@
       <div id="hudInteractionPrompt" class="fps-interaction-prompt">
         <span class="fps-key-pill">E</span>
         <span id="interactionPromptLabel">ACCESS MISSION CONSOLE</span>
-      </div>
-
-      <!-- Bottom Controls Guide -->
-      <div class="fps-bottom-bar">
-        <span>[WASD / ARROWS] MOVE</span>
-        <span>[MOUSE / DRAG] LOOK</span>
-        <span>[E] INTERACT</span>
-        <span>[SHIFT] SPRINT</span>
-        <span>[Q / C] ROTATE</span>
-        <span>[ESC] RELEASE</span>
       </div>
     </div>
   </section>
