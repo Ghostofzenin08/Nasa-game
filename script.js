@@ -167,6 +167,9 @@ document.addEventListener('DOMContentLoaded', () => {
           facilityRoomInstance.start();
           setTimeout(() => facilityRoomInstance.onWindowResize(), 60);
         }
+        // Initialize Player Frame HUD & Mission Checklist
+        updatePlayerFrameUI();
+        updateMissionChecklistUI();
         // Trigger Phase 1 Facility Controller Transmission
         initFacilityCommsSequence();
       }
@@ -251,6 +254,10 @@ document.addEventListener('DOMContentLoaded', () => {
     checkInTimestamp: null,
     durationInterval: null,
     budget: 150000,
+    purchased: {},      // Items bought with budget { [itemId]: true }
+    playerFrame: [],    // The Player's Frame: up to 5 equipped instruments
+    selectedSlot: 0,    // Currently selected instrument slot index
+    papersChecked: false,
     inventory: {
       pgt: false,
       pins: false,
@@ -384,6 +391,10 @@ document.addEventListener('DOMContentLoaded', () => {
       // Refresh specific content
       if (modalKey === 'computer') updateSessionSheetUI();
       else if (modalKey === 'laptop') renderMarketplace();
+      else if (modalKey === 'papers') {
+        gameState.papersChecked = true;
+        updateMissionChecklistUI();
+      }
       else if (modalKey === 'workbench') updateWorkbenchUI();
     }
   }
@@ -540,6 +551,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (subtaskPill02) subtaskPill02.textContent = 'ACTIVE';
 
+      updateMissionChecklistUI();
       showToast(`Welcome ${gameState.operatorName}. Mechanical Department control authorized!`, '✅');
     });
   }
@@ -550,100 +562,217 @@ document.addEventListener('DOMContentLoaded', () => {
       playClick();
       gameState.isCheckedIn = false;
       if (gameState.durationInterval) clearInterval(gameState.durationInterval);
+      updateMissionChecklistUI();
       showToast('Checked out of GSFC Cleanroom session.', '📋');
       closeAllModals();
     });
   }
 
   // =========================================================================
-  // 2. LAPTOP MARKETPLACE (Procurement with $150,000 Budget)
+  // 2. LAPTOP MARKETPLACE & THE PLAYER'S FRAME (MAX 5 INSTRUMENTS)
   // =========================================================================
   const marketRemainingBudget = document.getElementById('marketRemainingBudget');
   const marketItemsGrid = document.getElementById('marketItemsGrid');
+  const hudTopBudget = document.getElementById('hudTopBudget');
+  const playerFrameSlots = document.getElementById('playerFrameSlots');
+  const frameCountBadge = document.getElementById('frameCountBadge');
+  const frameAlertBanner = document.getElementById('frameAlertBanner');
 
   const marketCatalog = [
     {
       id: 'pgt',
       name: 'Pistol Grip Torque Wrench (PGT)',
+      shortName: 'PGT Torque Wrench',
+      keyLabel: 'p',
       category: 'tool',
       price: 18500,
+      image: 'assets/images/image 2.png',
       desc: 'Precision computerized micro-torque driver with calibrated breakaway limiter for delicate flight bolts.'
     },
     {
       id: 'pins',
       name: 'Alignment Guide Pin Set',
+      shortName: 'Alignment Pin',
+      keyLabel: 'A',
       category: 'tool',
       price: 4200,
-      desc: 'High-tensile titanium alignment pins to guide canister insertion into Aft Shroud without damaging guide rails.'
+      image: 'assets/images/image 3.png',
+      desc: 'High-tensile titanium alignment pins to guide canister insertion into Aft Shroud without rail damage.'
     },
     {
       id: 'gyro',
       name: 'RSU-02 Gyroscope Canister',
+      shortName: 'Gyro Canister',
+      keyLabel: 'G',
       category: 'part',
       price: 45000,
-      desc: 'Rate Sensing Unit containing dual high-inertia spinning rotors for telescope sub-arcsecond pointing.'
+      image: 'assets/images/tool_gyro.svg',
+      desc: 'Rate Sensing Unit containing dual high-inertia spinning rotors for telescope pointing.'
     },
     {
       id: 'hex',
       name: 'Drive Latch Hex Key (5mm)',
+      shortName: 'Hex Key 5mm',
+      keyLabel: 'H',
       category: 'tool',
       price: 2800,
-      desc: 'Non-magnetic Beryllium-Copper aerospace hex driver for unlocking and servicing solar array drive shafts.'
+      image: 'assets/images/tool_hex.svg',
+      desc: 'Non-magnetic Beryllium-Copper aerospace hex driver for unlocking solar array drive shafts.'
     },
     {
       id: 'damper',
       name: 'Thermal Damper Clip & Lube',
+      shortName: 'Damper Clip',
+      keyLabel: 'D',
       category: 'tool',
       price: 6500,
-      desc: 'Viscoelastic damping clip and space-rated thermal grease to isolate solar panel thermal shock oscillations.'
+      image: 'assets/images/tool_damper.svg',
+      desc: 'Viscoelastic damping clip and space-rated grease to isolate solar panel thermal shock oscillations.'
     },
     {
       id: 'sadm',
       name: 'SADM Solar Drive Gear & Hinge',
+      shortName: 'SADM Drive Gear',
+      keyLabel: 'S',
       category: 'part',
       price: 38000,
+      image: 'assets/images/tool_sadm.svg',
       desc: 'Motorized bi-stem drive mechanism that rotates the primary solar array wings to face the Sun.'
     }
   ];
 
-  function renderMarketplace() {
-    if (marketRemainingBudget) {
-      marketRemainingBudget.textContent = `$${gameState.budget.toLocaleString()}`;
+  // --- THE PLAYER'S FRAME CONTROLLER ---
+  function updatePlayerFrameUI() {
+    if (hudTopBudget) {
+      hudTopBudget.textContent = gameState.budget.toFixed(2);
     }
     if (hudBudgetChip) {
       hudBudgetChip.textContent = `BUDGET: $${gameState.budget.toLocaleString()}`;
     }
+    if (marketRemainingBudget) {
+      marketRemainingBudget.textContent = `$${gameState.budget.toLocaleString()}`;
+    }
 
-    if (!marketItemsGrid) return;
-    marketItemsGrid.innerHTML = '';
+    if (!playerFrameSlots) return;
+    playerFrameSlots.innerHTML = '';
 
-    marketCatalog.forEach((item) => {
-      const isOwned = gameState.inventory[item.id];
-      const card = document.createElement('div');
-      card.className = 'market-item-card';
-      card.innerHTML = `
-        <div>
-          <div class="item-badge-row">
-            <span class="item-category-tag ${item.category}">${item.category.toUpperCase()}</span>
-            <span class="item-price">$${item.price.toLocaleString()}</span>
-          </div>
-          <h4 class="item-name">${item.name}</h4>
-          <p class="item-desc">${item.desc}</p>
-        </div>
-        <button class="btn-buy-item ${isOwned ? 'owned' : ''}" data-id="${item.id}" ${isOwned ? 'disabled' : ''}>
-          ${isOwned ? 'ACQUIRED (IN WORKBENCH)' : `REQUISITION [-$${item.price.toLocaleString()}]`}
-        </button>
-      `;
+    const totalSlots = 5;
+    const equippedCount = gameState.playerFrame.length;
 
-      const buyBtn = card.querySelector('.btn-buy-item');
-      if (buyBtn && !isOwned) {
-        buyBtn.addEventListener('click', () => buyMarketItem(item));
+    if (frameCountBadge) {
+      frameCountBadge.textContent = `${equippedCount} / ${totalSlots}`;
+    }
+
+    // Toggle Alert Banner if frame is full (5/5)
+    if (frameAlertBanner) {
+      if (equippedCount >= totalSlots) {
+        frameAlertBanner.classList.remove('hidden');
+      } else {
+        frameAlertBanner.classList.add('hidden');
       }
+    }
 
-      marketItemsGrid.appendChild(card);
+    // Render 5 visual slots
+    for (let i = 0; i < totalSlots; i++) {
+      if (i < equippedCount) {
+        const itemId = gameState.playerFrame[i];
+        const item = marketCatalog.find(c => c.id === itemId);
+        if (!item) continue;
+
+        const slotEl = document.createElement('div');
+        const isActive = (i === gameState.selectedSlot);
+        slotEl.className = `frame-slot-item ${isActive ? 'active' : ''}`;
+        slotEl.setAttribute('data-slot', i);
+        slotEl.setAttribute('data-id', item.id);
+
+        slotEl.innerHTML = `
+          <button class="btn-slot-drop" title="Drop ${item.shortName} [D]" data-id="${item.id}">D</button>
+          <img src="${item.image}" alt="${item.name}" class="slot-tool-img">
+          <span class="slot-key-label">${item.keyLabel}</span>
+          <div class="slot-tooltip">${item.shortName} [Click or press D to Drop]</div>
+        `;
+
+        // Click slot selects it
+        slotEl.addEventListener('click', (e) => {
+          if (e.target.closest('.btn-slot-drop')) return;
+          gameState.selectedSlot = i;
+          updatePlayerFrameUI();
+        });
+
+        // Drop button click
+        const dropBtn = slotEl.querySelector('.btn-slot-drop');
+        if (dropBtn) {
+          dropBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            dropInstrument(item.id);
+          });
+        }
+
+        playerFrameSlots.appendChild(slotEl);
+      } else {
+        // Empty slot
+        const emptyEl = document.createElement('div');
+        emptyEl.className = 'frame-slot-empty';
+        emptyEl.innerHTML = `<span class="empty-slot-num">[${i + 1}]</span><span>EMPTY</span>`;
+        playerFrameSlots.appendChild(emptyEl);
+      }
+    }
+
+    // Sync inventory map for workbench compatibility
+    marketCatalog.forEach(it => {
+      gameState.inventory[it.id] = gameState.playerFrame.includes(it.id);
     });
   }
 
+  // --- DROP INSTRUMENT ACTION ---
+  function dropInstrument(itemId) {
+    const idx = gameState.playerFrame.indexOf(itemId);
+    if (idx === -1) return;
+
+    const item = marketCatalog.find(c => c.id === itemId);
+    const itemName = item ? item.shortName : itemId;
+
+    // Remove from frame
+    gameState.playerFrame.splice(idx, 1);
+    gameState.inventory[itemId] = false;
+
+    // Adjust selected slot if needed
+    if (gameState.selectedSlot >= gameState.playerFrame.length) {
+      gameState.selectedSlot = Math.max(0, gameState.playerFrame.length - 1);
+    }
+
+    playRadioBeep(520, 0.12, 'sine');
+    showToast(`Dropped ${itemName} from frame. Available to EQUIP in Market.`, '📦');
+
+    updatePlayerFrameUI();
+    renderMarketplace();
+    updateWorkbenchUI();
+  }
+
+  // --- EQUIP INSTRUMENT ACTION (FROM MARKET) ---
+  function equipInstrument(itemId) {
+    if (gameState.playerFrame.length >= 5) {
+      alert("Player frame is full (5/5 instruments). Press [D] to drop an instrument first!");
+      return;
+    }
+
+    if (!gameState.playerFrame.includes(itemId)) {
+      gameState.playerFrame.push(itemId);
+      gameState.inventory[itemId] = true;
+    }
+
+    const item = marketCatalog.find(c => c.id === itemId);
+    const itemName = item ? item.shortName : itemId;
+
+    playSuccessChime();
+    showToast(`Equipped ${itemName} to player frame.`, '🎒');
+
+    updatePlayerFrameUI();
+    renderMarketplace();
+    updateWorkbenchUI();
+  }
+
+  // --- BUY MARKET ITEM ACTION ---
   function buyMarketItem(item) {
     if (gameState.budget < item.price) {
       alert(`Requisition Denied: Insufficient budget for ${item.name}. Remaining: $${gameState.budget.toLocaleString()}`);
@@ -654,11 +783,96 @@ document.addEventListener('DOMContentLoaded', () => {
     playRadioBeep(980, 0.1, 'sine');
 
     gameState.budget -= item.price;
-    gameState.inventory[item.id] = true;
+    gameState.purchased[item.id] = true;
+
+    // Add to player frame if under capacity (5)
+    if (gameState.playerFrame.length < 5) {
+      gameState.playerFrame.push(item.id);
+      gameState.inventory[item.id] = true;
+      showToast(`Acquired & equipped: ${item.shortName} to frame.`, '📦');
+    } else {
+      showToast(`Acquired: ${item.shortName}. Frame is full (5/5) — use [D] to drop a tool to equip it.`, '⚠️');
+    }
 
     renderMarketplace();
+    updatePlayerFrameUI();
     updateWorkbenchUI();
-    showToast(`Acquired: ${item.name}. Ready at Workbench.`, '📦');
+  }
+
+  // --- RENDER MARKETPLACE ---
+  function renderMarketplace() {
+    if (marketRemainingBudget) {
+      marketRemainingBudget.textContent = `$${gameState.budget.toLocaleString()}`;
+    }
+
+    if (!marketItemsGrid) return;
+    marketItemsGrid.innerHTML = '';
+
+    marketCatalog.forEach((item) => {
+      const isPurchased = !!gameState.purchased[item.id];
+      const isEquipped = gameState.playerFrame.includes(item.id);
+
+      const card = document.createElement('div');
+      card.className = 'market-item-card';
+
+      let buttonHtml = '';
+      if (!isPurchased) {
+        buttonHtml = `
+          <button class="btn-buy-item" data-action="buy" data-id="${item.id}">
+            REQUISITION [-$${item.price.toLocaleString()}]
+          </button>
+        `;
+      } else if (isEquipped) {
+        buttonHtml = `
+          <div class="market-equipped-group">
+            <span class="market-equipped-tag">EQUIPPED (IN FRAME)</span>
+            <button class="btn-drop-market" data-action="drop" data-id="${item.id}" title="Drop this tool [D]">
+              DROP [D]
+            </button>
+          </div>
+        `;
+      } else {
+        // Purchased but currently dropped: SHOW EQUIP BUTTON!
+        buttonHtml = `
+          <button class="btn-buy-item btn-equip-item" data-action="equip" data-id="${item.id}">
+            EQUIP TO FRAME
+          </button>
+        `;
+      }
+
+      card.innerHTML = `
+        <div style="display: flex; gap: 14px; align-items: center;">
+          <img src="${item.image}" alt="${item.name}" style="width: 48px; height: 64px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));">
+          <div>
+            <div class="item-badge-row">
+              <span class="item-category-tag ${item.category}">${item.category.toUpperCase()}</span>
+              <span class="item-price">${isPurchased ? 'OWNED' : `$${item.price.toLocaleString()}`}</span>
+            </div>
+            <h4 class="item-name">${item.name}</h4>
+            <p class="item-desc">${item.desc}</p>
+          </div>
+        </div>
+        ${buttonHtml}
+      `;
+
+      // Event delegation for card buttons
+      const btnBuy = card.querySelector('[data-action="buy"]');
+      if (btnBuy) {
+        btnBuy.addEventListener('click', () => buyMarketItem(item));
+      }
+
+      const btnEquip = card.querySelector('[data-action="equip"]');
+      if (btnEquip) {
+        btnEquip.addEventListener('click', () => equipInstrument(item.id));
+      }
+
+      const btnDrop = card.querySelector('[data-action="drop"]');
+      if (btnDrop) {
+        btnDrop.addEventListener('click', () => dropInstrument(item.id));
+      }
+
+      marketItemsGrid.appendChild(card);
+    });
   }
 
   // =========================================================================
@@ -816,6 +1030,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (subtaskPill01) subtaskPill01.textContent = 'COMPLETED';
 
       showToast('SUBTASK 01 COMPLETE: RSU-02 Gyroscope Mounted and Torqued to 14.5 N·m!', '🚀');
+      updateMissionChecklistUI();
     });
   }
 
@@ -845,8 +1060,113 @@ document.addEventListener('DOMContentLoaded', () => {
       if (subtaskPill02) subtaskPill02.textContent = 'COMPLETED';
 
       showToast('SUBTASK 02 COMPLETE: Solar Array Drive Mechanism Serviced & Latched!', '🌟');
+      updateMissionChecklistUI();
     });
   }
+
+  // --- Mission Checklist Syncer ---
+  const chkCheckIn = document.getElementById('chkCheckIn');
+  const chkCheckInIcon = document.getElementById('chkCheckInIcon');
+  const chkAssembleReport = document.getElementById('chkAssembleReport');
+  const chkReportIcon = document.getElementById('chkReportIcon');
+  const chkGyroAssembly = document.getElementById('chkGyroAssembly');
+  const chkGyroIcon = document.getElementById('chkGyroIcon');
+  const chkSadmAssembly = document.getElementById('chkSadmAssembly');
+  const chkSadmIcon = document.getElementById('chkSadmIcon');
+  const btnFacilitySettings = document.getElementById('btnFacilitySettings');
+
+  if (btnFacilitySettings) {
+    btnFacilitySettings.addEventListener('click', () => {
+      playClick();
+      showScreen('settings');
+    });
+  }
+
+  function updateMissionChecklistUI() {
+    if (chkCheckInIcon && chkCheckIn) {
+      if (gameState.isCheckedIn) {
+        chkCheckInIcon.textContent = '✓';
+        chkCheckIn.classList.add('done');
+      } else {
+        chkCheckInIcon.textContent = '○';
+        chkCheckIn.classList.remove('done');
+      }
+    }
+
+    if (chkReportIcon && chkAssembleReport) {
+      if (gameState.papersChecked) {
+        chkReportIcon.textContent = '✓';
+        chkAssembleReport.classList.add('done');
+      } else {
+        chkReportIcon.textContent = '○';
+        chkAssembleReport.classList.remove('done');
+      }
+    }
+
+    if (chkGyroIcon && chkGyroAssembly) {
+      if (gameState.subtask01Complete) {
+        chkGyroIcon.textContent = '✓';
+        chkGyroAssembly.classList.add('done');
+      } else {
+        chkGyroIcon.textContent = '○';
+        chkGyroAssembly.classList.remove('done');
+      }
+    }
+
+    if (chkSadmIcon && chkSadmAssembly) {
+      if (gameState.subtask02Complete) {
+        chkSadmIcon.textContent = '✓';
+        chkSadmAssembly.classList.add('done');
+      } else {
+        chkSadmIcon.textContent = '○';
+        chkSadmAssembly.classList.remove('done');
+      }
+    }
+  }
+
+  // --- Keyboard Drop [D] and Slot Selection [1-5] ---
+  window.addEventListener('keydown', (e) => {
+    const activeTag = document.activeElement?.tagName?.toLowerCase();
+    if (activeTag === 'input' || activeTag === 'textarea') return;
+
+    const code = e.code;
+    const key = e.key;
+
+    // [D] Key to DROP active/selected instrument from frame
+    if (code === 'KeyD' || key === 'd' || key === 'D') {
+      // Allow drop when mouse cursor is free (not in mouse-locked walk), OR with Shift+D
+      const isLocked = (document.pointerLockElement !== null);
+      if (!isLocked || e.shiftKey) {
+        if (gameState.playerFrame.length > 0) {
+          const targetId = gameState.playerFrame[gameState.selectedSlot] || gameState.playerFrame[0];
+          if (targetId) {
+            e.preventDefault();
+            dropInstrument(targetId);
+          }
+        }
+      }
+    }
+
+    // Keys 1 to 5 to select hotbar slot
+    if (['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].includes(code) || ['1', '2', '3', '4', '5'].includes(key)) {
+      const slotNum = parseInt(key) - 1;
+      if (slotNum >= 0 && slotNum < gameState.playerFrame.length) {
+        gameState.selectedSlot = slotNum;
+        updatePlayerFrameUI();
+      }
+    }
+
+    // Key [U] to inspect/use
+    if (code === 'KeyU' || key === 'u' || key === 'U') {
+      if (gameState.playerFrame.length > 0) {
+        const activeId = gameState.playerFrame[gameState.selectedSlot];
+        const activeItem = marketCatalog.find(c => c.id === activeId);
+        if (activeItem) {
+          showToast(`Active Instrument: ${activeItem.name}. Ready for assembly at Workbench.`, '🔧');
+        }
+      }
+    }
+  });
 
   // --- Room Screen Navigation (Node 378:46) ---
   const btnOpenPrivateRoom = document.getElementById('btnOpenPrivateRoom');

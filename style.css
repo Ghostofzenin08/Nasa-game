@@ -2242,3 +2242,408 @@ html, body {
 .toast-icon {
   font-size: 16px;
 }
+
+/* =========================================================================
+   PHASE 1 HUD: SCI-FI ACCENTS, CHECKLIST, CONTROLS & PLAYER'S FRAME
+   ========================================================================= */
+
+/* Top Sci-Fi Frame Accent */
+.fps-frame-top-accent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 12px;
+  display: flex;
+  pointer-events: none;
+  z-index: 15;
+}
+.accent-bar-left {
+  flex: 1;
+  background: #00a2ff;
+  height: 8px;
+}
+.accent-tab-cut {
+  width: 38px;
+  height: 12px;
+  background: #00a2ff;
+  clip-path: polygon(0 0, 100% 0, 75% 100%, 0 100%);
+}
+.accent-bar-right {
+  width: 28%;
+  height: 4px;
+  background: rgba(0, 162, 255, 0.45);
+}
+
+/* Top Bar Budget & Controls */
+.top-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  pointer-events: auto;
+}
+.hud-budget-box {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  font-family: var(--font-family-base);
+  font-weight: 700;
+  font-size: 24px;
+  color: #111113;
+  background: rgba(255, 255, 255, 0.95);
+  padding: 4px 14px;
+  border: 1px solid #111113;
+  letter-spacing: 1px;
+}
+.hud-budget-currency {
+  color: #014baa;
+  font-size: 20px;
+}
+.hud-cog-btn {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid #111113;
+  color: #111113;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.hud-cog-btn:hover {
+  background: #014baa;
+  color: #ffffff;
+}
+.hud-cog-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Controls list (Top Left - Matching Screenshot) */
+.hud-controls-card {
+  position: absolute;
+  top: 68px;
+  left: 24px;
+  pointer-events: none;
+  font-family: var(--font-family-base);
+  color: rgba(20, 24, 32, 0.88);
+  font-size: 13px;
+  line-height: 1.6;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.7);
+  z-index: 20;
+}
+.hud-controls-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #111113;
+  margin-bottom: 6px;
+  letter-spacing: 1px;
+}
+.hud-ctrl-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ctrl-bracket {
+  color: #4b5563;
+  font-weight: 600;
+  min-width: 140px;
+}
+
+/* Mission Summary (Top Right - Matching Screenshot) */
+.hud-mission-panel {
+  position: absolute;
+  top: 68px;
+  right: 28px;
+  max-width: 380px;
+  pointer-events: none;
+  text-align: right;
+  font-family: var(--font-family-base);
+  z-index: 20;
+}
+.hud-main-task-text {
+  font-size: 16px;
+  font-weight: 700;
+  color: #111113;
+  margin-bottom: 4px;
+  letter-spacing: 0.5px;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.6);
+}
+.hud-sub-task-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: #4b5563;
+  margin-bottom: 12px;
+}
+.hud-checklist {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.hud-check-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #374151;
+  font-weight: 500;
+}
+.check-icon {
+  font-size: 14px;
+  font-weight: bold;
+}
+.hud-check-item.done {
+  color: #059669;
+  font-weight: 600;
+}
+.hud-check-item.done .check-icon {
+  color: #059669;
+}
+
+/* =========================================================================
+   THE PLAYER'S FRAME: INSTRUMENTS TOOLBELT (BOTTOM RIGHT)
+   ========================================================================= */
+.player-instruments-frame {
+  position: absolute;
+  right: 24px;
+  bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  pointer-events: auto;
+  z-index: 30;
+}
+.player-frame-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.frame-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.frame-tag {
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: #111113;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 3px 8px;
+  border: 1px solid #111113;
+}
+.frame-count-badge {
+  font-family: var(--font-family-base);
+  font-size: 12px;
+  font-weight: 700;
+  color: #014baa;
+  background: rgba(1, 75, 170, 0.12);
+  border: 1px solid #014baa;
+  padding: 3px 8px;
+}
+.frame-drop-guide {
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 600;
+  color: #dc2626;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.drop-key-pill {
+  background: #dc2626;
+  color: #ffffff;
+  padding: 1px 6px;
+  border-radius: 2px;
+  font-weight: 700;
+}
+
+.player-frame-slots {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  min-height: 124px;
+}
+
+.frame-slot-item {
+  position: relative;
+  width: 74px;
+  height: 126px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 6px;
+  cursor: pointer;
+  transition: transform 0.2s, filter 0.2s;
+  user-select: none;
+}
+.frame-slot-item:hover {
+  transform: translateY(-5px);
+}
+.frame-slot-item.active {
+  filter: drop-shadow(0 0 10px rgba(0, 162, 255, 0.85));
+}
+.frame-slot-item.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 44px;
+  height: 3px;
+  background: #00a2ff;
+  box-shadow: 0 0 8px #00a2ff;
+}
+
+.slot-tool-img {
+  max-width: 66px;
+  max-height: 106px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
+}
+
+.slot-key-label {
+  font-family: var(--font-family-base);
+  font-size: 14px;
+  font-weight: 700;
+  color: #111113;
+  margin-top: 4px;
+  letter-spacing: 1px;
+}
+
+.btn-slot-drop {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: rgba(220, 38, 38, 0.9);
+  color: #ffffff;
+  border: 1px solid #ffffff;
+  font-family: var(--font-family-base);
+  font-size: 10px;
+  font-weight: 700;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2px;
+  opacity: 0;
+  transition: opacity 0.2s, transform 0.15s;
+  cursor: pointer;
+}
+.frame-slot-item:hover .btn-slot-drop {
+  opacity: 1;
+}
+.btn-slot-drop:hover {
+  background: #b91c1c;
+  transform: scale(1.2);
+}
+
+.slot-tooltip {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(17, 17, 19, 0.95);
+  color: #ffffff;
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  padding: 5px 10px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  margin-bottom: 8px;
+  border-radius: 2px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+  z-index: 40;
+}
+.frame-slot-item:hover .slot-tooltip {
+  opacity: 1;
+}
+
+.frame-slot-empty {
+  width: 62px;
+  height: 112px;
+  border: 1px dashed rgba(17, 17, 19, 0.3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: rgba(17, 17, 19, 0.4);
+  font-family: var(--font-family-base);
+  font-size: 10px;
+  letter-spacing: 1px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.2);
+}
+.empty-slot-num {
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(17, 17, 19, 0.5);
+}
+
+.frame-alert-banner {
+  margin-top: 8px;
+  background: rgba(220, 38, 38, 0.95);
+  color: #ffffff;
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 14px;
+  border: 1px solid #ffffff;
+  animation: pulseAlert 1.5s infinite;
+  border-radius: 2px;
+}
+
+/* Market Equip & Drop buttons */
+.btn-equip-item {
+  background: #059669 !important;
+  color: #ffffff !important;
+  border: 1px solid #059669 !important;
+  cursor: pointer;
+  font-weight: 700 !important;
+}
+.btn-equip-item:hover {
+  background: #047857 !important;
+  transform: translateY(-1px);
+}
+
+.market-equipped-group {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.market-equipped-tag {
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 700;
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid #10b981;
+  padding: 6px 12px;
+  letter-spacing: 1px;
+}
+.btn-drop-market {
+  background: #ef4444;
+  color: #ffffff;
+  border: 1px solid #dc2626;
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 12px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: all 0.2s;
+}
+.btn-drop-market:hover {
+  background: #dc2626;
+  transform: translateY(-1px);
+}

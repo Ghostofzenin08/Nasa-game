@@ -334,6 +334,13 @@
 
     <!-- HUD Overlay -->
     <div class="fps-hud">
+      <!-- Top Sci-Fi Cyan Framing Banner -->
+      <div class="fps-frame-top-accent">
+        <div class="accent-bar-left"></div>
+        <div class="accent-tab-cut"></div>
+        <div class="accent-bar-right"></div>
+      </div>
+
       <!-- Crosshair -->
       <div class="fps-crosshair" aria-hidden="true"></div>
 
@@ -342,64 +349,81 @@
         <div class="top-bar-left">
           <span class="fps-badge">GSFC FACILITY CHAMBER // PERSPECTIVE</span>
           <span class="fps-dept-chip">DEPT: MECHANICAL</span>
+          <span id="hudCoordinates" class="fps-coordinates">X: 0.0m | Z: 5.0m</span>
         </div>
-        <span id="hudCoordinates" class="fps-coordinates">X: 0.0m | Z: 5.0m</span>
-        <button id="btnExitFacility" class="fps-exit-btn">EXIT TO MENU [ESC]</button>
+        <div class="top-bar-right">
+          <div class="hud-budget-box">
+            <span class="hud-budget-currency">$</span>
+            <span class="hud-budget-amount" id="hudTopBudget">150000.00</span>
+          </div>
+          <button id="btnFacilitySettings" class="hud-cog-btn" title="Game Settings" aria-label="Settings">
+            <svg class="cog-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+          <button id="btnExitFacility" class="fps-exit-btn">EXIT [ESC]</button>
+        </div>
       </div>
 
-      <!-- Mechanical Department Mission & Task HUD (Left Side) -->
-      <div class="fps-mission-hud" id="fpsMissionHud">
-        <div class="hud-dept-header">
-          <div class="hud-dept-title-row">
-            <span class="hud-dept-icon">⚙</span>
-            <span class="hud-dept-tag">MECHANICAL DEPARTMENT</span>
+      <!-- Controls Overlay (Top Left - Matching Screenshot) -->
+      <div class="hud-controls-card">
+        <h4 class="hud-controls-title">Controls</h4>
+        <div class="hud-ctrl-row"><span class="ctrl-bracket">[ WASD | Arrows ]</span> Move</div>
+        <div class="hud-ctrl-row"><span class="ctrl-bracket">[ Drag | Mouse ]</span> Look</div>
+        <div class="hud-ctrl-row"><span class="ctrl-bracket">[ E ]</span> Interact</div>
+        <div class="hud-ctrl-row"><span class="ctrl-bracket">[ Q | C ]</span> Rotate</div>
+        <div class="hud-ctrl-row"><span class="ctrl-bracket">[ Esc ]</span> Release</div>
+        <div class="hud-ctrl-row"><span class="ctrl-bracket">[ 1 - 5 ]</span> Select Tool</div>
+        <div class="hud-ctrl-row"><span class="ctrl-bracket">[ D ]</span> Drop Tool</div>
+        <div class="hud-ctrl-row"><span class="ctrl-bracket">[ U ]</span> Use</div>
+      </div>
+
+      <!-- Mission & Tasks Checklist (Top Right - Matching Screenshot) -->
+      <div class="hud-mission-panel">
+        <h3 class="hud-main-task-text" id="hudMainTaskText">Take controlled of mechanical department</h3>
+        <h4 class="hud-sub-task-text" id="hudSubTaskText">Fixed-head star tracker & rate gyro assembly</h4>
+        <div class="hud-checklist">
+          <div class="hud-check-item" id="chkCheckIn">
+            <span class="check-label">Check-in Mechanical Dep:</span>
+            <span class="check-icon" id="chkCheckInIcon">○</span>
           </div>
-          <div class="hud-dept-sub">Assemble / Repair / Read / Fix / Calibrate</div>
-          <div class="hud-level-pill">LEVEL: 1 - APPRENTICE // HST SERVICING</div>
+          <div class="hud-check-item" id="chkAssembleReport">
+            <span class="check-label">Check the Assemble report:</span>
+            <span class="check-icon" id="chkReportIcon">○</span>
+          </div>
+          <div class="hud-check-item" id="chkGyroAssembly">
+            <span class="check-label">Mount & Torque Gyro Module:</span>
+            <span class="check-icon" id="chkGyroIcon">○</span>
+          </div>
+          <div class="hud-check-item" id="chkSadmAssembly">
+            <span class="check-label">Service & Latch SADM Drive:</span>
+            <span class="check-icon" id="chkSadmIcon">○</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           THE PLAYER'S FRAME: INSTRUMENTS TOOLBELT (BOTTOM RIGHT - UP TO 5 TOOLS)
+           ===================================================================== -->
+      <div class="player-instruments-frame" id="playerInstrumentsFrame">
+        <div class="player-frame-header">
+          <div class="frame-title-row">
+            <span class="frame-tag">EQUIPMENT FRAME</span>
+            <span class="frame-count-badge" id="frameCountBadge">0 / 5</span>
+          </div>
+          <div class="frame-drop-guide" id="frameDropGuide">
+            <span class="drop-key-pill">[D]</span> DROP SELECTED
+          </div>
         </div>
 
-        <!-- Main Task -->
-        <div class="hud-task-card main-task-card" id="hudMainTaskCard">
-          <div class="task-card-top">
-            <span class="task-type-lbl">MAIN TASK</span>
-            <span class="task-status-badge pending" id="mainTaskStatusBadge">ACTION REQUIRED</span>
-          </div>
-          <h3 class="task-title" id="mainTaskTitle">Take control of mechanical department</h3>
-          <p class="task-hint" id="mainTaskHint">Go to Desk 01 (East Wall) & complete Computer Check-IN</p>
+        <!-- 5 Interactive Instrument Slots -->
+        <div class="player-frame-slots" id="playerFrameSlots">
+          <!-- Dynamically populated via script.js -->
         </div>
 
-        <!-- Subtasks Section -->
-        <div class="hud-subtasks-section" id="hudSubtasksSection">
-          <div class="subtasks-header-row">
-            <span class="subtasks-label">SUBTASKS</span>
-            <span class="subtasks-budget-chip" id="hudBudgetChip">BUDGET: $150,000</span>
-          </div>
-
-          <!-- Subtask 01 -->
-          <div class="hud-subtask-card locked" id="subtaskCard01">
-            <div class="subtask-card-header">
-              <span class="subtask-id">[SUB-TSK-M-01]</span>
-              <span class="subtask-status-pill" id="subtaskPill01">LOCKED</span>
-            </div>
-            <h4 class="subtask-name">Fixed-head star tracker & rate gyro assembly</h4>
-            <div class="subtask-meta">
-              <div><strong>Action:</strong> Mount & Torque Gyro Module</div>
-              <div><strong>Tools:</strong> PGT Wrench, Alignment Guide Pin</div>
-            </div>
-          </div>
-
-          <!-- Subtask 02 -->
-          <div class="hud-subtask-card locked" id="subtaskCard02">
-            <div class="subtask-card-header">
-              <span class="subtask-id">[SUB-TSK-M-02]</span>
-              <span class="subtask-status-pill" id="subtaskPill02">LOCKED</span>
-            </div>
-            <h4 class="subtask-name">Solar Array Drive Mechanism & Deployment Hinge</h4>
-            <div class="subtask-meta">
-              <div><strong>Action:</strong> Service & Latch Solar Panel Drive</div>
-              <div><strong>Tools:</strong> Drive Latch Hex Key, Thermal Damper Clip</div>
-            </div>
-          </div>
+        <div class="frame-alert-banner hidden" id="frameAlertBanner">
+          FRAME FULL (5/5) — PRESS [D] TO DROP AN INSTRUMENT
         </div>
       </div>
 
