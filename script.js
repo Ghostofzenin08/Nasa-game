@@ -1,10 +1,64 @@
 /**
  * Horizon-X | NASA Space Mission Design Game
- * Controller: Main Menu, Room, and Private Room Screens
+ * Controller: Main Menu, Missions, Objective, Settings, and 3D FPS Facility Room
+ * Phase 1 Architecture:
+ * - Workflow: Start -> Missions -> Objective -> Start -> Smooth Transition -> Facility Enter
+ * - Facility Controller Voiceover & Audio Transmission Sequencer (3 dialogues)
+ * - Desk 01 (East Wall):
+ *   1. Laptop (Marketplace with $150,000 budget & flight hardware requisition)
+ *   2. Computer (Check IN & Registration Terminal, unlocking Mechanical Department control)
+ *   3. Assembly & Research Papers (Technical Memorandum & schematics)
+ *   4. Coffee Cup (NIO - Non-Interact Object)
+ *   5. Workbench (Torque calibration & Damper installation)
+ * - HUD: Mechanical Department status, Main Task, and Subtasks [SUB-TSK-M-01] & [SUB-TSK-M-02]
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-  // --- Audio Elements ---
+  // --- Web Audio Synthesizer for Authentic Aerospace SFX ---
+  let audioCtx = null;
+  function getAudioContext() {
+    if (!audioCtx) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) {
+        audioCtx = new AudioContextClass();
+      }
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playRadioBeep(freq = 880, duration = 0.08, type = 'sine') {
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(0.12, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + duration);
+    } catch (e) {}
+  }
+
+  function playCommsChirp() {
+    playRadioBeep(1200, 0.06, 'triangle');
+    setTimeout(() => playRadioBeep(1800, 0.08, 'sine'), 60);
+  }
+
+  function playSuccessChime() {
+    playRadioBeep(523.25, 0.12, 'sine'); // C5
+    setTimeout(() => playRadioBeep(659.25, 0.12, 'sine'), 100); // E5
+    setTimeout(() => playRadioBeep(783.99, 0.15, 'sine'), 200); // G5
+    setTimeout(() => playRadioBeep(1046.50, 0.25, 'sine'), 300); // C6
+  }
+
+  // --- Background Audio & Click SFX ---
   const bgMusic = document.getElementById('bgMusic');
   const clickSfx = document.getElementById('clickSfx');
   const audioToggleBtn = document.getElementById('audioToggleBtn');
@@ -28,18 +82,22 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- Audio Logic ---
   let isAudioMuted = true;
   let bgMusicStarted = false;
-  bgMusic.volume = 0.45;
-  clickSfx.volume = 0.6;
+  if (bgMusic) bgMusic.volume = 0.45;
+  if (clickSfx) clickSfx.volume = 0.6;
 
   function playClick() {
     try {
-      clickSfx.currentTime = 0;
-      clickSfx.play().catch(() => {});
+      if (clickSfx) {
+        clickSfx.currentTime = 0;
+        clickSfx.play().catch(() => {});
+      }
     } catch (e) {}
   }
 
   function toggleAudio() {
     playClick();
+    getAudioContext();
+    if (!bgMusic) return;
     if (bgMusic.paused) {
       bgMusic.play().then(() => {
         isAudioMuted = false;
@@ -55,23 +113,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function updateAudioUI() {
     if (isAudioMuted) {
-      audioIconOn.classList.add('hidden');
-      audioIconOff.classList.remove('hidden');
-      audioStatusText.textContent = 'OFF';
-      audioStatusText.style.color = 'rgba(255, 255, 255, 0.4)';
+      if (audioIconOn) audioIconOn.classList.add('hidden');
+      if (audioIconOff) audioIconOff.classList.remove('hidden');
+      if (audioStatusText) {
+        audioStatusText.textContent = 'OFF';
+        audioStatusText.style.color = 'rgba(255, 255, 255, 0.4)';
+      }
     } else {
-      audioIconOn.classList.remove('hidden');
-      audioIconOff.classList.add('hidden');
-      audioStatusText.textContent = 'ON';
-      audioStatusText.style.color = '#ffffff';
+      if (audioIconOn) audioIconOn.classList.remove('hidden');
+      if (audioIconOff) audioIconOff.classList.add('hidden');
+      if (audioStatusText) {
+        audioStatusText.textContent = 'ON';
+        audioStatusText.style.color = '#ffffff';
+      }
     }
   }
 
-  audioToggleBtn.addEventListener('click', toggleAudio);
+  if (audioToggleBtn) audioToggleBtn.addEventListener('click', toggleAudio);
 
-  // Auto-unlock audio context on first user interaction anywhere
   document.body.addEventListener('click', () => {
-    if (!bgMusicStarted && !isAudioMuted) {
+    getAudioContext();
+    if (!bgMusicStarted && !isAudioMuted && bgMusic) {
       bgMusic.play().then(() => {
         bgMusicStarted = true;
         updateAudioUI();
@@ -83,7 +145,6 @@ document.addEventListener('DOMContentLoaded', () => {
   function showScreen(screenKey) {
     playClick();
 
-    // If leaving facility screen, pause 3D loop
     if (facilityRoomInstance && screenKey !== 'facility') {
       facilityRoomInstance.stop();
     }
@@ -98,37 +159,29 @@ document.addEventListener('DOMContentLoaded', () => {
       screens[screenKey].classList.add('active');
       window.location.hash = screenKey;
 
-      // If opening facility screen, start 3D FPS loop
       if (screenKey === 'facility') {
         if (!facilityRoomInstance && window.FacilityFPSRoom) {
           facilityRoomInstance = new window.FacilityFPSRoom('facility3dCanvasContainer');
         }
         if (facilityRoomInstance) {
           facilityRoomInstance.start();
-          setTimeout(() => facilityRoomInstance.onWindowResize(), 50);
+          setTimeout(() => facilityRoomInstance.onWindowResize(), 60);
         }
+        // Trigger Phase 1 Facility Controller Transmission
+        initFacilityCommsSequence();
       }
     }
   }
 
-  // Handle URL hash on initial load
   function handleHashChange() {
     const hash = window.location.hash.replace('#', '').toLowerCase();
-    if (hash === 'missions') {
-      showScreen('missions');
-    } else if (hash === 'objective') {
-      showScreen('objective');
-    } else if (hash === 'room') {
-      showScreen('room');
-    } else if (hash === 'proom' || hash === 'private-room') {
-      showScreen('proom');
-    } else if (hash === 'settings') {
-      showScreen('settings');
-    } else if (hash === 'facility') {
-      showScreen('facility');
-    } else {
-      showScreen('menu');
-    }
+    if (hash === 'missions') showScreen('missions');
+    else if (hash === 'objective') showScreen('objective');
+    else if (hash === 'room') showScreen('room');
+    else if (hash === 'proom' || hash === 'private-room') showScreen('proom');
+    else if (hash === 'settings') showScreen('settings');
+    else if (hash === 'facility') showScreen('facility');
+    else showScreen('menu');
   }
 
   // --- Main Menu Navigation ---
@@ -136,19 +189,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnRoom = document.getElementById('btnRoom');
   const btnSettings = document.getElementById('btnSettings');
 
-  // WORKFLOW STEP 1: Main Menu Start -> Missions Screen
-  if (btnStart) {
-    btnStart.addEventListener('click', () => {
-      showScreen('missions');
-    });
-  }
-
-  if (btnRoom) {
-    btnRoom.addEventListener('click', () => {
-      showScreen('room');
-    });
-  }
-
+  if (btnStart) btnStart.addEventListener('click', () => showScreen('missions'));
+  if (btnRoom) btnRoom.addEventListener('click', () => showScreen('room'));
   if (btnSettings) {
     btnSettings.addEventListener('click', () => {
       captureBaselineSettings();
@@ -156,45 +198,22 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // --- Missions Screen Navigation (Figma Node 391:2) ---
+  // --- Missions Navigation ---
   const missionCard1 = document.getElementById('missionCard1');
   const missionCard2 = document.getElementById('missionCard2');
   const btnMissionsBack = document.getElementById('btnMissionsBack');
 
-  // WORKFLOW STEP 2: Missions -> Objective Screen
-  if (missionCard1) {
-    missionCard1.addEventListener('click', () => {
-      showScreen('objective');
-    });
-  }
+  if (missionCard1) missionCard1.addEventListener('click', () => showScreen('objective'));
+  if (missionCard2) missionCard2.addEventListener('click', () => showScreen('objective'));
+  if (btnMissionsBack) btnMissionsBack.addEventListener('click', () => showScreen('menu'));
 
-  if (missionCard2) {
-    missionCard2.addEventListener('click', () => {
-      showScreen('objective');
-    });
-  }
-
-  if (btnMissionsBack) {
-    btnMissionsBack.addEventListener('click', () => {
-      showScreen('menu');
-    });
-  }
-
-  // --- Objective Screen Navigation (Figma Node 391:60) ---
+  // --- Objective Navigation ---
   const btnObjectivePrev = document.getElementById('btnObjectivePrev');
   const btnObjectiveStart = document.getElementById('btnObjectiveStart');
 
-  if (btnObjectivePrev) {
-    btnObjectivePrev.addEventListener('click', () => {
-      showScreen('missions');
-    });
-  }
-
-  // WORKFLOW STEP 3: Objective Start -> Smooth Transition -> Facility Enter Spawn
+  if (btnObjectivePrev) btnObjectivePrev.addEventListener('click', () => showScreen('missions'));
   if (btnObjectiveStart) {
-    btnObjectiveStart.addEventListener('click', () => {
-      triggerFacilitySpawnTransition();
-    });
+    btnObjectiveStart.addEventListener('click', () => triggerFacilitySpawnTransition());
   }
 
   function triggerFacilitySpawnTransition() {
@@ -202,34 +221,630 @@ document.addEventListener('DOMContentLoaded', () => {
     const overlay = document.getElementById('facilityTransitionOverlay');
     if (overlay) {
       overlay.classList.add('active');
-
       setTimeout(() => {
-        // Switch to Facility 3D FPS Screen
         showScreen('facility');
-
-        // Reset player spawn position in front of entrance
         if (facilityRoomInstance && facilityRoomInstance.player) {
           facilityRoomInstance.player.pos.x = 0;
-          facilityRoomInstance.player.pos.z = 5.2; // Spawns near entrance
-          facilityRoomInstance.player.yaw = 0;     // Looking forward towards back wall
+          facilityRoomInstance.player.pos.z = 5.0;
+          facilityRoomInstance.player.yaw = 0;
           facilityRoomInstance.player.pitch = 0;
         }
-
-        // Fade out overlay smoothly to reveal the 3D room
-        setTimeout(() => {
-          overlay.classList.remove('active');
-        }, 150);
+        setTimeout(() => overlay.classList.remove('active'), 150);
       }, 420);
     } else {
       showScreen('facility');
     }
   }
 
-  // --- Facility 3D FPS Screen Handlers ---
+  // Facility Exit Button
   const btnExitFacility = document.getElementById('btnExitFacility');
   if (btnExitFacility) {
-    btnExitFacility.addEventListener('click', () => {
-      showScreen('menu');
+    btnExitFacility.addEventListener('click', () => showScreen('menu'));
+  }
+
+  // =========================================================================
+  // PHASE 1: GAME STATE & MECHANICAL DEPARTMENT ARCHITECTURE
+  // =========================================================================
+  const gameState = {
+    isCheckedIn: false,
+    operatorName: 'Engineer Apprentice',
+    checkInTimestamp: null,
+    durationInterval: null,
+    budget: 150000,
+    inventory: {
+      pgt: false,
+      pins: false,
+      gyro: false,
+      hex: false,
+      damper: false,
+      sadm: false
+    },
+    damperInstalled: false,
+    subtask01Complete: false,
+    subtask02Complete: false
+  };
+
+  // --- Facility Controller Transmission Sequencer ---
+  const commsDialogues = [
+    "You are assigned to repair and assemble the minor parts of the Hubble Space Telescope",
+    "The complete telescope has been largely assembled by senior engineers, but for practical experience as a fresher, you are required to handle this task.",
+    "All the resources are provided in the research papers, and the assembly method has been outlined. Please read them carefully and complete the mission within the given time limit."
+  ];
+
+  let commsStep = 0;
+  let commsActive = false;
+
+  const commsOverlay = document.getElementById('facilityCommsOverlay');
+  const commsDialogueText = document.getElementById('commsDialogueText');
+  const commsProgressText = document.getElementById('commsProgressText');
+  const btnCommsNext = document.getElementById('btnCommsNext');
+  const btnCommsSkip = document.getElementById('btnCommsSkip');
+
+  function initFacilityCommsSequence() {
+    if (!commsOverlay) return;
+    commsStep = 0;
+    commsActive = true;
+    commsOverlay.classList.remove('hidden');
+    displayCommsStep(0);
+  }
+
+  function displayCommsStep(index) {
+    if (index >= commsDialogues.length) {
+      closeComms();
+      return;
+    }
+
+    playCommsChirp();
+    const text = commsDialogues[index];
+    if (commsDialogueText) commsDialogueText.textContent = `"${text}"`;
+    if (commsProgressText) commsProgressText.textContent = `TRANSMISSION ${index + 1} / ${commsDialogues.length}`;
+
+    // Web Speech API Voiceover (Voice of Chief Flight Controller)
+    if (!isAudioMuted && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 1.02;
+        utterance.pitch = 0.95;
+        // Search for natural English voice
+        const voices = window.speechSynthesis.getVoices();
+        const enVoice = voices.find(v => v.lang.startsWith('en') && (v.name.includes('Natural') || v.name.includes('David') || v.name.includes('Google') || v.name.includes('Male')));
+        if (enVoice) utterance.voice = enVoice;
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {}
+    }
+  }
+
+  function nextCommsStep() {
+    playClick();
+    commsStep++;
+    if (commsStep < commsDialogues.length) {
+      displayCommsStep(commsStep);
+    } else {
+      closeComms();
+    }
+  }
+
+  function closeComms() {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    commsActive = false;
+    if (commsOverlay) commsOverlay.classList.add('hidden');
+  }
+
+  if (btnCommsNext) btnCommsNext.addEventListener('click', nextCommsStep);
+  if (btnCommsSkip) btnCommsSkip.addEventListener('click', closeComms);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && commsActive && screens.facility?.classList.contains('active')) {
+      const anyModalOpen = document.querySelector('.facility-modal-backdrop:not(.hidden)');
+      if (!anyModalOpen) {
+        e.preventDefault();
+        nextCommsStep();
+      }
+    }
+  });
+
+  // --- Toast Notification Helper ---
+  const toastNIO = document.getElementById('toastNIO');
+  const toastMsg = document.getElementById('toastMsg');
+  let toastTimer = null;
+
+  function showToast(msg, icon = '☕') {
+    if (!toastNIO) return;
+    if (toastMsg) toastMsg.textContent = msg;
+    const iconEl = toastNIO.querySelector('.toast-icon');
+    if (iconEl) iconEl.textContent = icon;
+    toastNIO.classList.remove('hidden');
+
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastNIO.classList.add('hidden');
+    }, 3500);
+  }
+
+  // --- Dynamic Facility Modals Manager ---
+  const modals = {
+    computer: document.getElementById('modalComputerSession'),
+    laptop: document.getElementById('modalLaptopMarket'),
+    papers: document.getElementById('modalResearchPapers'),
+    workbench: document.getElementById('modalWorkbench')
+  };
+
+  function openModal(modalKey) {
+    playClick();
+    // Close any other open modal
+    closeAllModals();
+
+    const targetModal = modals[modalKey];
+    if (targetModal) {
+      targetModal.classList.remove('hidden');
+
+      // Refresh specific content
+      if (modalKey === 'computer') updateSessionSheetUI();
+      else if (modalKey === 'laptop') renderMarketplace();
+      else if (modalKey === 'workbench') updateWorkbenchUI();
+    }
+  }
+
+  function closeAllModals() {
+    Object.values(modals).forEach((m) => {
+      if (m) m.classList.add('hidden');
+    });
+  }
+
+  // Listen to 3D Event Dispatcher
+  window.addEventListener('facilityInteract', (e) => {
+    const detail = e.detail || {};
+    const type = detail.type;
+
+    if (type === 'computer') {
+      openModal('computer');
+    } else if (type === 'laptop') {
+      openModal('laptop');
+    } else if (type === 'papers') {
+      openModal('papers');
+    } else if (type === 'workbench') {
+      openModal('workbench');
+    } else if (type === 'coffee') {
+      showToast('Hot Coffee. Essential fuel for NASA aerospace apprentices. (NIO)', '☕');
+    } else if (type === 'hubble') {
+      showToast('Hubble Space Telescope: Primary mirror and metering truss assembled. Proceed with subtasks on Desk 01.', '🔭');
+    } else if (type === 'console') {
+      showToast('Mission Computer Terminal Online: Systems nominal.', '💻');
+    }
+  });
+
+  // Close buttons on all modals
+  ['btnCloseComputerModal', 'btnCloseLaptopModal', 'btnClosePapersModal', 'btnCloseWorkbenchModal'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) btn.addEventListener('click', closeAllModals);
+  });
+
+  // Backdrop click closes modal
+  document.querySelectorAll('.facility-modal-backdrop').forEach((backdrop) => {
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeAllModals();
+    });
+  });
+
+  // =========================================================================
+  // 1. COMPUTER CHECK-IN & SESSION SHEET
+  // =========================================================================
+  const sessionSheetClock = document.getElementById('sessionSheetClock');
+  const inputOperatorName = document.getElementById('inputOperatorName');
+  const btnPerformCheckIn = document.getElementById('btnPerformCheckIn');
+  const btnPerformCheckOut = document.getElementById('btnPerformCheckOut');
+  const sessionStatusBanner = document.getElementById('sessionStatusBanner');
+  const sessionStatusLabel = document.getElementById('sessionStatusLabel');
+  const sessionLogCheckinTime = document.getElementById('sessionLogCheckinTime');
+  const sessionLogDuration = document.getElementById('sessionLogDuration');
+
+  // Main Task & Subtask HUD Elements
+  const hudMainTaskCard = document.getElementById('hudMainTaskCard');
+  const mainTaskStatusBadge = document.getElementById('mainTaskStatusBadge');
+  const mainTaskHint = document.getElementById('mainTaskHint');
+  const subtaskCard01 = document.getElementById('subtaskCard01');
+  const subtaskPill01 = document.getElementById('subtaskPill01');
+  const subtaskCard02 = document.getElementById('subtaskCard02');
+  const subtaskPill02 = document.getElementById('subtaskPill02');
+  const hudBudgetChip = document.getElementById('hudBudgetChip');
+
+  // Live Clock on Session Sheet
+  function updateSessionClock() {
+    if (!sessionSheetClock) return;
+    const now = new Date();
+    const utcStr = now.toUTCString().replace('GMT', 'UTC');
+    sessionSheetClock.value = utcStr;
+  }
+  setInterval(updateSessionClock, 1000);
+  updateSessionClock();
+
+  function updateSessionSheetUI() {
+    if (inputOperatorName) inputOperatorName.value = gameState.operatorName;
+
+    if (gameState.isCheckedIn) {
+      if (sessionStatusBanner) {
+        sessionStatusBanner.classList.add('checked');
+        const dot = sessionStatusBanner.querySelector('.status-indicator-dot');
+        if (dot) {
+          dot.classList.remove('not-checked');
+          dot.classList.add('checked');
+        }
+      }
+      if (sessionStatusLabel) sessionStatusLabel.textContent = 'STATUS: CHECKED IN (ACTIVE WORK SHIFT)';
+      if (btnPerformCheckIn) {
+        btnPerformCheckIn.disabled = true;
+        btnPerformCheckIn.classList.add('disabled');
+      }
+      if (btnPerformCheckOut) {
+        btnPerformCheckOut.disabled = false;
+        btnPerformCheckOut.classList.remove('disabled');
+      }
+    }
+  }
+
+  if (btnPerformCheckIn) {
+    btnPerformCheckIn.addEventListener('click', () => {
+      playClick();
+      playSuccessChime();
+
+      gameState.isCheckedIn = true;
+      if (inputOperatorName && inputOperatorName.value.trim()) {
+        gameState.operatorName = inputOperatorName.value.trim();
+      }
+      gameState.checkInTimestamp = new Date();
+
+      if (sessionLogCheckinTime) {
+        sessionLogCheckinTime.innerHTML = `<span>Check-in Timestamp:</span> <span>${gameState.checkInTimestamp.toLocaleTimeString()} UTC</span>`;
+      }
+
+      // Start duration counter
+      if (gameState.durationInterval) clearInterval(gameState.durationInterval);
+      gameState.durationInterval = setInterval(() => {
+        if (!gameState.isCheckedIn || !gameState.checkInTimestamp) return;
+        const diffMs = Date.now() - gameState.checkInTimestamp.getTime();
+        const totalSec = Math.floor(diffMs / 1000);
+        const hh = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+        const mm = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+        const ss = String(totalSec % 60).padStart(2, '0');
+        if (sessionLogDuration) {
+          sessionLogDuration.innerHTML = `<span>Active Working Duration:</span> <span>${hh}:${mm}:${ss}</span>`;
+        }
+      }, 1000);
+
+      updateSessionSheetUI();
+
+      // Update Main Task: "Take control of mechanical department" -> COMPLETE!
+      if (hudMainTaskCard) hudMainTaskCard.classList.add('completed');
+      if (mainTaskStatusBadge) {
+        mainTaskStatusBadge.textContent = 'CONTROL TAKEN';
+        mainTaskStatusBadge.classList.remove('pending');
+        mainTaskStatusBadge.classList.add('completed');
+      }
+      if (mainTaskHint) {
+        mainTaskHint.textContent = 'Control authorized! Proceed to Laptop (Marketplace) & Workbench.';
+      }
+
+      // Unlock Subtasks
+      if (subtaskCard01) {
+        subtaskCard01.classList.remove('locked');
+        subtaskCard01.classList.add('active');
+      }
+      if (subtaskPill01) subtaskPill01.textContent = 'ACTIVE';
+
+      if (subtaskCard02) {
+        subtaskCard02.classList.remove('locked');
+        subtaskCard02.classList.add('active');
+      }
+      if (subtaskPill02) subtaskPill02.textContent = 'ACTIVE';
+
+      showToast(`Welcome ${gameState.operatorName}. Mechanical Department control authorized!`, '✅');
+    });
+  }
+
+  if (btnPerformCheckOut) {
+    btnPerformCheckOut.addEventListener('click', () => {
+      if (!gameState.isCheckedIn) return;
+      playClick();
+      gameState.isCheckedIn = false;
+      if (gameState.durationInterval) clearInterval(gameState.durationInterval);
+      showToast('Checked out of GSFC Cleanroom session.', '📋');
+      closeAllModals();
+    });
+  }
+
+  // =========================================================================
+  // 2. LAPTOP MARKETPLACE (Procurement with $150,000 Budget)
+  // =========================================================================
+  const marketRemainingBudget = document.getElementById('marketRemainingBudget');
+  const marketItemsGrid = document.getElementById('marketItemsGrid');
+
+  const marketCatalog = [
+    {
+      id: 'pgt',
+      name: 'Pistol Grip Torque Wrench (PGT)',
+      category: 'tool',
+      price: 18500,
+      desc: 'Precision computerized micro-torque driver with calibrated breakaway limiter for delicate flight bolts.'
+    },
+    {
+      id: 'pins',
+      name: 'Alignment Guide Pin Set',
+      category: 'tool',
+      price: 4200,
+      desc: 'High-tensile titanium alignment pins to guide canister insertion into Aft Shroud without damaging guide rails.'
+    },
+    {
+      id: 'gyro',
+      name: 'RSU-02 Gyroscope Canister',
+      category: 'part',
+      price: 45000,
+      desc: 'Rate Sensing Unit containing dual high-inertia spinning rotors for telescope sub-arcsecond pointing.'
+    },
+    {
+      id: 'hex',
+      name: 'Drive Latch Hex Key (5mm)',
+      category: 'tool',
+      price: 2800,
+      desc: 'Non-magnetic Beryllium-Copper aerospace hex driver for unlocking and servicing solar array drive shafts.'
+    },
+    {
+      id: 'damper',
+      name: 'Thermal Damper Clip & Lube',
+      category: 'tool',
+      price: 6500,
+      desc: 'Viscoelastic damping clip and space-rated thermal grease to isolate solar panel thermal shock oscillations.'
+    },
+    {
+      id: 'sadm',
+      name: 'SADM Solar Drive Gear & Hinge',
+      category: 'part',
+      price: 38000,
+      desc: 'Motorized bi-stem drive mechanism that rotates the primary solar array wings to face the Sun.'
+    }
+  ];
+
+  function renderMarketplace() {
+    if (marketRemainingBudget) {
+      marketRemainingBudget.textContent = `$${gameState.budget.toLocaleString()}`;
+    }
+    if (hudBudgetChip) {
+      hudBudgetChip.textContent = `BUDGET: $${gameState.budget.toLocaleString()}`;
+    }
+
+    if (!marketItemsGrid) return;
+    marketItemsGrid.innerHTML = '';
+
+    marketCatalog.forEach((item) => {
+      const isOwned = gameState.inventory[item.id];
+      const card = document.createElement('div');
+      card.className = 'market-item-card';
+      card.innerHTML = `
+        <div>
+          <div class="item-badge-row">
+            <span class="item-category-tag ${item.category}">${item.category.toUpperCase()}</span>
+            <span class="item-price">$${item.price.toLocaleString()}</span>
+          </div>
+          <h4 class="item-name">${item.name}</h4>
+          <p class="item-desc">${item.desc}</p>
+        </div>
+        <button class="btn-buy-item ${isOwned ? 'owned' : ''}" data-id="${item.id}" ${isOwned ? 'disabled' : ''}>
+          ${isOwned ? 'ACQUIRED (IN WORKBENCH)' : `REQUISITION [-$${item.price.toLocaleString()}]`}
+        </button>
+      `;
+
+      const buyBtn = card.querySelector('.btn-buy-item');
+      if (buyBtn && !isOwned) {
+        buyBtn.addEventListener('click', () => buyMarketItem(item));
+      }
+
+      marketItemsGrid.appendChild(card);
+    });
+  }
+
+  function buyMarketItem(item) {
+    if (gameState.budget < item.price) {
+      alert(`Requisition Denied: Insufficient budget for ${item.name}. Remaining: $${gameState.budget.toLocaleString()}`);
+      return;
+    }
+
+    playClick();
+    playRadioBeep(980, 0.1, 'sine');
+
+    gameState.budget -= item.price;
+    gameState.inventory[item.id] = true;
+
+    renderMarketplace();
+    updateWorkbenchUI();
+    showToast(`Acquired: ${item.name}. Ready at Workbench.`, '📦');
+  }
+
+  // =========================================================================
+  // 3. RESEARCH & ASSEMBLY PAPERS (Technical Memorandum)
+  // =========================================================================
+  const paperTabs = document.querySelectorAll('.paper-tab');
+  const paperPages = document.querySelectorAll('.paper-page');
+
+  paperTabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      playClick();
+      paperTabs.forEach(t => t.classList.remove('active'));
+      paperPages.forEach(p => p.classList.remove('active'));
+
+      tab.classList.add('active');
+      const targetId = tab.getAttribute('data-tab');
+      const targetPage = document.getElementById(targetId);
+      if (targetPage) targetPage.classList.add('active');
+    });
+  });
+
+  // =========================================================================
+  // 4. ASSEMBLY WORKBENCH INTERACTION & CALIBRATION
+  // =========================================================================
+  const sliderTorqueSetting = document.getElementById('sliderTorqueSetting');
+  const torqueValDisplay = document.getElementById('torqueValDisplay');
+  const btnAssembleGyro = document.getElementById('btnAssembleGyro');
+  const gyroPartStatus = document.getElementById('gyroPartStatus');
+
+  const reqGyroPart = document.getElementById('reqGyroPart');
+  const reqPGTTool = document.getElementById('reqPGTTool');
+  const reqGuidePins = document.getElementById('reqGuidePins');
+
+  const sadmPartStatus = document.getElementById('sadmPartStatus');
+  const reqSadmPart = document.getElementById('reqSadmPart');
+  const reqHexKey = document.getElementById('reqHexKey');
+  const reqDamperClip = document.getElementById('reqDamperClip');
+  const damperClipStatusTxt = document.getElementById('damperClipStatusTxt');
+  const btnInstallDamper = document.getElementById('btnInstallDamper');
+  const btnServiceSadm = document.getElementById('btnServiceSadm');
+
+  function updateWorkbenchUI() {
+    // 1. Gyro Requirements
+    const hasGyro = gameState.inventory.gyro;
+    const hasPGT = gameState.inventory.pgt;
+    const hasPins = gameState.inventory.pins;
+
+    updateReqItem(reqGyroPart, hasGyro);
+    updateReqItem(reqPGTTool, hasPGT);
+    updateReqItem(reqGuidePins, hasPins);
+
+    if (gyroPartStatus) {
+      if (gameState.subtask01Complete) {
+        gyroPartStatus.textContent = 'MOUNTED & CALIBRATED [DONE]';
+        gyroPartStatus.className = 'preview-status done';
+      } else if (hasGyro && hasPGT && hasPins) {
+        gyroPartStatus.textContent = 'PARTS READY FOR TORQUE';
+        gyroPartStatus.className = 'preview-status ready';
+      } else {
+        gyroPartStatus.textContent = 'MISSING REQUISITIONS';
+        gyroPartStatus.className = 'preview-status';
+      }
+    }
+
+    checkGyroAssemblyEligibility();
+
+    // 2. SADM Requirements
+    const hasSadm = gameState.inventory.sadm;
+    const hasHex = gameState.inventory.hex;
+    const hasDamper = gameState.inventory.damper;
+
+    updateReqItem(reqSadmPart, hasSadm);
+    updateReqItem(reqHexKey, hasHex);
+    updateReqItem(reqDamperClip, hasDamper);
+
+    if (btnInstallDamper) {
+      btnInstallDamper.disabled = !hasDamper || gameState.damperInstalled || gameState.subtask02Complete;
+    }
+
+    if (damperClipStatusTxt) {
+      damperClipStatusTxt.textContent = gameState.damperInstalled ? 'Damper Clip: INSTALLED & LUBRICATED' : 'Damper Clip: NOT INSTALLED';
+      damperClipStatusTxt.style.color = gameState.damperInstalled ? '#10b981' : '#f59e0b';
+    }
+
+    if (sadmPartStatus) {
+      if (gameState.subtask02Complete) {
+        sadmPartStatus.textContent = 'SERVICED & LATCHED [DONE]';
+        sadmPartStatus.className = 'preview-status done';
+      } else if (hasSadm && hasHex && gameState.damperInstalled) {
+        sadmPartStatus.textContent = 'READY TO SERVICE & LATCH';
+        sadmPartStatus.className = 'preview-status ready';
+      } else {
+        sadmPartStatus.textContent = 'PENDING PARTS / DAMPER';
+        sadmPartStatus.className = 'preview-status';
+      }
+    }
+
+    if (btnServiceSadm) {
+      const eligible = hasSadm && hasHex && gameState.damperInstalled && !gameState.subtask02Complete;
+      btnServiceSadm.disabled = !eligible;
+      if (gameState.subtask02Complete) {
+        btnServiceSadm.textContent = 'SERVICED & LATCHED [COMPLETED]';
+        btnServiceSadm.classList.add('assembled');
+      }
+    }
+  }
+
+  function updateReqItem(el, hasItem) {
+    if (!el) return;
+    const valEl = el.querySelector('.req-val');
+    if (valEl) {
+      valEl.textContent = hasItem ? 'Present' : 'Missing';
+      valEl.className = `req-val ${hasItem ? 'ok' : 'missing'}`;
+    }
+  }
+
+  function checkGyroAssemblyEligibility() {
+    if (!btnAssembleGyro) return;
+    if (gameState.subtask01Complete) {
+      btnAssembleGyro.disabled = true;
+      btnAssembleGyro.textContent = 'MOUNTED & TORQUED [14.5 N·m]';
+      btnAssembleGyro.classList.add('assembled');
+      return;
+    }
+
+    const hasAll = gameState.inventory.gyro && gameState.inventory.pgt && gameState.inventory.pins;
+    const currentTorque = parseFloat(sliderTorqueSetting?.value || '0');
+    // Target: 14.5 N·m (+/- 0.5 N·m tolerance)
+    const isTorqueCalibrated = Math.abs(currentTorque - 14.5) <= 0.5;
+
+    btnAssembleGyro.disabled = !(hasAll && isTorqueCalibrated);
+  }
+
+  if (sliderTorqueSetting) {
+    sliderTorqueSetting.addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value).toFixed(1);
+      if (torqueValDisplay) torqueValDisplay.textContent = val;
+      checkGyroAssemblyEligibility();
+    });
+  }
+
+  if (btnAssembleGyro) {
+    btnAssembleGyro.addEventListener('click', () => {
+      playClick();
+      playSuccessChime();
+
+      gameState.subtask01Complete = true;
+      updateWorkbenchUI();
+
+      // Update Subtask 01 Card on HUD
+      if (subtaskCard01) {
+        subtaskCard01.classList.remove('active');
+        subtaskCard01.classList.add('done');
+      }
+      if (subtaskPill01) subtaskPill01.textContent = 'COMPLETED';
+
+      showToast('SUBTASK 01 COMPLETE: RSU-02 Gyroscope Mounted and Torqued to 14.5 N·m!', '🚀');
+    });
+  }
+
+  if (btnInstallDamper) {
+    btnInstallDamper.addEventListener('click', () => {
+      playClick();
+      playRadioBeep(750, 0.15, 'sine');
+      gameState.damperInstalled = true;
+      updateWorkbenchUI();
+      showToast('Thermal Damper Clip successfully installed over SADM hinge.', '🔧');
+    });
+  }
+
+  if (btnServiceSadm) {
+    btnServiceSadm.addEventListener('click', () => {
+      playClick();
+      playSuccessChime();
+
+      gameState.subtask02Complete = true;
+      updateWorkbenchUI();
+
+      // Update Subtask 02 Card on HUD
+      if (subtaskCard02) {
+        subtaskCard02.classList.remove('active');
+        subtaskCard02.classList.add('done');
+      }
+      if (subtaskPill02) subtaskPill02.textContent = 'COMPLETED';
+
+      showToast('SUBTASK 02 COMPLETE: Solar Array Drive Mechanism Serviced & Latched!', '🌟');
     });
   }
 
@@ -239,17 +854,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const joinGameInput = document.getElementById('joinGameInput');
   const joinGameSubmitBtn = document.getElementById('joinGameSubmitBtn');
 
-  if (btnOpenPrivateRoom) {
-    btnOpenPrivateRoom.addEventListener('click', () => {
-      showScreen('proom');
-    });
-  }
-
-  if (btnRoomBack) {
-    btnRoomBack.addEventListener('click', () => {
-      showScreen('menu');
-    });
-  }
+  if (btnOpenPrivateRoom) btnOpenPrivateRoom.addEventListener('click', () => showScreen('proom'));
+  if (btnRoomBack) btnRoomBack.addEventListener('click', () => showScreen('menu'));
 
   function handleJoinRoom() {
     playClick();
@@ -262,15 +868,10 @@ document.addEventListener('DOMContentLoaded', () => {
     alert(`Connecting to Room: ${val}...`);
   }
 
-  if (joinGameSubmitBtn) {
-    joinGameSubmitBtn.addEventListener('click', handleJoinRoom);
-  }
-
+  if (joinGameSubmitBtn) joinGameSubmitBtn.addEventListener('click', handleJoinRoom);
   if (joinGameInput) {
     joinGameInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        handleJoinRoom();
-      }
+      if (e.key === 'Enter') handleJoinRoom();
     });
   }
 
@@ -284,67 +885,66 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnPlayerInc = document.getElementById('btnPlayerInc');
   const playerCountDisplay = document.getElementById('playerCountDisplay');
 
-  let playerCount = 4; // Default 4 players (matching challenge max)
+  let playerCount = 4;
+  if (btnPRoomBack) btnPRoomBack.addEventListener('click', () => showScreen('room'));
 
-  if (btnPRoomBack) {
-    btnPRoomBack.addEventListener('click', () => {
-      showScreen('room');
-    });
-  }
-
-  // Regenerate Random IP
   const sampleIps = [
     '192.168.1.104:7777',
     '192.168.0.42:8080',
     '10.0.4.15:9000',
     '172.16.2.88:7777',
-    '192.168.29.5:8000'
+    '192.168.10.12:6543'
   ];
-  let ipIndex = 0;
+
   if (btnRefreshIp && ipAddressField) {
     btnRefreshIp.addEventListener('click', () => {
       playClick();
-      ipIndex = (ipIndex + 1) % sampleIps.length;
-      ipAddressField.value = sampleIps[ipIndex];
+      const current = ipAddressField.value;
+      const filtered = sampleIps.filter(ip => ip !== current);
+      const nextIp = filtered[Math.floor(Math.random() * filtered.length)];
+      ipAddressField.value = nextIp;
     });
   }
 
-  // Regenerate Passcode
   const samplePasscodes = [
     'NASA-2026',
-    'APOLLO-11',
-    'ORBIT-42',
-    'VOYAGER-1',
+    'APOLLO-XI',
     'ARTEMIS-3',
-    'CURIOSITY-7',
-    'HUBBLE-99'
+    'HUBBLE-HST',
+    'VOYAGER-1',
+    'HORIZON-X'
   ];
-  let passIndex = 0;
+
   if (btnRefreshPasscode && passcodeField) {
     btnRefreshPasscode.addEventListener('click', () => {
       playClick();
-      passIndex = (passIndex + 1) % samplePasscodes.length;
-      passcodeField.value = samplePasscodes[passIndex];
+      const current = passcodeField.value;
+      const filtered = samplePasscodes.filter(p => p !== current);
+      const nextCode = filtered[Math.floor(Math.random() * filtered.length)];
+      passcodeField.value = nextCode;
     });
   }
 
-  // Increase/Decrease Players (Min 1, Max 4)
-  if (btnPlayerDec && playerCountDisplay) {
+  function updatePlayerCountUI() {
+    if (playerCountDisplay) playerCountDisplay.textContent = playerCount;
+  }
+
+  if (btnPlayerDec) {
     btnPlayerDec.addEventListener('click', () => {
       playClick();
       if (playerCount > 1) {
         playerCount--;
-        playerCountDisplay.textContent = playerCount;
+        updatePlayerCountUI();
       }
     });
   }
 
-  if (btnPlayerInc && playerCountDisplay) {
+  if (btnPlayerInc) {
     btnPlayerInc.addEventListener('click', () => {
       playClick();
       if (playerCount < 4) {
         playerCount++;
-        playerCountDisplay.textContent = playerCount;
+        updatePlayerCountUI();
       }
     });
   }
@@ -357,116 +957,61 @@ document.addEventListener('DOMContentLoaded', () => {
   const sliderVertSens = document.getElementById('sliderVertSens');
   const sliderInstrumentVolume = document.getElementById('sliderInstrumentVolume');
 
-  let baselineSettings = {
-    playerName: 'Player_0223',
-    masterVol: '80',
-    horizSens: '80',
-    vertSens: '80',
-    instVol: '80'
-  };
+  let baselineSettings = {};
 
   function captureBaselineSettings() {
     baselineSettings = {
-      playerName: settingPlayerName ? settingPlayerName.value : 'Player_0223',
-      masterVol: sliderMasterVolume ? sliderMasterVolume.value : '80',
+      playerName: settingPlayerName ? settingPlayerName.value : '',
+      masterVolume: sliderMasterVolume ? sliderMasterVolume.value : '80',
       horizSens: sliderHorizSens ? sliderHorizSens.value : '80',
       vertSens: sliderVertSens ? sliderVertSens.value : '80',
-      instVol: sliderInstrumentVolume ? sliderInstrumentVolume.value : '80'
+      instrumentVolume: sliderInstrumentVolume ? sliderInstrumentVolume.value : '80'
     };
   }
 
   function hasSettingsChanged() {
-    if (!settingPlayerName || !sliderMasterVolume || !sliderHorizSens || !sliderVertSens || !sliderInstrumentVolume) return false;
+    if (!settingPlayerName) return false;
     return (
       settingPlayerName.value !== baselineSettings.playerName ||
-      sliderMasterVolume.value !== baselineSettings.masterVol ||
+      sliderMasterVolume.value !== baselineSettings.masterVolume ||
       sliderHorizSens.value !== baselineSettings.horizSens ||
       sliderVertSens.value !== baselineSettings.vertSens ||
-      sliderInstrumentVolume.value !== baselineSettings.instVol
+      sliderInstrumentVolume.value !== baselineSettings.instrumentVolume
     );
   }
 
-  function saveSettingsToStorage() {
-    try {
-      if (settingPlayerName) localStorage.setItem('horizonx_player_name', settingPlayerName.value.trim());
-      if (sliderMasterVolume) localStorage.setItem('horizonx_master_vol', sliderMasterVolume.value);
-      if (sliderHorizSens) localStorage.setItem('horizonx_horiz_sens', sliderHorizSens.value);
-      if (sliderVertSens) localStorage.setItem('horizonx_vert_sens', sliderVertSens.value);
-      if (sliderInstrumentVolume) localStorage.setItem('horizonx_inst_vol', sliderInstrumentVolume.value);
-    } catch (e) {}
-    captureBaselineSettings();
-  }
-
-  function revertSettings() {
-    if (settingPlayerName) settingPlayerName.value = baselineSettings.playerName;
-    if (sliderMasterVolume) {
-      sliderMasterVolume.value = baselineSettings.masterVol;
-      bgMusic.volume = (Number(baselineSettings.masterVol) / 100) * 0.55;
-      clickSfx.volume = (Number(baselineSettings.masterVol) / 100) * 0.7;
+  function applySettings() {
+    if (sliderMasterVolume && bgMusic) {
+      bgMusic.volume = (sliderMasterVolume.value / 100) * 0.5;
     }
-    if (sliderHorizSens) sliderHorizSens.value = baselineSettings.horizSens;
-    if (sliderVertSens) sliderVertSens.value = baselineSettings.vertSens;
-    if (sliderInstrumentVolume) sliderInstrumentVolume.value = baselineSettings.instVol;
+    if (sliderInstrumentVolume && clickSfx) {
+      clickSfx.volume = (sliderInstrumentVolume.value / 100);
+    }
   }
 
   function handleSettingsBack() {
+    playClick();
     if (hasSettingsChanged()) {
-      showConfirmation(
-        'Really Wants save changes ?',
-        // On YES: Save and exit
-        () => {
-          saveSettingsToStorage();
-          showScreen('menu');
-        },
-        // On NO: Discard changes and exit
-        () => {
-          revertSettings();
-          showScreen('menu');
-        }
-      );
+      showConfirmation('Really Wants save changes ?', () => {
+        applySettings();
+        captureBaselineSettings();
+        showScreen('menu');
+      }, () => {
+        if (settingPlayerName) settingPlayerName.value = baselineSettings.playerName;
+        if (sliderMasterVolume) sliderMasterVolume.value = baselineSettings.masterVolume;
+        if (sliderHorizSens) sliderHorizSens.value = baselineSettings.horizSens;
+        if (sliderVertSens) sliderVertSens.value = baselineSettings.vertSens;
+        if (sliderInstrumentVolume) sliderInstrumentVolume.value = baselineSettings.instrumentVolume;
+        showScreen('menu');
+      });
     } else {
       showScreen('menu');
     }
   }
 
-  if (btnSettingsBack) {
-    btnSettingsBack.addEventListener('click', handleSettingsBack);
-  }
+  if (btnSettingsBack) btnSettingsBack.addEventListener('click', handleSettingsBack);
 
-  // Load saved settings if present
-  try {
-    const savedName = localStorage.getItem('horizonx_player_name');
-    if (savedName && settingPlayerName) settingPlayerName.value = savedName;
-
-    const savedMasterVol = localStorage.getItem('horizonx_master_vol');
-    if (savedMasterVol !== null && sliderMasterVolume) {
-      sliderMasterVolume.value = savedMasterVol;
-      bgMusic.volume = (savedMasterVol / 100) * 0.55;
-      clickSfx.volume = (savedMasterVol / 100) * 0.7;
-    }
-
-    const savedHorizSens = localStorage.getItem('horizonx_horiz_sens');
-    if (savedHorizSens !== null && sliderHorizSens) sliderHorizSens.value = savedHorizSens;
-
-    const savedVertSens = localStorage.getItem('horizonx_vert_sens');
-    if (savedVertSens !== null && sliderVertSens) sliderVertSens.value = savedVertSens;
-
-    const savedInstVol = localStorage.getItem('horizonx_inst_vol');
-    if (savedInstVol !== null && sliderInstrumentVolume) sliderInstrumentVolume.value = savedInstVol;
-  } catch (e) {}
-
-  captureBaselineSettings();
-
-  // Real-time audio preview while sliding
-  if (sliderMasterVolume) {
-    sliderMasterVolume.addEventListener('input', (e) => {
-      const val = e.target.value;
-      bgMusic.volume = (val / 100) * 0.55;
-      clickSfx.volume = (val / 100) * 0.7;
-    });
-  }
-
-  // --- Confirmation Pop-Up (Figma Node 381:273) ---
+  // --- Confirmation Pop-Up Modal (Node 381:273) ---
   const confirmationOverlay = document.getElementById('confirmationOverlay');
   const confirmationQuestionText = document.getElementById('confirmationQuestionText');
   const btnConfirmNo = document.getElementById('btnConfirmNo');
@@ -475,25 +1020,17 @@ document.addEventListener('DOMContentLoaded', () => {
   let confirmCallbackYes = null;
   let confirmCallbackNo = null;
 
-  function showConfirmation(questionText = 'Confirmation Question?', onYes = null, onNo = null) {
-    playClick();
-    if (confirmationQuestionText) {
-      confirmationQuestionText.textContent = questionText;
-    }
+  function showConfirmation(questionText, onYes, onNo) {
+    if (!confirmationOverlay || !confirmationQuestionText) return;
+    confirmationQuestionText.textContent = questionText;
     confirmCallbackYes = onYes;
     confirmCallbackNo = onNo;
-
-    if (confirmationOverlay) {
-      confirmationOverlay.classList.remove('hidden');
-      confirmationOverlay.setAttribute('aria-hidden', 'false');
-    }
+    confirmationOverlay.classList.remove('hidden');
   }
 
   function hideConfirmation() {
-    if (confirmationOverlay) {
-      confirmationOverlay.classList.add('hidden');
-      confirmationOverlay.setAttribute('aria-hidden', 'true');
-    }
+    if (!confirmationOverlay) return;
+    confirmationOverlay.classList.add('hidden');
     confirmCallbackYes = null;
     confirmCallbackNo = null;
   }
@@ -525,34 +1062,29 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  window.showConfirmation = showConfirmation;
-  window.hideConfirmation = hideConfirmation;
-
-  // Keyboard navigation (Escape goes back)
+  // Keyboard navigation
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      const openModal = document.querySelector('.facility-modal-backdrop:not(.hidden)');
+      if (openModal) {
+        playClick();
+        closeAllModals();
+        return;
+      }
       if (confirmationOverlay && !confirmationOverlay.classList.contains('hidden')) {
         playClick();
         hideConfirmation();
         return;
       }
-      if (screens.objective && screens.objective.classList.contains('active')) {
-        showScreen('missions');
-      } else if (screens.missions && screens.missions.classList.contains('active')) {
-        showScreen('menu');
-      } else if (screens.proom && screens.proom.classList.contains('active')) {
-        showScreen('room');
-      } else if (screens.room && screens.room.classList.contains('active')) {
-        showScreen('menu');
-      } else if (screens.settings && screens.settings.classList.contains('active')) {
-        handleSettingsBack();
-      } else if (screens.facility && screens.facility.classList.contains('active')) {
-        showScreen('menu');
-      }
+      if (screens.objective?.classList.contains('active')) showScreen('missions');
+      else if (screens.missions?.classList.contains('active')) showScreen('menu');
+      else if (screens.proom?.classList.contains('active')) showScreen('room');
+      else if (screens.room?.classList.contains('active')) showScreen('menu');
+      else if (screens.settings?.classList.contains('active')) handleSettingsBack();
+      else if (screens.facility?.classList.contains('active')) showScreen('menu');
     }
   });
 
-  // Check URL hash if opened directly with e.g. #room or #proom or #settings
   if (window.location.hash) {
     handleHashChange();
   }

@@ -8,8 +8,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Tektur:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <!-- Three.js Library for 3D FPS Facility Room -->
+  <!-- Three.js Library & GLTF Loader for 3D FPS Facility Room -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -156,7 +157,7 @@
           <button id="btnPlayerInc" class="room-icon-btn counter-arrow-btn" aria-label="Increase Players">
             <svg class="room-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <line x1="5" y1="12" x2="19" y2="12"></line>
-              <polyline points="12 5 19 12 12 19"></polyline>
+              <polyline points="12 5 19 12 12 5"></polyline>
             </svg>
           </button>
         </div>
@@ -243,11 +244,25 @@
       <h1 class="missions-title">Missions</h1>
 
       <div class="missions-grid">
-        <button class="mission-card" id="missionCard1" data-mission-id="earth-obs" aria-label="Mission 1">
-          <div class="mission-card-surface"></div>
+        <button class="mission-card" id="missionCard1" data-mission-id="hubble-repair" aria-label="Mission 1">
+          <div class="mission-card-surface">
+            <div class="mission-card-meta">
+              <span class="m-code">HST-SM-01</span>
+              <span class="m-status">PRIMARY</span>
+            </div>
+            <h3 class="m-name">Hubble Space Telescope</h3>
+            <p class="m-desc">Assemble and repair critical precision subsystems of the HST in the GSFC Cleanroom.</p>
+          </div>
         </button>
         <button class="mission-card" id="missionCard2" data-mission-id="deep-space" aria-label="Mission 2">
-          <div class="mission-card-surface"></div>
+          <div class="mission-card-surface">
+            <div class="mission-card-meta">
+              <span class="m-code">JWST-ADV</span>
+              <span class="m-status">SIMULATION</span>
+            </div>
+            <h3 class="m-name">Deep Space Observatory</h3>
+            <p class="m-desc">Infrared cryo-instrument calibration and sunshield tensioning protocol.</p>
+          </div>
         </button>
       </div>
 
@@ -267,7 +282,24 @@
       <h1 class="objective-title">Objective</h1>
 
       <div class="objective-card">
-        <div class="objective-card-surface"></div>
+        <div class="objective-card-surface">
+          <div class="obj-header-row">
+            <span class="obj-level-tag">LEVEL 1 : APPRENTICE</span>
+            <span class="obj-dept-tag">MECHANICAL DEPARTMENT</span>
+          </div>
+          <h2 class="obj-mission-heading">Hubble Space Telescope Commissioning & Servicing</h2>
+          <p class="obj-mission-body">
+            You are assigned to the Cleanroom Facility to take control of the Mechanical Department.
+            Senior engineers have completed the primary optical metering truss and main mirrors. 
+            As an apprentice engineer, your objective is to check in at the terminal, study the research papers,
+            procure the required tools and components, and assemble the rate gyroscope module and solar array drive mechanism.
+          </p>
+          <div class="obj-stats-row">
+            <div class="obj-stat"><span class="obj-lbl">Target:</span> HST Subsystems</div>
+            <div class="obj-stat"><span class="obj-lbl">Allocated Budget:</span> $150,000</div>
+            <div class="obj-stat"><span class="obj-lbl">Department:</span> Mechanical</div>
+          </div>
+        </div>
       </div>
 
       <div class="objective-footer-actions">
@@ -281,7 +313,7 @@
   <div id="facilityTransitionOverlay" class="facility-transition-overlay" aria-hidden="true"></div>
 
   <!-- =========================================================================
-       SCREEN 5: 3D FPS FACILITY ROOM (Figma Node 391:75)
+       SCREEN 5: 3D FPS FACILITY ROOM (Figma Node 391:75 + 401:8)
        ========================================================================= -->
   <section class="game-screen" id="facilityScreen" data-node-id="391:75">
     <div id="facility3dCanvasContainer" class="facility-canvas-container"></div>
@@ -293,9 +325,103 @@
 
       <!-- Top Info Bar -->
       <div class="fps-top-bar">
-        <span class="fps-badge">FACILITY RESEARCH CHAMBER // PERSPECTIVE MODE</span>
-        <span id="hudCoordinates" class="fps-coordinates">X: 0.0m | Z: 4.8m</span>
+        <div class="top-bar-left">
+          <span class="fps-badge">GSFC FACILITY CHAMBER // PERSPECTIVE</span>
+          <span class="fps-dept-chip">DEPT: MECHANICAL</span>
+        </div>
+        <span id="hudCoordinates" class="fps-coordinates">X: 0.0m | Z: 5.0m</span>
         <button id="btnExitFacility" class="fps-exit-btn">EXIT TO MENU [ESC]</button>
+      </div>
+
+      <!-- Mechanical Department Mission & Task HUD (Left Side) -->
+      <div class="fps-mission-hud" id="fpsMissionHud">
+        <div class="hud-dept-header">
+          <div class="hud-dept-title-row">
+            <span class="hud-dept-icon">⚙</span>
+            <span class="hud-dept-tag">MECHANICAL DEPARTMENT</span>
+          </div>
+          <div class="hud-dept-sub">Assemble / Repair / Read / Fix / Calibrate</div>
+          <div class="hud-level-pill">LEVEL: 1 - APPRENTICE // HST SERVICING</div>
+        </div>
+
+        <!-- Main Task -->
+        <div class="hud-task-card main-task-card" id="hudMainTaskCard">
+          <div class="task-card-top">
+            <span class="task-type-lbl">MAIN TASK</span>
+            <span class="task-status-badge pending" id="mainTaskStatusBadge">ACTION REQUIRED</span>
+          </div>
+          <h3 class="task-title" id="mainTaskTitle">Take control of mechanical department</h3>
+          <p class="task-hint" id="mainTaskHint">Go to Desk 01 (East Wall) & complete Computer Check-IN</p>
+        </div>
+
+        <!-- Subtasks Section -->
+        <div class="hud-subtasks-section" id="hudSubtasksSection">
+          <div class="subtasks-header-row">
+            <span class="subtasks-label">SUBTASKS</span>
+            <span class="subtasks-budget-chip" id="hudBudgetChip">BUDGET: $150,000</span>
+          </div>
+
+          <!-- Subtask 01 -->
+          <div class="hud-subtask-card locked" id="subtaskCard01">
+            <div class="subtask-card-header">
+              <span class="subtask-id">[SUB-TSK-M-01]</span>
+              <span class="subtask-status-pill" id="subtaskPill01">LOCKED</span>
+            </div>
+            <h4 class="subtask-name">Fixed-head star tracker & rate gyro assembly</h4>
+            <div class="subtask-meta">
+              <div><strong>Action:</strong> Mount & Torque Gyro Module</div>
+              <div><strong>Tools:</strong> PGT Wrench, Alignment Guide Pin</div>
+            </div>
+          </div>
+
+          <!-- Subtask 02 -->
+          <div class="hud-subtask-card locked" id="subtaskCard02">
+            <div class="subtask-card-header">
+              <span class="subtask-id">[SUB-TSK-M-02]</span>
+              <span class="subtask-status-pill" id="subtaskPill02">LOCKED</span>
+            </div>
+            <h4 class="subtask-name">Solar Array Drive Mechanism & Deployment Hinge</h4>
+            <div class="subtask-meta">
+              <div><strong>Action:</strong> Service & Latch Solar Panel Drive</div>
+              <div><strong>Tools:</strong> Drive Latch Hex Key, Thermal Damper Clip</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Facility Controller Voiceover & Audio Transmission HUD (Bottom/Center) -->
+      <div class="facility-comms-overlay" id="facilityCommsOverlay">
+        <div class="comms-panel">
+          <div class="comms-header">
+            <div class="comms-signal">
+              <span class="signal-pulse"></span>
+              <span class="comms-ch">FACILITY CONTROLLER // COMMS CH-04</span>
+            </div>
+            <span class="comms-freq">FREQ: 142.85 MHz [ACTIVE]</span>
+          </div>
+          <div class="comms-body">
+            <div class="comms-icon-wrap">
+              <svg class="comms-mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="22"></line>
+              </svg>
+            </div>
+            <div class="comms-text-block">
+              <div class="comms-sender">CHIEF FLIGHT CONTROLLER (GSFC)</div>
+              <div class="comms-dialogue" id="commsDialogueText">
+                "You are assigned to repair and assemble the minor parts of the Hubble Space Telescope"
+              </div>
+            </div>
+          </div>
+          <div class="comms-footer">
+            <span class="comms-progress" id="commsProgressText">TRANSMISSION 1 / 3</span>
+            <div class="comms-actions">
+              <button class="comms-action-btn" id="btnCommsNext">NEXT [SPACE]</button>
+              <button class="comms-action-btn comms-skip" id="btnCommsSkip">SKIP</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Center Click to Focus Prompt -->
@@ -304,21 +430,303 @@
         <p class="fps-prompt-sub">[WASD] Walk | [MOUSE] Look Around (360°) | [SHIFT] Sprint</p>
       </div>
 
-      <!-- Context Interaction Prompt (When near desk terminal) -->
-      <div id="hudConsolePrompt" class="fps-interaction-prompt">
+      <!-- Context Interaction Prompt (Dynamic per object) -->
+      <div id="hudInteractionPrompt" class="fps-interaction-prompt">
         <span class="fps-key-pill">E</span>
-        <span>ACCESS MISSION CONSOLE</span>
+        <span id="interactionPromptLabel">ACCESS MISSION CONSOLE</span>
       </div>
 
       <!-- Bottom Controls Guide -->
       <div class="fps-bottom-bar">
         <span>[W A S D] MOVE</span>
         <span>[MOUSE] LOOK</span>
+        <span>[E] INTERACT</span>
         <span>[SHIFT] SPRINT</span>
         <span>[ESC] RELEASE MOUSE</span>
       </div>
     </div>
   </section>
+
+  <!-- =========================================================================
+       MODAL 1: COMPUTER CHECK-IN (Digital Session Sheet on Desk 01)
+       ========================================================================= -->
+  <div id="modalComputerSession" class="facility-modal-backdrop hidden" aria-hidden="true">
+    <div class="facility-modal-window">
+      <div class="modal-header">
+        <div class="modal-badge-title">
+          <span class="modal-dot"></span>
+          <span>GSFC TERMINAL // SESSION REGISTRATION SHEET</span>
+        </div>
+        <button class="modal-close-btn" id="btnCloseComputerModal" aria-label="Close Modal">&times;</button>
+      </div>
+
+      <div class="modal-content">
+        <div class="session-sheet-form">
+          <div class="session-status-banner" id="sessionStatusBanner">
+            <span class="status-indicator-dot not-checked"></span>
+            <span id="sessionStatusLabel">STATUS: NOT CHECKED IN</span>
+          </div>
+
+          <div class="session-form-grid">
+            <div class="form-group">
+              <label>DATE & SYSTEM TIME</label>
+              <input type="text" id="sessionSheetClock" class="sheet-input-readonly" readonly value="--:--:-- UTC">
+            </div>
+
+            <div class="form-group">
+              <label>PROFESSION</label>
+              <input type="text" class="sheet-input-readonly" readonly value="Apprentice (Mechanical & Optical Subsystems)">
+            </div>
+
+            <div class="form-group">
+              <label>DEPARTMENT</label>
+              <input type="text" class="sheet-input-readonly" readonly value="Mechanical Department (Assemble / Repair / Read / Fix / Calibrate)">
+            </div>
+
+            <div class="form-group">
+              <label for="inputOperatorName">OPERATOR / APPRENTICE NAME</label>
+              <input type="text" id="inputOperatorName" class="sheet-input-editable" value="Engineer Apprentice" spellcheck="false">
+            </div>
+          </div>
+
+          <div class="session-log-card" id="sessionLogCard">
+            <div class="log-title">SESSION LOG SHEET</div>
+            <div class="log-row"><span>Assigned Duty:</span> <span>HST Minor Assemblies & Gyro Refurbishment</span></div>
+            <div class="log-row"><span>Supervising Division:</span> <span>NASA Goddard Space Flight Center</span></div>
+            <div class="log-row" id="sessionLogCheckinTime"><span>Check-in Timestamp:</span> <span>PENDING</span></div>
+            <div class="log-row" id="sessionLogDuration"><span>Active Working Duration:</span> <span>00:00:00</span></div>
+          </div>
+
+          <div class="session-actions-row">
+            <button class="session-btn btn-checkin" id="btnPerformCheckIn">CHECK IN</button>
+            <button class="session-btn btn-checkout disabled" id="btnPerformCheckOut" disabled>CHECK OUT</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 2: LAPTOP MARKETPLACE (Procurement on Desk 01)
+       ========================================================================= -->
+  <div id="modalLaptopMarket" class="facility-modal-backdrop hidden" aria-hidden="true">
+    <div class="facility-modal-window modal-wide">
+      <div class="modal-header">
+        <div class="modal-badge-title">
+          <span class="modal-dot market-dot"></span>
+          <span>NASA TECHNICAL LOGISTICS & PROCUREMENT // APPRENTICE REQUISITION</span>
+        </div>
+        <button class="modal-close-btn" id="btnCloseLaptopModal" aria-label="Close Modal">&times;</button>
+      </div>
+
+      <div class="modal-content">
+        <div class="market-top-banner">
+          <div class="market-budget-box">
+            <span class="budget-label">REMAINING ALLOCATED BUDGET</span>
+            <span class="budget-value" id="marketRemainingBudget">$150,000</span>
+          </div>
+          <div class="market-info-note">
+            Procure only the necessary instruments and flight hardware specified in the research papers.
+          </div>
+        </div>
+
+        <div class="market-items-grid" id="marketItemsGrid">
+          <!-- Dynamically populated via JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 3: ASSEMBLY & RESEARCH PAPERS (Manual on Desk 01)
+       ========================================================================= -->
+  <div id="modalResearchPapers" class="facility-modal-backdrop hidden" aria-hidden="true">
+    <div class="facility-modal-window modal-wide">
+      <div class="modal-header">
+        <div class="modal-badge-title">
+          <span class="modal-dot doc-dot"></span>
+          <span>NASA TECHNICAL MEMORANDUM // HST-SM1-MECH-REF-01</span>
+        </div>
+        <button class="modal-close-btn" id="btnClosePapersModal" aria-label="Close Modal">&times;</button>
+      </div>
+
+      <div class="modal-content">
+        <div class="papers-layout">
+          <!-- Sidebar Tabs -->
+          <div class="papers-sidebar">
+            <button class="paper-tab active" data-tab="tab-overview">01. Mission Overview</button>
+            <button class="paper-tab" data-tab="tab-gyro">02. [SUB-01] Gyro Assembly</button>
+            <button class="paper-tab" data-tab="tab-sadm">03. [SUB-02] Solar Drive (SADM)</button>
+            <button class="paper-tab" data-tab="tab-tools">04. Instrument Guide</button>
+          </div>
+
+          <!-- Document Pages Content -->
+          <div class="papers-body">
+            <!-- Page 1: Overview -->
+            <div class="paper-page active" id="tab-overview">
+              <h2 class="doc-title">Hubble Space Telescope Servicing & Assembly Directive</h2>
+              <div class="doc-meta-bar">AUTHOR: Senior Systems Engineering Group | REVISION: 4.2</div>
+              <p class="doc-p">
+                <strong>Background:</strong> The Hubble Space Telescope is a 2.4-meter aperture optical observatory operating in Low Earth Orbit (LEO).
+                The main structural metering truss, primary hyperbolic mirror, and aperture light baffles have been fully fabricated and mounted by senior engineers.
+              </p>
+              <p class="doc-p">
+                <strong>Apprentice Scope:</strong> Practical hands-on qualification requires the mechanical apprentice to install, torque, calibrate, and service the primary point-and-track precision units:
+              </p>
+              <ul class="doc-list">
+                <li><strong>RSU-02 (Rate Sensor Unit / Gyroscope Module):</strong> Restores inertial stability for deep sky targets.</li>
+                <li><strong>SADM (Solar Array Drive Mechanism):</strong> Attaches flexible solar wings and incorporates thermal vibration dampers.</li>
+              </ul>
+            </div>
+
+            <!-- Page 2: Gyro Assembly -->
+            <div class="paper-page" id="tab-gyro">
+              <h2 class="doc-title">SUB-TSK-M-01: Rate Sensor Unit (RSU-02) Manual</h2>
+              <div class="doc-meta-bar">PART: RSU-02 Dual-Wheel Canister | TARGET BAY: Aft Shroud Bay 2</div>
+              <p class="doc-p">
+                <strong>Context:</strong> Hubble relies on 6 spinning-wheel rate gyroscopes to hold line-of-sight pointing jitter below 0.007 arcseconds. Over thermal cycles, rotor drift occurs.
+              </p>
+              <div class="doc-step-box">
+                <h4>ASSEMBLY & FIX PROCEDURE:</h4>
+                <ol class="doc-steps">
+                  <li><strong>Slide Alignment Guide Pins:</strong> Screw titanium guide pins into the Aft Shroud mounting holes to prevent rail gouging.</li>
+                  <li><strong>Seat RSU-02 Canister:</strong> Slide the dual-gyro canister into Bay 2 until bottoming out on the precision reference datum.</li>
+                  <li><strong>Torque Fasteners:</strong> Use the <strong>Pistol Grip Torque Wrench (PGT)</strong> set strictly to <strong>14.5 N·m</strong> in a cross-star pattern.</li>
+                  <li><strong>Telemetry Check:</strong> Verify zero-drift signal output on the diagnostic bus.</li>
+                </ol>
+              </div>
+            </div>
+
+            <!-- Page 3: Solar Drive -->
+            <div class="paper-page" id="tab-sadm">
+              <h2 class="doc-title">SUB-TSK-M-02: Solar Array Drive Mechanism (SADM)</h2>
+              <div class="doc-meta-bar">PART: SADM Hinge & Bi-Stem Gearbox | TARGET: Port & Starboard Baffles</div>
+              <p class="doc-p">
+                <strong>Context:</strong> Entering and leaving Earth eclipse induces extreme thermal shock (-100°C to +120°C in minutes). This causes thermal "bistrip" bending, creating jitter oscillations that disrupt camera exposures.
+              </p>
+              <div class="doc-step-box">
+                <h4>SERVICING & FIX PROCEDURE:</h4>
+                <ol class="doc-steps">
+                  <li><strong>Release Lock:</strong> Insert the <strong>5mm Drive Latch Hex Key</strong> into the secondary lock collar and rotate 90° clockwise.</li>
+                  <li><strong>Mount Damper Clip:</strong> Attach the <strong>Cryo-rated Thermal Damper Clip</strong> over the bi-stem hinge to mechanically damp resonant vibrations.</li>
+                  <li><strong>Apply Thermal Grease:</strong> Ensure space-grade thermal conductivity around the gear junction.</li>
+                  <li><strong>Re-engage Drive:</strong> Lock latch and verify full 360° solar tracking articulation.</li>
+                </ol>
+              </div>
+            </div>
+
+            <!-- Page 4: Instrument Guide -->
+            <div class="paper-page" id="tab-tools">
+              <h2 class="doc-title">Cleanroom Engineering Tool Context & Specifications</h2>
+              <div class="tools-spec-grid">
+                <div class="tool-spec-card">
+                  <h4>Pistol Grip Torque Wrench (PGT)</h4>
+                  <p>Computerized aerospace micro-torque driver. Prevents thread stripping in zero-g flight alloys. Required Torque: 14.5 N·m.</p>
+                </div>
+                <div class="tool-spec-card">
+                  <h4>Alignment Guide Pins</h4>
+                  <p>Long guide rods that ensure blind-mate blind electrical connectors seat cleanly without bent pins.</p>
+                </div>
+                <div class="tool-spec-card">
+                  <h4>Drive Latch Hex Key (5mm)</h4>
+                  <p>Non-magnetic Beryllium-Copper alloy wrench to prevent magnetic interference with Hubble's star trackers.</p>
+                </div>
+                <div class="tool-spec-card">
+                  <h4>Thermal Damper Clip</h4>
+                  <p>Viscoelastic polymer and titanium dampening collar designed to absorb rapid day/night thermal contractions.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 4: MECHANICAL WORKBENCH STATION (On Desk 01)
+       ========================================================================= -->
+  <div id="modalWorkbench" class="facility-modal-backdrop hidden" aria-hidden="true">
+    <div class="facility-modal-window modal-wide">
+      <div class="modal-header">
+        <div class="modal-badge-title">
+          <span class="modal-dot workbench-dot"></span>
+          <span>MECHANICAL DEPARTMENT // ESD ASSEMBLY WORKBENCH</span>
+        </div>
+        <button class="modal-close-btn" id="btnCloseWorkbenchModal" aria-label="Close Modal">&times;</button>
+      </div>
+
+      <div class="modal-content">
+        <div class="workbench-grid">
+          <!-- Left: Subtask 1 Station -->
+          <div class="wb-station-card" id="wbStationGyro">
+            <div class="wb-station-header">
+              <span class="wb-station-code">[SUB-TSK-M-01]</span>
+              <span class="wb-station-title">GYROSCOPE ASSEMBLY STATION</span>
+            </div>
+            <div class="wb-station-body">
+              <div class="wb-part-preview gyro-preview">
+                <div class="preview-label">PART: RSU-02 GYRO CANISTER</div>
+                <div class="preview-status" id="gyroPartStatus">NOT PROCURED</div>
+              </div>
+
+              <div class="wb-requirements-list">
+                <div class="req-item" id="reqGyroPart"><span>• RSU-02 Canister:</span> <span class="req-val">Missing</span></div>
+                <div class="req-item" id="reqPGTTool"><span>• PGT Torque Wrench:</span> <span class="req-val">Missing</span></div>
+                <div class="req-item" id="reqGuidePins"><span>• Alignment Guide Pins:</span> <span class="req-val">Missing</span></div>
+              </div>
+
+              <div class="wb-interactive-area" id="gyroInteractiveArea">
+                <div class="torque-dial-wrap">
+                  <label>TORQUE CALIBRATION (TARGET: 14.5 N·m)</label>
+                  <input type="range" id="sliderTorqueSetting" min="0" max="30" step="0.5" value="0" class="figma-range-slider">
+                  <div class="torque-readout"><span id="torqueValDisplay">0.0</span> N·m</div>
+                </div>
+                <button class="wb-action-btn" id="btnAssembleGyro" disabled>MOUNT & TORQUE GYRO MODULE</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Subtask 2 Station -->
+          <div class="wb-station-card" id="wbStationSadm">
+            <div class="wb-station-header">
+              <span class="wb-station-code">[SUB-TSK-M-02]</span>
+              <span class="wb-station-title">SOLAR ARRAY DRIVE (SADM) STATION</span>
+            </div>
+            <div class="wb-station-body">
+              <div class="wb-part-preview sadm-preview">
+                <div class="preview-label">PART: SADM HINGE & DRIVE UNIT</div>
+                <div class="preview-status" id="sadmPartStatus">NOT PROCURED</div>
+              </div>
+
+              <div class="wb-requirements-list">
+                <div class="req-item" id="reqSadmPart"><span>• SADM Drive Unit:</span> <span class="req-val">Missing</span></div>
+                <div class="req-item" id="reqHexKey"><span>• 5mm Hex Key:</span> <span class="req-val">Missing</span></div>
+                <div class="req-item" id="reqDamperClip"><span>• Thermal Damper Clip:</span> <span class="req-val">Missing</span></div>
+              </div>
+
+              <div class="wb-interactive-area" id="sadmInteractiveArea">
+                <div class="latch-status-wrap">
+                  <label>DRIVE LATCH & DAMPER ENGAGEMENT</label>
+                  <div class="latch-toggle-row">
+                    <span id="damperClipStatusTxt">Damper Clip: NOT INSTALLED</span>
+                    <button class="wb-small-btn" id="btnInstallDamper" disabled>INSTALL CLIP</button>
+                  </div>
+                </div>
+                <button class="wb-action-btn" id="btnServiceSadm" disabled>SERVICE & LATCH SOLAR DRIVE</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtle Toast Notification (e.g. for Coffee NIO) -->
+  <div id="toastNIO" class="toast-notification hidden" aria-live="polite">
+    <span class="toast-icon">☕</span>
+    <span id="toastMsg">Hot Coffee. Essential fuel for NASA aerospace apprentices.</span>
+  </div>
 
   <!-- =========================================================================
        CONFIRMATION POP-UP (Figma Node 381:273)
