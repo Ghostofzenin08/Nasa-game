@@ -1,0 +1,1094 @@
+/**
+ * SADM 3D: Task Suite 02 Interactive Assembly Station
+ * Solar Array Drive Mechanism & Deployment Hinge
+ *
+ * Implements:
+ * - Step 1: Servicing the Drive Latch (Hex Key insertion, circular/hold cranking motion, gear ratchet, heavy latch lock)
+ * - Step 2: Thermal Damper Attachment (Gold composite clip, ghost outline hover, hold-to-compress, release snap)
+ * - Step 3: Calibration Check (3D toggle switch flip, smooth non-slip gear rotation, amber -> solid green warning beacon)
+ */
+
+class Sadm3D {
+  constructor(containerId, options = {}) {
+    this.container = document.getElementById(containerId);
+    this.options = options;
+    this.onCompleteCallback = options.onComplete || null;
+
+    // State Machine
+    this.currentStep = 1; // 1: Hex Key Latch Crank, 2: Thermal Damper Clip, 3: Calibration Switch
+    this.isComplete = false;
+
+    // Step 1: Drive Latch Hex Key
+    this.hexKeyEquipped = false;
+    this.hexKeyInserted = false;
+    this.crankProgress = 0; // 0.0 to 1.0 (corresponds to 3 full revolutions = 1080 deg)
+    this.targetRotations = 3.0;
+    this.isCranking = false;
+    this.latchLocked = false;
+    this.lastRatchetStep = 0;
+    this.crankHoldStartTime = 0;
+
+    // Step 2: Thermal Damper Clip
+    this.damperClipEquipped = false;
+    this.clipCompressed = false;
+    this.damperInstalled = false;
+    this.hoveringOverHinge = false;
+
+    // Step 3: Calibration Switch & Motor
+    this.toggleSwitchFlipped = false;
+    this.motorRunning = false;
+    this.warningBeaconState = 'amber_blink'; // 'amber_blink' or 'green_solid'
+
+    // Animation & Vibration
+    this.clock = new THREE.Clock();
+    this.jitterAmount = 0.035; // Vibrates/slips until latched and damped
+
+    // Three.js instances
+    this.scene = null;
+    this.camera = null;
+    this.renderer = null;
+    this.raycaster = new THREE.Raycaster();
+    this.mouse = new THREE.Vector2();
+    this.interactiveObjects = [];
+
+    // DOM UI Overlays
+    this.ui = {};
+
+    // Web Audio Synthesizer
+    this.audioCtx = null;
+    this.initAudio();
+
+    this.init();
+  }
+
+  // -------------------------------------------------------------
+  // AUDIO SYNTHESIZER (Aerospace Procedural Sounds)
+  // -------------------------------------------------------------
+  initAudio() {
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (AudioContext) {
+        this.audioCtx = new AudioContext();
+      }
+    } catch (e) {
+      console.warn("Web Audio not supported in Sadm3D", e);
+    }
+  }
+
+  ensureAudio() {
+    if (this.audioCtx && this.audioCtx.state === 'suspended') {
+      this.audioCtx.resume();
+    }
+  }
+
+  playRatchetClick() {
+    if (!this.audioCtx) return;
+    this.ensureAudio();
+    const now = this.audioCtx.currentTime;
+    const osc = this.audioCtx.createOscillator();
+    const gain = this.audioCtx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1100, now);
+    osc.frequency.exponentialRampToValueAtTime(320, now + 0.025);
+
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+
+    osc.connect(gain);
+    gain.connect(this.audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.03);
+  }
+
+  playHeavyLatchLock() {
+    if (!this.audioCtx) return;
+    this.ensureAudio();
+    const now = this.audioCtx.currentTime;
+
+    // Heavy mechanical dog-clutch impact
+    const osc1 = this.audioCtx.createOscillator();
+    const gain1 = this.audioCtx.createGain();
+    osc1.type = 'square';
+    osc1.frequency.setValueAtTime(160, now);
+    osc1.frequency.exponentialRampToValueAtTime(38, now + 0.22);
+    gain1.gain.setValueAtTime(0.3, now);
+    gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+    osc1.connect(gain1);
+    gain1.connect(this.audioCtx.destination);
+    osc1.start(now);
+    osc1.stop(now + 0.22);
+
+    // Resonant metallic latch chime
+    setTimeout(() => {
+      if (!this.audioCtx) return;
+      const t = this.audioCtx.currentTime;
+      const osc2 = this.audioCtx.createOscillator();
+      const gain2 = this.audioCtx.createGain();
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(740, t);
+      gain2.gain.setValueAtTime(0.14, t);
+      gain2.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+      osc2.connect(gain2);
+      gain2.connect(this.audioCtx.destination);
+      osc2.start(t);
+      osc2.stop(t + 0.35);
+    }, 70);
+  }
+
+  playClipSnap() {
+    if (!this.audioCtx) return;
+    this.ensureAudio();
+    const now = this.audioCtx.currentTime;
+    const osc = this.audioCtx.createOscillator();
+    const gain = this.audioCtx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(1800, now);
+    osc.frequency.exponentialRampToValueAtTime(450, now + 0.06);
+
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+
+    osc.connect(gain);
+    gain.connect(this.audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.08);
+  }
+
+  playSwitchClick() {
+    if (!this.audioCtx) return;
+    this.ensureAudio();
+    const now = this.audioCtx.currentTime;
+    const osc = this.audioCtx.createOscillator();
+    const gain = this.audioCtx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(880, now);
+    osc.frequency.exponentialRampToValueAtTime(220, now + 0.05);
+
+    gain.gain.setValueAtTime(0.25, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+
+    osc.connect(gain);
+    gain.connect(this.audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.06);
+  }
+
+  playServoHum() {
+    if (!this.audioCtx) return;
+    this.ensureAudio();
+    const now = this.audioCtx.currentTime;
+    const osc = this.audioCtx.createOscillator();
+    const gain = this.audioCtx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(180, now);
+    osc.frequency.linearRampToValueAtTime(480, now + 0.8);
+
+    gain.gain.setValueAtTime(0.04, now);
+    gain.gain.linearRampToValueAtTime(0.12, now + 0.8);
+
+    osc.connect(gain);
+    gain.connect(this.audioCtx.destination);
+    osc.start(now);
+
+    this.servoOsc = osc;
+    this.servoGain = gain;
+  }
+
+  playVictoryFanfare() {
+    if (!this.audioCtx) return;
+    this.ensureAudio();
+    const now = this.audioCtx.currentTime;
+    const notes = [440.0, 554.37, 659.25, 880.0]; // A4, C#5, E5, A5
+    notes.forEach((freq, idx) => {
+      const t = now + idx * 0.11;
+      const osc = this.audioCtx.createOscillator();
+      const gain = this.audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.18, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+      osc.connect(gain);
+      gain.connect(this.audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + 0.5);
+    });
+  }
+
+  // -------------------------------------------------------------
+  // INITIALIZATION & SCENE SETUP
+  // -------------------------------------------------------------
+  init() {
+    if (!this.container) return;
+
+    this.createDomOverlays();
+
+    const width = this.container.clientWidth || 980;
+    const height = this.container.clientHeight || 560;
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x06070a);
+
+    this.camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
+    this.camera.position.set(0, 4.8, 5.8);
+    this.camera.lookAt(0, 0.5, 0);
+
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    this.renderer.setSize(width, height);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.1;
+
+    this.container.appendChild(this.renderer.domElement);
+
+    // Lighting
+    this.setupLighting();
+
+    // Procedural Models
+    this.createWorkbenchSurface();
+    this.createBenchClamps();
+    this.createSadmMechanism();
+    this.createHexKeyTool();
+    this.createThermalDamperClip();
+
+    // Input events
+    this.setupInputEvents();
+
+    // Initial UI state
+    this.updateTaskPanel();
+
+    // Render loop
+    this.animate = this.animate.bind(this);
+    requestAnimationFrame(this.animate);
+
+    // Resize
+    this.onResize = this.onResize.bind(this);
+    window.addEventListener('resize', this.onResize);
+  }
+
+  setupLighting() {
+    const amb = new THREE.AmbientLight(0xffffff, 0.7);
+    this.scene.add(amb);
+
+    const dirLight = new THREE.DirectionalLight(0xf8fafc, 1.4);
+    dirLight.position.set(5, 9, 6);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    dirLight.shadow.bias = -0.0008;
+    this.scene.add(dirLight);
+
+    const blueFill = new THREE.DirectionalLight(0x0284c7, 0.5);
+    blueFill.position.set(-6, 3, -4);
+    this.scene.add(blueFill);
+
+    // Amber/Green Beacon Light on top of SADM
+    this.beaconLight = new THREE.PointLight(0xf59e0b, 1.8, 6);
+    this.beaconLight.position.set(0, 2.5, 0);
+    this.scene.add(this.beaconLight);
+  }
+
+  createWorkbenchSurface() {
+    const tableGeo = new THREE.PlaneGeometry(16, 12);
+    const tableMat = new THREE.MeshStandardMaterial({
+      color: 0x0f141c,
+      roughness: 0.85,
+      metalness: 0.2
+    });
+    const tableMesh = new THREE.Mesh(tableGeo, tableMat);
+    tableMesh.rotation.x = -Math.PI / 2;
+    tableMesh.position.y = -0.01;
+    tableMesh.receiveShadow = true;
+    this.scene.add(tableMesh);
+
+    const grid = new THREE.GridHelper(14, 28, 0x1e293b, 0x111827);
+    grid.position.y = 0;
+    this.scene.add(grid);
+  }
+
+  createBenchClamps() {
+    const clampMat = new THREE.MeshStandardMaterial({
+      color: 0x475569,
+      metalness: 0.85,
+      roughness: 0.3
+    });
+
+    [-1.8, 1.8].forEach((x) => {
+      const clampGroup = new THREE.Group();
+      clampGroup.position.set(x, 0, 0);
+
+      // C-clamp base
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.8), clampMat);
+      base.position.y = 0.2;
+      base.castShadow = true;
+      clampGroup.add(base);
+
+      // Threaded clamp screw & handle
+      const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.6, 12), clampMat);
+      screw.position.set(0, 0.5, 0.2);
+      clampGroup.add(screw);
+
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.4, 8), clampMat);
+      handle.rotation.z = Math.PI / 2;
+      handle.position.set(0, 0.75, 0.2);
+      clampGroup.add(handle);
+
+      this.scene.add(clampGroup);
+    });
+  }
+
+  createSadmMechanism() {
+    this.sadmGroup = new THREE.Group();
+    this.sadmGroup.position.set(0, 0.2, 0);
+
+    const metalMat = new THREE.MeshStandardMaterial({
+      color: 0x334155,
+      metalness: 0.85,
+      roughness: 0.25
+    });
+
+    const steelMat = new THREE.MeshStandardMaterial({
+      color: 0x94a3b8,
+      metalness: 0.95,
+      roughness: 0.2
+    });
+
+    const bronzeMat = new THREE.MeshStandardMaterial({
+      color: 0xd97706,
+      metalness: 0.9,
+      roughness: 0.25
+    });
+
+    // 1. Massive Gearbox Chassis
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.6, 2.2), metalMat);
+    chassis.position.y = 0.3;
+    chassis.castShadow = true;
+    chassis.receiveShadow = true;
+    this.sadmGroup.add(chassis);
+
+    // Stenciled NASA label
+    const labelCanvas = document.createElement('canvas');
+    labelCanvas.width = 512;
+    labelCanvas.height = 128;
+    const ctx = labelCanvas.getContext('2d');
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(0, 0, 512, 128);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 36px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('HST-SADM-02 // SOLAR ARRAY DRIVE', 256, 55);
+    ctx.fillStyle = '#f59e0b';
+    ctx.font = '24px monospace';
+    ctx.fillText('WARNING: LATCH BEFORE DEPLOYMENT', 256, 95);
+
+    const labelTex = new THREE.CanvasTexture(labelCanvas);
+    const labelMat = new THREE.MeshBasicMaterial({ map: labelTex });
+    const labelPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.25), labelMat);
+    labelPlane.position.set(0, 0.3, 1.11);
+    this.sadmGroup.add(labelPlane);
+
+    // 2. Central Motorized Drive Shaft & Spur Gear
+    this.gearGroup = new THREE.Group();
+    this.gearGroup.position.set(-0.6, 0.6, 0);
+
+    // Main Gear Wheel Hub
+    const gearHub = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.28, 32), steelMat);
+    gearHub.castShadow = true;
+    this.gearGroup.add(gearHub);
+
+    // 24 Detailed Gear Teeth around the perimeter
+    const toothGeo = new THREE.BoxGeometry(0.14, 0.28, 0.16);
+    for (let i = 0; i < 24; i++) {
+      const angle = (i / 24) * Math.PI * 2;
+      const tooth = new THREE.Mesh(toothGeo, steelMat);
+      tooth.position.set(Math.cos(angle) * 1.02, 0, Math.sin(angle) * 1.02);
+      tooth.rotation.y = -angle;
+      this.gearGroup.add(tooth);
+    }
+
+    // Central Hex Key Socket (5mm Hexagon recess)
+    const socketRing = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.32, 16), bronzeMat);
+    this.gearGroup.add(socketRing);
+
+    const socketRecess = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.35, 6), new THREE.MeshBasicMaterial({ color: 0x090d16 }));
+    socketRecess.position.y = 0.02;
+    socketRecess.userData = { isHexSocket: true };
+    this.gearGroup.add(socketRecess);
+    this.interactiveObjects.push(socketRecess);
+
+    this.sadmGroup.add(this.gearGroup);
+
+    // Secondary Pinion Gear (Meshes with main gear)
+    this.pinionGroup = new THREE.Group();
+    this.pinionGroup.position.set(-1.8, 0.6, 0);
+    const pinionHub = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.28, 16), bronzeMat);
+    this.pinionGroup.add(pinionHub);
+    for (let i = 0; i < 10; i++) {
+      const angle = (i / 10) * Math.PI * 2;
+      const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.28, 0.12), bronzeMat);
+      tooth.position.set(Math.cos(angle) * 0.45, 0, Math.sin(angle) * 0.45);
+      tooth.rotation.y = -angle;
+      this.pinionGroup.add(tooth);
+    }
+    this.sadmGroup.add(this.pinionGroup);
+
+    // 3. Bifurcated Solar Wing Deployment Hinge (Right Side)
+    this.hingeGroup = new THREE.Group();
+    this.hingeGroup.position.set(1.0, 0.6, 0);
+
+    // Clevis lugs
+    const clevisGeo = new THREE.BoxGeometry(0.4, 0.5, 0.4);
+    [-0.5, 0.5].forEach((z) => {
+      const clevis = new THREE.Mesh(clevisGeo, metalMat);
+      clevis.position.set(0, 0, z);
+      this.hingeGroup.add(clevis);
+    });
+
+    // Central Hinge Tang
+    const tang = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.42, 0.55), metalMat);
+    tang.position.set(0.3, 0, 0);
+    this.hingeGroup.add(tang);
+
+    // Cylindrical Hinge Pivot Pin Axis
+    const pinGeo = new THREE.CylinderGeometry(0.14, 0.14, 1.6, 24);
+    this.hingeAxisPin = new THREE.Mesh(pinGeo, steelMat);
+    this.hingeAxisPin.userData = { isHingeAxis: true };
+    this.hingeGroup.add(this.hingeAxisPin);
+    this.interactiveObjects.push(this.hingeAxisPin);
+
+    // Ghost Outline for Thermal Damper Clip (Translucent cyan/gold)
+    const ghostGeo = new THREE.TorusGeometry(0.24, 0.08, 16, 32, Math.PI * 1.5);
+    this.ghostMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.65,
+      wireframe: true
+    });
+    this.ghostDamper = new THREE.Mesh(ghostGeo, this.ghostMat);
+    this.ghostDamper.rotation.x = Math.PI / 2;
+    this.ghostDamper.position.set(0, 0, 0);
+    this.ghostDamper.visible = false;
+    this.hingeGroup.add(this.ghostDamper);
+
+    // Permanent Installed Damper Clip (Hidden until Step 2 complete)
+    const damperMat = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      metalness: 0.95,
+      roughness: 0.2,
+      emissive: 0xb45309,
+      emissiveIntensity: 0.3
+    });
+    this.installedDamperMesh = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.08, 16, 32, Math.PI * 1.6), damperMat);
+    this.installedDamperMesh.rotation.x = Math.PI / 2;
+    this.installedDamperMesh.visible = false;
+    this.hingeGroup.add(this.installedDamperMesh);
+
+    this.sadmGroup.add(this.hingeGroup);
+
+    // 4. Telemetry Mast with Warning Beacon
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.8, 12), metalMat);
+    mast.position.set(0, 1.0, -0.7);
+    this.sadmGroup.add(mast);
+
+    const beaconGeo = new THREE.SphereGeometry(0.15, 16, 16);
+    this.beaconMat = new THREE.MeshStandardMaterial({
+      color: 0xd97706,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 1.0,
+      roughness: 0.2
+    });
+    this.beaconMesh = new THREE.Mesh(beaconGeo, this.beaconMat);
+    this.beaconMesh.position.set(0, 1.45, -0.7);
+    this.sadmGroup.add(this.beaconMesh);
+
+    // 5. Calibration Toggle Switch (On Front/Side Plate)
+    this.switchGroup = new THREE.Group();
+    this.switchGroup.position.set(0.8, 0.45, 1.12);
+
+    const switchBox = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.25, 0.12), steelMat);
+    this.switchGroup.add(switchBox);
+
+    // Toggle switch lever (Tilted up initially)
+    const leverGeo = new THREE.CylinderGeometry(0.025, 0.025, 0.25, 8);
+    this.switchLever = new THREE.Mesh(leverGeo, new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.9 }));
+    this.switchLever.position.set(0, 0.05, 0.08);
+    this.switchLever.rotation.x = -Math.PI / 4; // Up position
+    this.switchGroup.add(this.switchLever);
+
+    this.switchGroup.userData = { isToggleSwitch: true };
+    this.sadmGroup.add(this.switchGroup);
+    this.interactiveObjects.push(this.switchGroup);
+
+    // Large Holographic Completion Checkmark
+    this.completionCheckmark = this.createCheckmarkSprite();
+    this.completionCheckmark.scale.set(1.6, 1.6, 1);
+    this.completionCheckmark.position.set(0, 2.4, 0);
+    this.completionCheckmark.visible = false;
+    this.sadmGroup.add(this.completionCheckmark);
+
+    this.scene.add(this.sadmGroup);
+  }
+
+  createHexKeyTool() {
+    this.hexKeyGroup = new THREE.Group();
+    // Initially on tool tray at left
+    this.hexKeyRestPos = new THREE.Vector3(-2.8, 0.15, 0.8);
+    this.hexKeyGroup.position.copy(this.hexKeyRestPos);
+
+    const shaftMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.95, roughness: 0.2 });
+    const gripMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.4, roughness: 0.4 });
+
+    // Vertical Hex Shaft
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.4, 6), shaftMat);
+    shaft.position.y = 0.7;
+    shaft.castShadow = true;
+    this.hexKeyGroup.add(shaft);
+
+    // Heavy T-handle Grip
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.1, 16), gripMat);
+    handle.rotation.z = Math.PI / 2;
+    handle.position.y = 1.4;
+    handle.castShadow = true;
+    this.hexKeyGroup.add(handle);
+
+    this.hexKeyGroup.userData = { isHexKey: true };
+    this.scene.add(this.hexKeyGroup);
+    this.interactiveObjects.push(this.hexKeyGroup);
+  }
+
+  createThermalDamperClip() {
+    this.damperToolGroup = new THREE.Group();
+    this.damperRestPos = new THREE.Vector3(2.6, 0.15, 0.8);
+    this.damperToolGroup.position.copy(this.damperRestPos);
+
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      metalness: 0.95,
+      roughness: 0.2,
+      emissive: 0xb45309,
+      emissiveIntensity: 0.2
+    });
+
+    const clipGeo = new THREE.TorusGeometry(0.24, 0.08, 16, 32, Math.PI * 1.6);
+    this.clipMesh = new THREE.Mesh(clipGeo, goldMat);
+    this.clipMesh.rotation.x = Math.PI / 2;
+    this.damperToolGroup.add(this.clipMesh);
+
+    this.damperToolGroup.userData = { isDamperTool: true };
+    this.scene.add(this.damperToolGroup);
+    this.interactiveObjects.push(this.damperToolGroup);
+  }
+
+  createCheckmarkSprite() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#059669';
+    ctx.beginPath();
+    ctx.arc(64, 64, 58, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 14;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(34, 66);
+    ctx.lineTo(54, 88);
+    ctx.lineTo(94, 42);
+    ctx.stroke();
+
+    const tex = new THREE.CanvasTexture(canvas);
+    const mat = new THREE.SpriteMaterial({ map: tex });
+    return new THREE.Sprite(mat);
+  }
+
+  // -------------------------------------------------------------
+  // DOM OVERLAYS & HUD
+  // -------------------------------------------------------------
+  createDomOverlays() {
+    // 1. Task Progress Panel (Top-Left)
+    this.ui.taskPanel = document.createElement('div');
+    this.ui.taskPanel.className = 'wb3d-task-panel';
+    this.container.appendChild(this.ui.taskPanel);
+
+    // 2. Feedback Alert Pill (Top-Center)
+    this.ui.alertPill = document.createElement('div');
+    this.ui.alertPill.className = 'wb3d-alert-pill hidden';
+    this.container.appendChild(this.ui.alertPill);
+
+    // 3. Cranking Mini-HUD for Step 1
+    this.ui.crankHud = document.createElement('div');
+    this.ui.crankHud.className = 'wb3d-pgt-hud';
+    this.ui.crankHud.innerHTML = `
+      <div class="pgt-hud-header">
+        <span class="pgt-title">DRIVE LATCH SERVICING</span>
+        <span class="pgt-status-badge" id="sadmLatchBadge">SLIPPING</span>
+      </div>
+      <div class="pgt-hud-screen">
+        <div class="pgt-row">
+          <span class="pgt-lbl">TOOL:</span>
+          <span class="pgt-val highlight" id="sadmToolVal">HEX KEY 5mm</span>
+        </div>
+        <div class="pgt-row">
+          <span class="pgt-lbl">LATCH ENGAGEMENT:</span>
+          <span class="pgt-val" id="sadmCrankPct">0%</span>
+        </div>
+      </div>
+      <div class="pgt-hud-footer">
+        <button class="wb3d-btn" id="btnSadmEquipHex">EQUIP HEX KEY [H]</button>
+      </div>
+    `;
+    this.container.appendChild(this.ui.crankHud);
+
+    // 4. Tool Dock at Bottom-Right
+    this.ui.toolBar = document.createElement('div');
+    this.ui.toolBar.className = 'wb3d-bottom-tools';
+    this.ui.toolBar.innerHTML = `
+      <button class="wb3d-tool-chip" id="chipSadmHex">
+        <span class="tool-key">H</span>
+        <span class="tool-name">HEX KEY (5mm)</span>
+      </button>
+      <button class="wb3d-tool-chip" id="chipSadmDamper">
+        <span class="tool-key">C</span>
+        <span class="tool-name">DAMPER CLIP</span>
+      </button>
+    `;
+    this.container.appendChild(this.ui.toolBar);
+
+    // Wire buttons
+    const btnEquipHex = this.ui.crankHud.querySelector('#btnSadmEquipHex');
+    const chipHex = this.ui.toolBar.querySelector('#chipSadmHex');
+    const chipDamper = this.ui.toolBar.querySelector('#chipSadmDamper');
+
+    if (btnEquipHex) btnEquipHex.addEventListener('click', () => this.equipHexKey());
+    if (chipHex) chipHex.addEventListener('click', () => this.equipHexKey());
+    if (chipDamper) chipDamper.addEventListener('click', () => this.equipDamperClip());
+  }
+
+  updateTaskPanel() {
+    if (!this.ui.taskPanel) return;
+
+    let stepTitle = '';
+    let stepDesc = '';
+    let stepPills = `
+      <div class="task-step-pill ${this.currentStep === 1 ? 'active' : (this.currentStep > 1 ? 'done' : '')}">
+        01: LATCH HEX CRANK
+      </div>
+      <div class="task-step-pill ${this.currentStep === 2 ? 'active' : (this.currentStep > 2 ? 'done' : '')}">
+        02: THERMAL DAMPER
+      </div>
+      <div class="task-step-pill ${this.currentStep === 3 ? 'active' : (this.isComplete ? 'done' : '')}">
+        03: CALIBRATION
+      </div>
+    `;
+
+    if (this.currentStep === 1) {
+      stepTitle = 'STEP 1: SERVICING THE DRIVE LATCH';
+      if (!this.hexKeyInserted) {
+        stepDesc = `• Press <strong>[H]</strong> or click to pick up the <strong>Drive Latch Hex Key</strong>.<br>• Insert it into the central motorized drive shaft gear socket.`;
+      } else {
+        const pct = Math.floor(this.crankProgress * 100);
+        stepDesc = `• Click & DRAG or HOLD the Hex Key to <strong>crank clockwise</strong> until the internal gear tooth locks (${pct}% / 100%).`;
+      }
+    } else if (this.currentStep === 2) {
+      stepTitle = 'STEP 2: THERMAL DAMPER ATTACHMENT';
+      stepDesc = `• Pick up the <strong>Thermal Damper Clip [C]</strong>.<br>• Hover over the hinge joint to view the ghost outline.<br>• Click & HOLD to compress the clip, align over the structural seam, and RELEASE to snap tight!`;
+    } else if (this.currentStep === 3) {
+      stepTitle = 'STEP 3: CALIBRATION CHECK';
+      if (!this.toggleSwitchFlipped) {
+        stepDesc = `• Flip the red <strong>Toggle Switch</strong> on the front/side plate to verify synchronized non-slip rotation.`;
+      } else {
+        stepDesc = `<span style="color: #10b981; font-weight: 700;">✓ DRIVE SYNCHRONIZED: Zero-slip rotation confirmed. Amber warning extinguished!</span>`;
+      }
+    }
+
+    if (this.isComplete) {
+      stepTitle = 'TASK SUITE 02 COMPLETE!';
+      stepDesc = `<span style="color: #10b981; font-weight: 700;">✓ Solar Array Drive Mechanism serviced, stabilized with Thermal Damper, and verified!</span>`;
+    }
+
+    this.ui.taskPanel.innerHTML = `
+      <div class="task-header-row">
+        <span class="task-code">[SUB-TSK-M-02]</span>
+        <span class="task-title">${stepTitle}</span>
+      </div>
+      <div class="task-steps-bar">${stepPills}</div>
+      <div class="task-instructions">${stepDesc}</div>
+    `;
+  }
+
+  showAlert(msg) {
+    if (!this.ui.alertPill) return;
+    this.ui.alertPill.innerHTML = `<span>⚠️ ${msg}</span>`;
+    this.ui.alertPill.classList.remove('hidden');
+    this.ui.alertPill.classList.add('shake-anim');
+
+    clearTimeout(this.alertTimeout);
+    this.alertTimeout = setTimeout(() => {
+      this.ui.alertPill.classList.add('hidden');
+      this.ui.alertPill.classList.remove('shake-anim');
+    }, 2800);
+  }
+
+  // -------------------------------------------------------------
+  // CONTROLS & INTERACTION
+  // -------------------------------------------------------------
+  setupInputEvents() {
+    const dom = this.renderer.domElement;
+
+    dom.addEventListener('pointerdown', (e) => this.onPointerDown(e));
+    dom.addEventListener('pointerup', (e) => this.onPointerUp(e));
+    dom.addEventListener('pointermove', (e) => this.onPointerMove(e));
+
+    // Keyboard shortcuts [H] and [C]
+    this.keyHandler = (e) => {
+      const modal = document.getElementById('modalWorkbench');
+      if (modal && modal.classList.contains('hidden')) return;
+
+      if (e.key === 'h' || e.key === 'H') {
+        this.equipHexKey();
+      } else if (e.key === 'c' || e.key === 'C' || e.key === 'd' || e.key === 'D') {
+        this.equipDamperClip();
+      }
+    };
+    window.addEventListener('keydown', this.keyHandler);
+  }
+
+  equipHexKey() {
+    this.hexKeyEquipped = true;
+    const chipHex = this.container.querySelector('#chipSadmHex');
+    if (chipHex) chipHex.classList.add('active');
+
+    // If not inserted, insert into the socket
+    if (!this.hexKeyInserted) {
+      this.insertHexKey();
+    }
+  }
+
+  insertHexKey() {
+    this.hexKeyInserted = true;
+    this.playRatchetClick();
+
+    // Move hex key directly into the central gear socket
+    const targetPos = new THREE.Vector3(-0.6, 0.65, 0);
+    const startPos = this.hexKeyGroup.position.clone();
+    const startTime = performance.now();
+
+    const anim = () => {
+      const p = (performance.now() - startTime) / 400;
+      if (p < 1) {
+        this.hexKeyGroup.position.lerpVectors(startPos, targetPos, p);
+        requestAnimationFrame(anim);
+      } else {
+        this.hexKeyGroup.position.copy(targetPos);
+        this.updateTaskPanel();
+        this.showAlert("Hex Key inserted! Rotate or hold mouse to crank clockwise.");
+      }
+    };
+    anim();
+  }
+
+  equipDamperClip() {
+    this.damperClipEquipped = true;
+    const chipDamper = this.container.querySelector('#chipSadmDamper');
+    if (chipDamper) chipDamper.classList.add('active');
+
+    if (this.currentStep === 2) {
+      this.ghostDamper.visible = true;
+      this.showAlert("Thermal Damper Clip equipped! Hover over hinge joint and hold-release to snap.");
+    }
+  }
+
+  getPointerIntersection(event) {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    this.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+    this.raycaster.setFromCamera(this.mouse, this.camera);
+    const intersects = this.raycaster.intersectObjects(this.interactiveObjects, true);
+    return intersects.length > 0 ? intersects[0] : null;
+  }
+
+  onPointerDown(event) {
+    const hit = this.getPointerIntersection(event);
+    if (!hit) return;
+
+    let obj = hit.object;
+    while (obj && (!obj.userData || Object.keys(obj.userData).length === 0) && obj.parent) {
+      obj = obj.parent;
+    }
+    const data = obj.userData || {};
+
+    // ----------------------------------------------------
+    // STEP 1: HEX KEY INSERTION & CRANKING
+    // ----------------------------------------------------
+    if (this.currentStep === 1) {
+      if (data.isHexKey || data.isHexSocket) {
+        if (!this.hexKeyInserted) {
+          this.equipHexKey();
+        } else {
+          this.isCranking = true;
+          this.crankHoldStartTime = performance.now();
+        }
+        return;
+      }
+    }
+
+    // ----------------------------------------------------
+    // STEP 2: THERMAL DAMPER ATTACHMENT
+    // ----------------------------------------------------
+    if (this.currentStep === 2) {
+      if (data.isDamperTool || data.isHingeAxis) {
+        if (!this.damperClipEquipped) {
+          this.equipDamperClip();
+        }
+        this.clipCompressed = true;
+        if (this.clipMesh) this.clipMesh.scale.set(0.85, 0.85, 0.85); // visual compression
+        return;
+      }
+    }
+
+    // ----------------------------------------------------
+    // STEP 3: CALIBRATION TOGGLE SWITCH
+    // ----------------------------------------------------
+    if (this.currentStep === 3) {
+      if (data.isToggleSwitch) {
+        this.flipCalibrationSwitch();
+        return;
+      }
+    }
+  }
+
+  onPointerUp() {
+    this.isCranking = false;
+
+    // Step 2: Release clip to snap over hinge axis
+    if (this.currentStep === 2 && this.clipCompressed) {
+      this.clipCompressed = false;
+      if (this.clipMesh) this.clipMesh.scale.set(1.0, 1.0, 1.0);
+
+      if (this.hoveringOverHinge || this.damperClipEquipped) {
+        this.installDamperClip();
+      }
+    }
+  }
+
+  onPointerMove(event) {
+    const hit = this.getPointerIntersection(event);
+    if (!hit) {
+      this.hoveringOverHinge = false;
+      return;
+    }
+
+    let obj = hit.object;
+    while (obj && (!obj.userData || Object.keys(obj.userData).length === 0) && obj.parent) {
+      obj = obj.parent;
+    }
+    const data = obj.userData || {};
+
+    if (data.isHingeAxis) {
+      this.hoveringOverHinge = true;
+      if (this.currentStep === 2 && this.ghostDamper) {
+        this.ghostDamper.visible = true;
+      }
+    } else {
+      this.hoveringOverHinge = false;
+    }
+
+    // Circular mouse dragging during crank
+    if (this.isCranking && this.currentStep === 1) {
+      this.advanceCrank(0.04);
+    }
+  }
+
+  advanceCrank(delta) {
+    if (this.latchLocked) return;
+
+    this.crankProgress = Math.min(1.0, this.crankProgress + delta);
+    const totalAngle = this.crankProgress * this.targetRotations * Math.PI * 2;
+
+    if (this.hexKeyGroup) {
+      this.hexKeyGroup.rotation.y = totalAngle;
+    }
+    if (this.gearGroup) {
+      this.gearGroup.rotation.y = totalAngle;
+    }
+    if (this.pinionGroup) {
+      this.pinionGroup.rotation.y = -totalAngle * 2.4;
+    }
+
+    // Ratchet sound every ~15 degrees
+    const currentStepIndex = Math.floor(totalAngle / (Math.PI / 12));
+    if (currentStepIndex > this.lastRatchetStep) {
+      this.lastRatchetStep = currentStepIndex;
+      this.playRatchetClick();
+    }
+
+    // Update UI readout
+    const pct = Math.floor(this.crankProgress * 100);
+    const pctEl = this.container.querySelector('#sadmCrankPct');
+    if (pctEl) pctEl.textContent = `${pct}%`;
+
+    // 100% Locked!
+    if (this.crankProgress >= 1.0 && !this.latchLocked) {
+      this.latchLocked = true;
+      this.isCranking = false;
+      this.playHeavyLatchLock();
+
+      const badge = this.container.querySelector('#sadmLatchBadge');
+      if (badge) {
+        badge.textContent = 'LOCKED';
+        badge.className = 'pgt-status-badge active';
+      }
+
+      this.jitterAmount = 0.01; // reduced vibration
+      this.showAlert("Heavy latch pawl engaged with gear tooth! Drive shaft locked into alignment.");
+
+      setTimeout(() => {
+        this.currentStep = 2;
+        this.updateTaskPanel();
+      }, 700);
+    }
+  }
+
+  installDamperClip() {
+    this.damperInstalled = true;
+    this.playClipSnap();
+
+    // Hide tool on table and ghost, show permanent gold clip
+    if (this.damperToolGroup) this.damperToolGroup.visible = false;
+    if (this.ghostDamper) this.ghostDamper.visible = false;
+    if (this.installedDamperMesh) this.installedDamperMesh.visible = true;
+
+    // Eliminate all jitter
+    this.jitterAmount = 0;
+
+    this.showAlert("Thermal Damper Clip snapped tightly around hinge axis! Hinge stabilized.");
+
+    setTimeout(() => {
+      this.currentStep = 3;
+      this.updateTaskPanel();
+    }, 700);
+  }
+
+  flipCalibrationSwitch() {
+    if (this.toggleSwitchFlipped) return;
+
+    this.toggleSwitchFlipped = true;
+    this.playSwitchClick();
+
+    // Animate switch lever tilting down
+    if (this.switchLever) {
+      this.switchLever.rotation.x = Math.PI / 4; // Down/engaged position
+    }
+
+    // Start motor spin & servo hum
+    this.motorRunning = true;
+    this.playServoHum();
+
+    // Turn warning beacon solid radiant green
+    this.warningBeaconState = 'green_solid';
+    if (this.beaconMat) {
+      this.beaconMat.color.setHex(0x059669);
+      this.beaconMat.emissive.setHex(0x10b981);
+      this.beaconMat.emissiveIntensity = 1.2;
+    }
+    if (this.beaconLight) {
+      this.beaconLight.color.setHex(0x10b981);
+      this.beaconLight.intensity = 2.0;
+    }
+
+    setTimeout(() => {
+      this.onSubtask02Completed();
+    }, 1200);
+  }
+
+  onSubtask02Completed() {
+    this.isComplete = true;
+    this.playVictoryFanfare();
+
+    if (this.completionCheckmark) {
+      this.completionCheckmark.visible = true;
+    }
+
+    this.updateTaskPanel();
+
+    if (typeof this.onCompleteCallback === 'function') {
+      this.onCompleteCallback();
+    }
+  }
+
+  // -------------------------------------------------------------
+  // RENDER LOOP & RESIZE
+  // -------------------------------------------------------------
+  animate() {
+    this.animId = requestAnimationFrame(this.animate);
+    const time = this.clock.getElapsedTime();
+
+    // Jitter/slipping simulation while unlatched
+    if (this.jitterAmount > 0 && this.sadmGroup) {
+      this.sadmGroup.position.x = Math.sin(time * 30) * this.jitterAmount;
+      this.sadmGroup.position.z = Math.cos(time * 25) * (this.jitterAmount * 0.6);
+    } else if (this.sadmGroup) {
+      this.sadmGroup.position.x = 0;
+      this.sadmGroup.position.z = 0;
+    }
+
+    // Continuous hold-to-crank if mouse is held down
+    if (this.isCranking && this.currentStep === 1) {
+      this.advanceCrank(0.015);
+    }
+
+    // Step 2 Ghost pulse
+    if (this.ghostDamper && this.ghostDamper.visible) {
+      this.ghostMat.opacity = 0.4 + 0.3 * Math.sin(time * 6.0);
+    }
+
+    // Amber warning beacon blinking (at 3 Hz)
+    if (this.warningBeaconState === 'amber_blink' && this.beaconMesh && this.beaconLight) {
+      const blink = Math.sin(time * 8.0) > 0 ? 1.0 : 0.15;
+      this.beaconMat.emissiveIntensity = blink * 1.2;
+      this.beaconLight.intensity = blink * 1.8;
+    }
+
+    // Step 3 Motor running: gears spin smoothly and continuously without slipping!
+    if (this.motorRunning) {
+      const speed = 1.2;
+      if (this.gearGroup) this.gearGroup.rotation.y += speed * 0.02;
+      if (this.pinionGroup) this.pinionGroup.rotation.y -= speed * 0.02 * 2.4;
+      if (this.hexKeyGroup && this.hexKeyInserted) this.hexKeyGroup.rotation.y += speed * 0.02;
+    }
+
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  onResize() {
+    if (!this.container || !this.renderer || !this.camera) return;
+    const width = this.container.clientWidth;
+    const height = this.container.clientHeight;
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(width, height);
+  }
+
+  destroy() {
+    if (this.animId) cancelAnimationFrame(this.animId);
+    window.removeEventListener('resize', this.onResize);
+    window.removeEventListener('keydown', this.keyHandler);
+    if (this.servoOsc) {
+      try { this.servoOsc.stop(); } catch (e) {}
+    }
+    if (this.renderer && this.renderer.domElement) {
+      this.renderer.domElement.remove();
+    }
+  }
+}
+
+// Attach globally
+window.Sadm3D = Sadm3D;

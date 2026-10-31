@@ -421,7 +421,12 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       else if (modalKey === 'workbench') {
         updateWorkbenchUI();
-        initOrResizeWorkbench3D();
+        const view02 = document.getElementById('wbViewSubtask02');
+        if (view02 && !view02.classList.contains('hidden')) {
+          initOrResizeSadm3D();
+        } else {
+          initOrResizeWorkbench3D();
+        }
       }
     }
   }
@@ -914,6 +919,34 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  let sadm3DInstance = null;
+
+  function initOrResizeSadm3D() {
+    const container = document.getElementById('wb3dCanvasContainerSadm');
+    if (!container) return;
+
+    if (!sadm3DInstance && window.Sadm3D) {
+      sadm3DInstance = new window.Sadm3D('wb3dCanvasContainerSadm', {
+        onComplete: () => {
+          gameState.subtask02Complete = true;
+          gameState.damperInstalled = true;
+          updateMissionChecklistUI();
+          updateWorkbenchUI();
+
+          if (subtaskCard02) {
+            subtaskCard02.classList.remove('active');
+            subtaskCard02.classList.add('done');
+          }
+          if (subtaskPill02) subtaskPill02.textContent = 'COMPLETED';
+
+          showToast('TASK 02 COMPLETE: Solar Array Drive Serviced, Damped, and Synchronized!', '☀️');
+        }
+      });
+    } else if (sadm3DInstance) {
+      setTimeout(() => sadm3DInstance.onResize(), 60);
+    }
+  }
+
   // Workbench Navigation Tabs
   const tabSubtask01 = document.getElementById('tabSubtask01');
   const tabSubtask02 = document.getElementById('tabSubtask02');
@@ -936,6 +969,7 @@ document.addEventListener('DOMContentLoaded', () => {
       tabSubtask01.classList.remove('active');
       wbViewSubtask02.classList.remove('hidden');
       wbViewSubtask01.classList.add('hidden');
+      initOrResizeSadm3D();
     });
   }
 
@@ -946,6 +980,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const reqGuidePins = document.getElementById('reqGuidePins');
 
   const sadmPartStatus = document.getElementById('sadmPartStatus');
+  const wbSadmOverallDot = document.getElementById('wbSadmOverallDot');
   const reqSadmPart = document.getElementById('reqSadmPart');
   const reqHexKey = document.getElementById('reqHexKey');
   const reqDamperClip = document.getElementById('reqDamperClip');
@@ -975,10 +1010,26 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // 2. SADM Requirements
+    // 2. SADM Requirements Tags in Footer
     const hasSadm = gameState.inventory.sadm;
     const hasHex = gameState.inventory.hex;
     const hasDamper = gameState.inventory.damper;
+
+    if (reqSadmPart) reqSadmPart.classList.toggle('ready', hasSadm);
+    if (reqHexKey) reqHexKey.classList.toggle('ready', hasHex);
+    if (reqDamperClip) reqDamperClip.classList.toggle('ready', hasDamper);
+
+    if (sadmPartStatus) {
+      if (gameState.subtask02Complete) {
+        sadmPartStatus.textContent = 'LATCHED, DAMPED & CALIBRATED [DONE]';
+        sadmPartStatus.style.color = '#10b981';
+        if (wbSadmOverallDot) wbSadmOverallDot.style.background = '#10b981';
+      } else {
+        sadmPartStatus.textContent = '3D SOLAR DRIVE STATION ACTIVE';
+        sadmPartStatus.style.color = '#38bdf8';
+        if (wbSadmOverallDot) wbSadmOverallDot.style.background = '#38bdf8';
+      }
+    }
 
     updateReqItem(reqSadmPart, hasSadm);
     updateReqItem(reqHexKey, hasHex);
@@ -991,19 +1042,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (damperClipStatusTxt) {
       damperClipStatusTxt.textContent = gameState.damperInstalled ? 'Damper Clip: INSTALLED & LUBRICATED' : 'Damper Clip: NOT INSTALLED';
       damperClipStatusTxt.style.color = gameState.damperInstalled ? '#10b981' : '#f59e0b';
-    }
-
-    if (sadmPartStatus) {
-      if (gameState.subtask02Complete) {
-        sadmPartStatus.textContent = 'SERVICED & LATCHED [DONE]';
-        sadmPartStatus.className = 'preview-status done';
-      } else if (hasSadm && hasHex && gameState.damperInstalled) {
-        sadmPartStatus.textContent = 'READY TO SERVICE & LATCH';
-        sadmPartStatus.className = 'preview-status ready';
-      } else {
-        sadmPartStatus.textContent = 'PENDING PARTS / DAMPER';
-        sadmPartStatus.className = 'preview-status';
-      }
     }
 
     if (btnServiceSadm) {

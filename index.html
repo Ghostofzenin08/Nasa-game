@@ -690,41 +690,26 @@
           </div>
         </div>
 
-        <!-- VIEW 2: Subtask 02 SADM Station -->
+        <!-- VIEW 2: Subtask 02 3D SADM Station -->
         <div id="wbViewSubtask02" class="wb-subtask-view hidden">
-          <div class="wb-station-card wb-station-full" id="wbStationSadm">
-            <div class="wb-station-header">
-              <span class="wb-station-code">[SUB-TSK-M-02]</span>
-              <span class="wb-station-title">SOLAR ARRAY DRIVE (SADM) STATION</span>
+          <div id="wb3dCanvasContainerSadm" class="wb3d-viewport-container">
+            <!-- 3D Canvas, Task Panel, Cranking HUD, Damper Snap Outline, and Switch Toggle rendered by Sadm3D -->
+          </div>
+
+          <!-- Bottom Requisition Status Footer -->
+          <div class="wb-subtask-footer">
+            <div class="wb-footer-status">
+              <span class="status-indicator-dot" id="wbSadmOverallDot"></span>
+              <span id="sadmPartStatus">3D SOLAR DRIVE STATION ACTIVE</span>
             </div>
-            <div class="wb-station-body">
-              <div class="wb-part-preview sadm-preview">
-                <div class="preview-label">PART: SADM HINGE & DRIVE UNIT</div>
-                <div class="preview-status" id="sadmPartStatus">NOT PROCURED</div>
-              </div>
-
-              <div class="wb-requirements-list">
-                <div class="req-item" id="reqSadmPart"><span>• SADM Drive Unit:</span> <span class="req-val">Missing</span></div>
-                <div class="req-item" id="reqHexKey"><span>• 5mm Hex Key:</span> <span class="req-val">Missing</span></div>
-                <div class="req-item" id="reqDamperClip"><span>• Thermal Damper Clip:</span> <span class="req-val">Missing</span></div>
-              </div>
-
-              <div class="wb-interactive-area" id="sadmInteractiveArea">
-                <div class="latch-status-wrap">
-                  <label>DRIVE LATCH & DAMPER ENGAGEMENT</label>
-                  <div class="latch-toggle-row">
-                    <span id="damperClipStatusTxt">Damper Clip: NOT INSTALLED</span>
-                    <button class="wb-small-btn" id="btnInstallDamper" disabled>INSTALL CLIP</button>
-                  </div>
-                </div>
-                <button class="wb-action-btn" id="btnServiceSadm" disabled>SERVICE & LATCH SOLAR DRIVE</button>
-              </div>
+            <div class="wb-req-tags">
+              <span class="req-tag" id="reqSadmPart">SADM DRIVE HINGE</span>
+              <span class="req-tag" id="reqHexKey">HEX KEY [H]</span>
+              <span class="req-tag" id="reqDamperClip">DAMPER CLIP [C]</span>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </div>
     </div>
   </div>
 
@@ -753,6 +738,7 @@
 
   <script src="facility3d.js"></script>
   <script src="workbench3d.js"></script>
+  <script src="sadm3d.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
