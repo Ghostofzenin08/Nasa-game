@@ -342,6 +342,7 @@ class Sadm3D {
   init() {
     if (!this.container) return;
 
+    this.container.innerHTML = '';
     this.createDomOverlays();
 
     const width = this.container.clientWidth || 980;
@@ -1421,7 +1422,11 @@ class Sadm3D {
     window.removeEventListener('keydown', this.keyHandler);
     this.stopServoHum();
     if (this.renderer && this.renderer.domElement) {
+      try { this.renderer.dispose(); } catch (e) {}
       this.renderer.domElement.remove();
+    }
+    if (this.container) {
+      this.container.innerHTML = '';
     }
   }
 }

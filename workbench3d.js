@@ -287,6 +287,9 @@ class Workbench3D {
   init() {
     if (!this.container) return;
 
+    // Clean up any existing children or ghost overlays to prevent duplicate rendering!
+    this.container.innerHTML = '';
+
     // Build DOM overlays (Task Panel, PGT HUD, Circular Gauge, Feedback Alert)
     this.createDomOverlays();
 
@@ -332,7 +335,7 @@ class Workbench3D {
 
     // Animation Loop
     this.animate = this.animate.bind(this);
-    requestAnimationFrame(this.animate);
+    this.animId = requestAnimationFrame(this.animate);
 
     // Resize Handler
     this.onResize = this.onResize.bind(this);
@@ -879,17 +882,31 @@ class Workbench3D {
 
   checkRequiredTools() {
     let hasTools = true;
-    if (typeof window.hasPurchasedTool === 'function') {
-      hasTools = window.hasPurchasedTool('pgt') && window.hasPurchasedTool('pins') && window.hasPurchasedTool('gyro');
-    } else {
+    const hasTool = (id) => {
+      if (typeof window.hasPurchasedTool === 'function') {
+        return window.hasPurchasedTool(id);
+      }
       const gs = window.getNasaGameState ? window.getNasaGameState() : null;
-      if (gs && gs.inventory) {
-        hasTools = !!(gs.inventory.pgt && gs.inventory.pins && gs.inventory.gyro);
+      return !!(gs && gs.inventory && gs.inventory[id]);
+    };
+
+    // If step is already complete, tools aren't required
+    if (this.isComplete) {
+      hasTools = true;
+    } else if (this.currentStep === 1) {
+      hasTools = hasTool('pgt');
+    } else if (this.currentStep === 2) {
+      hasTools = hasTool('pins');
+    } else if (this.currentStep === 3) {
+      if (this.newGyroMounted) {
+        hasTools = hasTool('pgt');
+      } else {
+        hasTools = hasTool('gyro') && hasTool('pgt');
       }
     }
 
     if (this.ui && this.ui.reqBanner) {
-      if (!hasTools) {
+      if (!hasTools && !this.isComplete) {
         this.ui.reqBanner.classList.remove('hidden');
       } else {
         this.ui.reqBanner.classList.add('hidden');
@@ -907,7 +924,7 @@ class Workbench3D {
     this.ui.reqBanner.className = 'wb3d-requisition-banner hidden';
     this.ui.reqBanner.id = 'wb3dReqBanner';
     this.ui.reqBanner.innerHTML = `
-      <div class="wb3d-req-msg">⚠️ FLIGHT REQUISITION REQUIRED: PGT Wrench, Alignment Pins &amp; RSU-02 Gyro must be requisitioned from the Laptop Marketplace.</div>
+      <div class="wb3d-req-msg">⚠️ FLIGHT REQUISITION REQUIRED: Missing flight tools for current task step.</div>
       <button class="wb3d-btn" id="wb3dBtnGoMarket" style="margin-top: 8px; background: #0284c7; border: 1px solid #38bdf8; font-weight: 700;">OPEN LAPTOP MARKETPLACE</button>
     `;
     this.container.appendChild(this.ui.reqBanner);
@@ -982,9 +999,52 @@ class Workbench3D {
           <span class="gauge-unit">N·m</span>
         </div>
         <div class="gauge-hint" id="gaugeLiveStatus">HOLD [MOUSE or SPACE] &amp; RELEASE IN GREEN ZONE (30 N·m)</div>
+        <button type="button" class="gauge-torque-btn" id="btnGaugeHoldTorque">⚡ HOLD TO TORQUE [SPACE / CLICK]</button>
       </div>
     `;
     this.container.appendChild(this.ui.circularGauge);
+
+    this.ui.gaugeNum = this.ui.circularGauge.querySelector('#gaugeTorqueNum');
+    this.ui.gaugeFill = this.ui.circularGauge.querySelector('#gaugeFillCircle');
+    this.ui.gaugeHint = this.ui.circularGauge.querySelector('#gaugeLiveStatus');
+    this.ui.gaugeBtn = this.ui.circularGauge.querySelector('#btnGaugeHoldTorque');
+
+    if (this.ui.gaugeBtn) {
+      this.ui.gaugeBtn.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        const nextBoltIdx = (this.activeTorqueIndex !== null) ? this.activeTorqueIndex : this.bolts.findIndex(b => !b.torqued);
+        if (nextBoltIdx !== -1) {
+          this.startTorqueGauge(nextBoltIdx);
+        }
+      });
+      this.ui.gaugeBtn.addEventListener('pointerup', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        this.finishTorqueGauge();
+      });
+      this.ui.gaugeBtn.addEventListener('pointerleave', (e) => {
+        if (this.torqueGaugeActive) {
+          this.finishTorqueGauge();
+        }
+      });
+    }
+
+    this.ui.circularGauge.addEventListener('pointerdown', (e) => {
+      if (e.target === this.ui.gaugeBtn) return;
+      e.stopPropagation();
+      e.preventDefault();
+      const nextBoltIdx = (this.activeTorqueIndex !== null) ? this.activeTorqueIndex : this.bolts.findIndex(b => !b.torqued);
+      if (nextBoltIdx !== -1) {
+        this.startTorqueGauge(nextBoltIdx);
+      }
+    });
+    this.ui.circularGauge.addEventListener('pointerup', (e) => {
+      if (e.target === this.ui.gaugeBtn) return;
+      e.stopPropagation();
+      e.preventDefault();
+      this.finishTorqueGauge();
+    });
 
     // 5. Tool Bar at Bottom-Right
     this.ui.toolBar = document.createElement('div');
@@ -1196,9 +1256,10 @@ class Workbench3D {
   }
 
   onPointerDown(event) {
-    if (!this.checkRequiredTools()) {
+    const bypassToolCheck = (this.currentStep === 3 && this.newGyroMounted);
+    if (!bypassToolCheck && !this.checkRequiredTools()) {
       if (typeof window.showCenterCalmAlert === 'function') {
-        window.showCenterCalmAlert("REQUISITION REQUIRED", "Purchase PGT Wrench, Alignment Pins & RSU-02 Gyro from Laptop Marketplace first!", "🛒");
+        window.showCenterCalmAlert("REQUISITION REQUIRED", "Purchase required tools from Laptop Marketplace first!", "🛒");
       } else {
         this.showAlert("Required flight tools missing! Requisition them from the Laptop Marketplace.");
       }
@@ -1533,6 +1594,15 @@ class Workbench3D {
     if (this.ui.circularGauge) {
       this.ui.circularGauge.classList.remove('hidden');
     }
+    if (this.ui.gaugeNum) this.ui.gaugeNum.textContent = '0.0';
+    if (this.ui.gaugeFill) {
+      this.ui.gaugeFill.style.strokeDashoffset = '408.4';
+      this.ui.gaugeFill.style.stroke = '#38bdf8';
+      this.ui.gaugeFill.style.filter = 'none';
+    }
+    if (this.ui.gaugeHint) {
+      this.ui.gaugeHint.innerHTML = '<span style="color: #38bdf8; font-size: 11px;">HOLDING... REACHING GREEN ZONE (30 N·m)</span>';
+    }
     this.playMotorSound(false);
   }
 
@@ -1694,9 +1764,9 @@ class Workbench3D {
       // Reaches 30 N-m at ~1.85 seconds, maxes out at 45 N-m at ~2.8 seconds
       this.currentTorqueVal = Math.min(45, elapsed * 16.0);
 
-      const numEl = this.container.querySelector('#gaugeTorqueNum');
-      const fillEl = this.container.querySelector('#gaugeFillCircle');
-      const hintEl = this.container.querySelector('#gaugeLiveStatus');
+      const numEl = (this.ui && this.ui.gaugeNum) ? this.ui.gaugeNum : this.container.querySelector('#gaugeTorqueNum');
+      const fillEl = (this.ui && this.ui.gaugeFill) ? this.ui.gaugeFill : this.container.querySelector('#gaugeFillCircle');
+      const hintEl = (this.ui && this.ui.gaugeHint) ? this.ui.gaugeHint : this.container.querySelector('#gaugeLiveStatus');
 
       if (numEl) numEl.textContent = this.currentTorqueVal.toFixed(1);
 
@@ -1834,9 +1904,15 @@ class Workbench3D {
   destroy() {
     if (this.animId) cancelAnimationFrame(this.animId);
     window.removeEventListener('resize', this.onResize);
-    window.removeEventListener('keydown', this.keyHandler);
+    if (this.keyHandler) window.removeEventListener('keydown', this.keyHandler);
+    if (this.keyUpHandler) window.removeEventListener('keyup', this.keyUpHandler);
+    if (this.globalPointerUp) window.removeEventListener('pointerup', this.globalPointerUp);
     if (this.renderer && this.renderer.domElement) {
+      try { this.renderer.dispose(); } catch (e) {}
       this.renderer.domElement.remove();
+    }
+    if (this.container) {
+      this.container.innerHTML = '';
     }
   }
 }
