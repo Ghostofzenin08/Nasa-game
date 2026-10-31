@@ -12,6 +12,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="assets/js/GLTFLoader.js"></script>
   <script src="assets/js/STLLoader.js"></script>
+  <!-- Embedded Real NASA Hubble GLB Data (Ensures 100% original textures load even on local file:// without CORS issues) -->
+  <script src="assets/js/hubbleGlbData.js"></script>
   <script>
     if (typeof THREE !== 'undefined' && !THREE.GLTFLoader) {
       document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"><\/script>');

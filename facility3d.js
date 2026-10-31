@@ -128,6 +128,7 @@ class FacilityFPSRoom {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.outputEncoding = THREE.sRGBEncoding;
     this.container.appendChild(this.renderer.domElement);
 
     // --- 3. Lighting ---
@@ -752,110 +753,70 @@ class FacilityFPSRoom {
     this.scene.add(cradleGroup);
   }
 
-  // --- Real .GLB Loader: STANDING SOLIDLY ON TABLE (NOT FLOATING) ---
+  // --- Real NASA .GLB Loader: STANDING SOLIDLY ON TABLE WITH 100% ORIGINAL TEXTURES ---
   loadHubbleTelescopeStandingOnTable() {
     const gltfLoaderClass = window.THREE?.GLTFLoader || THREE.GLTFLoader;
 
-    if (typeof gltfLoaderClass !== 'undefined') {
-      const loader = new gltfLoaderClass();
-      loader.load(
-        '3D-assets/Hubble Space Telescope (A).glb',
-        (gltf) => {
-          const model = gltf.scene;
-
-          // 1. Compute raw bounding box of the unscaled mesh
-          const rawBox = new THREE.Box3().setFromObject(model);
-          const rawSize = rawBox.getSize(new THREE.Vector3());
-          const maxDim = Math.max(rawSize.x, rawSize.y, rawSize.z);
-
-          // 2. Scale factor so telescope is exactly 1.65m long to fit cleanly on the 2.4m table
-          const targetLength = 1.65;
-          const s = targetLength / maxDim; // ~0.00314
-          model.scale.set(s, s, s);
-
-          // 3. Recompute bounding box after scale
-          const box = new THREE.Box3().setFromObject(model);
-          const center = box.getCenter(new THREE.Vector3());
-          const size = box.getSize(new THREE.Vector3());
-
-          // 4. Center horizontally on table (X=0, Z=0)
-          model.position.x = -center.x;
-          model.position.z = -center.z;
-
-          // 5. CRITICAL: Rest solidly inside the cradle saddles on the table!
-          // Cradle saddle support rests at Y = 1.03m.
-          // The bottom-most point of the telescope mesh (box.min.y) sits flush at Y = 1.03m!
-          // ZERO FLOATING!
-          const cradleRestY = 1.03;
-          model.position.y = cradleRestY - box.min.y;
-
-          // Enable shadows
-          model.traverse((child) => {
-            if (child.isMesh) {
-              child.castShadow = true;
-              child.receiveShadow = true;
-            }
-          });
-
-          this.scene.add(model);
-          this.hubbleModel = model;
-          console.log('Hubble GLB loaded successfully and standing solidly on table!');
-        },
-        undefined,
-        (err) => {
-          console.warn('GLB load error, falling back to procedural table-mounted model:', err);
-          this.createProceduralHubbleStandingOnTable();
-        }
-      );
-    } else {
-      this.createProceduralHubbleStandingOnTable();
+    if (typeof gltfLoaderClass === 'undefined') {
+      setTimeout(() => this.loadHubbleTelescopeStandingOnTable(), 80);
+      return;
     }
-  }
 
-  createProceduralHubbleStandingOnTable() {
-    const hubbleGroup = new THREE.Group();
+    const loader = new gltfLoaderClass();
+    // Prioritize embedded Data URI so CORS on file:/// never blocks the original NASA GLB!
+    const modelSource = window.HUBBLE_GLB_DATA || '3D-assets/Hubble Space Telescope (A).glb';
 
-    // Main Tube Assembly
-    const tubeMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.35, 0.40, 1.6, 32),
-      new THREE.MeshStandardMaterial({ color: 0xd8dde8, metalness: 0.95, roughness: 0.15 })
+    loader.load(
+      modelSource,
+      (gltf) => {
+        const model = gltf.scene;
+
+        // 1. Compute raw bounding box of the unscaled original mesh
+        const rawBox = new THREE.Box3().setFromObject(model);
+        const rawSize = rawBox.getSize(new THREE.Vector3());
+        const maxDim = Math.max(rawSize.x, rawSize.y, rawSize.z);
+
+        // 2. Scale factor so telescope is exactly 1.65m long to fit cleanly on the 2.4m table
+        const targetLength = 1.65;
+        const s = targetLength / maxDim; // ~0.00314
+        model.scale.set(s, s, s);
+
+        // 3. Recompute bounding box after scale
+        const box = new THREE.Box3().setFromObject(model);
+        const center = box.getCenter(new THREE.Vector3());
+
+        // 4. Center horizontally on table (X=0, Z=0)
+        model.position.x = -center.x;
+        model.position.z = -center.z;
+
+        // 5. CRITICAL: Rest solidly inside the cradle saddles on the table!
+        // Cradle saddle support rests at Y = 1.03m.
+        // Lowest point of the telescope mesh (box.min.y) sits flush at Y = 1.03m!
+        // ZERO FLOATING - 100% STANDING ON TABLE!
+        const cradleRestY = 1.03;
+        model.position.y = cradleRestY - box.min.y;
+
+        // 6. PRESERVE 100% OF THE ORIGINAL NASA TEXTURES & MATERIALS
+        // Enable shadows and ensure sRGB color fidelity without overriding any textures!
+        model.traverse((child) => {
+          if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+            if (child.material) {
+              child.material.needsUpdate = true;
+            }
+          }
+        });
+
+        this.scene.add(model);
+        this.hubbleModel = model;
+        console.log('Real NASA Hubble GLB loaded with 100% original textures and standing solidly on table!');
+      },
+      undefined,
+      (err) => {
+        console.error('GLB load error:', err);
+      }
     );
-    tubeMesh.rotation.x = Math.PI / 2; // Longitudinal axis along Z
-    tubeMesh.position.y = 0;
-    hubbleGroup.add(tubeMesh);
-
-    // Gold Foil Electronics Section
-    const goldMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.41, 0.41, 0.5, 32),
-      new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.9, roughness: 0.2 })
-    );
-    goldMesh.rotation.x = Math.PI / 2;
-    goldMesh.position.set(0, 0, -0.45);
-    hubbleGroup.add(goldMesh);
-
-    // Front Light Shield
-    const hatchMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.36, 0.36, 0.04, 32),
-      new THREE.MeshStandardMaterial({ color: 0x111113, roughness: 0.8 })
-    );
-    hatchMesh.position.set(0, 0.25, 0.82);
-    hatchMesh.rotation.x = 0.5;
-    hubbleGroup.add(hatchMesh);
-
-    // Solar Wings
-    const solarMat = new THREE.MeshStandardMaterial({ color: 0x0f2b5c, metalness: 0.85, roughness: 0.2 });
-    const solarWing1 = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.02, 0.35), solarMat);
-    solarWing1.position.set(0.75, 0, 0);
-    hubbleGroup.add(solarWing1);
-
-    const solarWing2 = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.02, 0.35), solarMat);
-    solarWing2.position.set(-0.75, 0, 0);
-    hubbleGroup.add(solarWing2);
-
-    // Rest flush in the cradle on the table (Y = 1.05m)
-    hubbleGroup.position.set(0, 1.45, 0);
-    this.hubbleModel = hubbleGroup;
-    this.scene.add(hubbleGroup);
   }
 
   createDeskTerminal(x, y, z) {
