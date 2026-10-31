@@ -1671,6 +1671,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnFacilitySettings = document.getElementById('btnFacilitySettings');
   const btnFacilityRestart = document.getElementById('btnFacilityRestart');
   const btnFacilityQuit = document.getElementById('btnFacilityQuit');
+  const btnWbRestart = document.getElementById('btnWbRestart');
+  const btnWbQuit = document.getElementById('btnWbQuit');
   const btnSettingsRestartMission = document.getElementById('btnSettingsRestartMission');
   const btnSettingsQuitMenu = document.getElementById('btnSettingsQuitMenu');
 
@@ -1806,6 +1808,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (btnFacilityQuit) {
     btnFacilityQuit.addEventListener('click', (e) => {
+      e.stopPropagation();
+      performQuitToMenu();
+    });
+  }
+
+  if (btnWbRestart) {
+    btnWbRestart.addEventListener('click', (e) => {
+      e.stopPropagation();
+      playClick();
+      showConfirmation(
+        'RESTART MISSION FROM SCRATCH? All saved progress, inventory, and telemetry will be reset. Budget restores to $150,000.00.',
+        () => {
+          performFullMissionRestart();
+        }
+      );
+    });
+  }
+
+  if (btnWbQuit) {
+    btnWbQuit.addEventListener('click', (e) => {
       e.stopPropagation();
       performQuitToMenu();
     });
