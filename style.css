@@ -2403,204 +2403,52 @@ html, body {
 }
 
 /* =========================================================================
-   THE PLAYER'S FRAME: INSTRUMENTS TOOLBELT (BOTTOM RIGHT)
+   THE PLAYER'S FRAME: INSTRUMENTS (BOTTOM RIGHT - MATCHING USER SCREENSHOT)
    ========================================================================= */
 .player-instruments-frame {
   position: absolute;
-  right: 24px;
-  bottom: 20px;
+  right: 28px;
+  bottom: 24px;
   display: flex;
-  flex-direction: column;
   align-items: flex-end;
   pointer-events: auto;
   z-index: 30;
-}
-.player-frame-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-.frame-title-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.frame-tag {
-  font-family: var(--font-family-base);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  color: #111113;
-  background: rgba(255, 255, 255, 0.9);
-  padding: 3px 8px;
-  border: 1px solid #111113;
-}
-.frame-count-badge {
-  font-family: var(--font-family-base);
-  font-size: 12px;
-  font-weight: 700;
-  color: #014baa;
-  background: rgba(1, 75, 170, 0.12);
-  border: 1px solid #014baa;
-  padding: 3px 8px;
-}
-.frame-drop-guide {
-  font-family: var(--font-family-base);
-  font-size: 11px;
-  font-weight: 600;
-  color: #dc2626;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.drop-key-pill {
-  background: #dc2626;
-  color: #ffffff;
-  padding: 1px 6px;
-  border-radius: 2px;
-  font-weight: 700;
 }
 
 .player-frame-slots {
   display: flex;
   align-items: flex-end;
-  gap: 16px;
-  min-height: 124px;
+  gap: 24px;
 }
 
 .frame-slot-item {
   position: relative;
-  width: 74px;
-  height: 126px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  padding-bottom: 6px;
   cursor: pointer;
-  transition: transform 0.2s, filter 0.2s;
   user-select: none;
-}
-.frame-slot-item:hover {
-  transform: translateY(-5px);
-}
-.frame-slot-item.active {
-  filter: drop-shadow(0 0 10px rgba(0, 162, 255, 0.85));
-}
-.frame-slot-item.active::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 44px;
-  height: 3px;
-  background: #00a2ff;
-  box-shadow: 0 0 8px #00a2ff;
+  filter: none !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
 .slot-tool-img {
-  max-width: 66px;
-  max-height: 106px;
+  max-width: 76px;
+  max-height: 120px;
   object-fit: contain;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
+  filter: none !important;
 }
 
 .slot-key-label {
   font-family: var(--font-family-base);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   color: #111113;
-  margin-top: 4px;
-  letter-spacing: 1px;
-}
-
-.btn-slot-drop {
-  position: absolute;
-  top: 0;
-  right: 0;
-  background: rgba(220, 38, 38, 0.9);
-  color: #ffffff;
-  border: 1px solid #ffffff;
-  font-family: var(--font-family-base);
-  font-size: 10px;
-  font-weight: 700;
-  width: 18px;
-  height: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 2px;
-  opacity: 0;
-  transition: opacity 0.2s, transform 0.15s;
-  cursor: pointer;
-}
-.frame-slot-item:hover .btn-slot-drop {
-  opacity: 1;
-}
-.btn-slot-drop:hover {
-  background: #b91c1c;
-  transform: scale(1.2);
-}
-
-.slot-tooltip {
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(17, 17, 19, 0.95);
-  color: #ffffff;
-  font-family: var(--font-family-base);
-  font-size: 11px;
-  padding: 5px 10px;
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.2s;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  margin-bottom: 8px;
-  border-radius: 2px;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
-  z-index: 40;
-}
-.frame-slot-item:hover .slot-tooltip {
-  opacity: 1;
-}
-
-.frame-slot-empty {
-  width: 62px;
-  height: 112px;
-  border: 1px dashed rgba(17, 17, 19, 0.3);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  color: rgba(17, 17, 19, 0.4);
-  font-family: var(--font-family-base);
-  font-size: 10px;
-  letter-spacing: 1px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.2);
-}
-.empty-slot-num {
-  font-size: 12px;
-  font-weight: 700;
-  color: rgba(17, 17, 19, 0.5);
-}
-
-.frame-alert-banner {
-  margin-top: 8px;
-  background: rgba(220, 38, 38, 0.95);
-  color: #ffffff;
-  font-family: var(--font-family-base);
-  font-size: 11px;
-  font-weight: 700;
-  padding: 5px 14px;
-  border: 1px solid #ffffff;
-  animation: pulseAlert 1.5s infinite;
-  border-radius: 2px;
+  margin-top: 6px;
+  letter-spacing: 0.5px;
 }
 
 /* Market Equip & Drop buttons */

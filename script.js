@@ -656,67 +656,30 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!playerFrameSlots) return;
     playerFrameSlots.innerHTML = '';
 
-    const totalSlots = 5;
-    const equippedCount = gameState.playerFrame.length;
+    // Only render the equipped instruments (no empty boxes, no glow)
+    gameState.playerFrame.forEach((itemId, i) => {
+      const item = marketCatalog.find(c => c.id === itemId);
+      if (!item) return;
 
-    if (frameCountBadge) {
-      frameCountBadge.textContent = `${equippedCount} / ${totalSlots}`;
-    }
+      const slotEl = document.createElement('div');
+      slotEl.className = 'frame-slot-item';
+      slotEl.setAttribute('data-slot', i);
+      slotEl.setAttribute('data-id', item.id);
+      slotEl.title = `${item.name} (Click or press [D] to drop)`;
 
-    // Toggle Alert Banner if frame is full (5/5)
-    if (frameAlertBanner) {
-      if (equippedCount >= totalSlots) {
-        frameAlertBanner.classList.remove('hidden');
-      } else {
-        frameAlertBanner.classList.add('hidden');
-      }
-    }
+      slotEl.innerHTML = `
+        <img src="${item.image}" alt="${item.name}" class="slot-tool-img">
+        <span class="slot-key-label">${item.keyLabel}</span>
+      `;
 
-    // Render 5 visual slots
-    for (let i = 0; i < totalSlots; i++) {
-      if (i < equippedCount) {
-        const itemId = gameState.playerFrame[i];
-        const item = marketCatalog.find(c => c.id === itemId);
-        if (!item) continue;
+      // Click on tool drops it
+      slotEl.addEventListener('click', () => {
+        gameState.selectedSlot = i;
+        dropInstrument(item.id);
+      });
 
-        const slotEl = document.createElement('div');
-        const isActive = (i === gameState.selectedSlot);
-        slotEl.className = `frame-slot-item ${isActive ? 'active' : ''}`;
-        slotEl.setAttribute('data-slot', i);
-        slotEl.setAttribute('data-id', item.id);
-
-        slotEl.innerHTML = `
-          <button class="btn-slot-drop" title="Drop ${item.shortName} [D]" data-id="${item.id}">D</button>
-          <img src="${item.image}" alt="${item.name}" class="slot-tool-img">
-          <span class="slot-key-label">${item.keyLabel}</span>
-          <div class="slot-tooltip">${item.shortName} [Click or press D to Drop]</div>
-        `;
-
-        // Click slot selects it
-        slotEl.addEventListener('click', (e) => {
-          if (e.target.closest('.btn-slot-drop')) return;
-          gameState.selectedSlot = i;
-          updatePlayerFrameUI();
-        });
-
-        // Drop button click
-        const dropBtn = slotEl.querySelector('.btn-slot-drop');
-        if (dropBtn) {
-          dropBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            dropInstrument(item.id);
-          });
-        }
-
-        playerFrameSlots.appendChild(slotEl);
-      } else {
-        // Empty slot
-        const emptyEl = document.createElement('div');
-        emptyEl.className = 'frame-slot-empty';
-        emptyEl.innerHTML = `<span class="empty-slot-num">[${i + 1}]</span><span>EMPTY</span>`;
-        playerFrameSlots.appendChild(emptyEl);
-      }
-    }
+      playerFrameSlots.appendChild(slotEl);
+    });
 
     // Sync inventory map for workbench compatibility
     marketCatalog.forEach(it => {
@@ -742,7 +705,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     playRadioBeep(520, 0.12, 'sine');
-    showToast(`Dropped ${itemName} from frame. Available to EQUIP in Market.`, '📦');
+    showToast(`Dropped ${itemName}. Available to EQUIP in Market.`, '📦');
 
     updatePlayerFrameUI();
     renderMarketplace();
@@ -752,7 +715,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- EQUIP INSTRUMENT ACTION (FROM MARKET) ---
   function equipInstrument(itemId) {
     if (gameState.playerFrame.length >= 5) {
-      alert("Player frame is full (5/5 instruments). Press [D] to drop an instrument first!");
+      alert("Inventory frame full (maximum 5 instruments). Press [D] to drop an instrument first!");
       return;
     }
 
@@ -765,7 +728,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const itemName = item ? item.shortName : itemId;
 
     playSuccessChime();
-    showToast(`Equipped ${itemName} to player frame.`, '🎒');
+    showToast(`Equipped ${itemName} to frame.`, '🎒');
 
     updatePlayerFrameUI();
     renderMarketplace();
