@@ -1669,12 +1669,164 @@ document.addEventListener('DOMContentLoaded', () => {
   const chkSadmAssembly = document.getElementById('chkSadmAssembly');
   const chkSadmIcon = document.getElementById('chkSadmIcon');
   const btnFacilitySettings = document.getElementById('btnFacilitySettings');
+  const btnFacilityRestart = document.getElementById('btnFacilityRestart');
+  const btnFacilityQuit = document.getElementById('btnFacilityQuit');
+  const btnSettingsRestartMission = document.getElementById('btnSettingsRestartMission');
+  const btnSettingsQuitMenu = document.getElementById('btnSettingsQuitMenu');
 
   if (btnFacilitySettings) {
     btnFacilitySettings.addEventListener('click', () => {
       playClick();
+      if (document.pointerLockElement) {
+        document.exitPointerLock?.();
+      }
       captureBaselineSettings();
       showScreen('settings');
+    });
+  }
+
+  function performFullMissionRestart() {
+    playClick();
+
+    // 1. Clear saved progress in localStorage
+    try {
+      localStorage.removeItem(SAVE_KEY);
+    } catch (e) {
+      console.warn('Auto-save clearance error:', e);
+    }
+
+    // 2. Clear state variables
+    resetGameState();
+
+    // 3. Reset 3D interactive bay instances if active
+    if (workbench3DInstance) {
+      try { workbench3DInstance.destroy(); } catch (e) {}
+      workbench3DInstance = null;
+    }
+    if (sadm3DInstance) {
+      try { sadm3DInstance.destroy(); } catch (e) {}
+      sadm3DInstance = null;
+    }
+
+    // 4. Reset Facility 3D room player coordinates and telemetry visuals
+    if (facilityRoomInstance) {
+      if (facilityRoomInstance.player) {
+        facilityRoomInstance.player.pos.set(0, 1.7, 4.2);
+        facilityRoomInstance.player.yaw = 0;
+        facilityRoomInstance.player.pitch = 0;
+      }
+      if (facilityRoomInstance.camera) {
+        facilityRoomInstance.camera.position.set(0, 1.7, 4.2);
+        facilityRoomInstance.camera.rotation.set(0, 0, 0);
+      }
+      if (typeof facilityRoomInstance.updateMissionVisuals === 'function') {
+        facilityRoomInstance.updateMissionVisuals(gameState);
+      }
+    }
+
+    // 5. Close any open overlays or modals
+    closeAllModals();
+
+    // 6. Reset HUD indicators & frames
+    const hudTopBudget = document.getElementById('hudTopBudget');
+    if (hudTopBudget) hudTopBudget.textContent = '150000.00';
+    const marketRemainingBudget = document.getElementById('marketRemainingBudget');
+    if (marketRemainingBudget) marketRemainingBudget.textContent = '$150,000';
+
+    updatePlayerFrameUI();
+    updateMissionChecklistUI();
+    updateSessionSheetUI();
+    renderMarketplace();
+    updateWorkbenchUI();
+    updateContinueButtonState();
+
+    // Reset comms dialogue sequencer
+    commsStep = 0;
+    commsActive = false;
+
+    // Reset task badges on HUD
+    if (hudMainTaskCard) hudMainTaskCard.classList.remove('completed');
+    if (mainTaskStatusBadge) {
+      mainTaskStatusBadge.textContent = 'PENDING CHECK-IN';
+      mainTaskStatusBadge.classList.remove('completed');
+      mainTaskStatusBadge.classList.add('pending');
+    }
+    if (mainTaskHint) {
+      mainTaskHint.textContent = 'Walk to Desk 01 and check in on the Computer to begin.';
+    }
+    if (subtaskCard01) {
+      subtaskCard01.classList.remove('active', 'done');
+      subtaskCard01.classList.add('locked');
+    }
+    if (subtaskPill01) subtaskPill01.textContent = 'LOCKED';
+    if (subtaskCard02) {
+      subtaskCard02.classList.remove('active', 'done');
+      subtaskCard02.classList.add('locked');
+    }
+    if (subtaskPill02) subtaskPill02.textContent = 'LOCKED';
+
+    playSuccessChime();
+    showToast('MISSION RESTARTED: Clean slate initialized. Budget reset to $150,000.00.', '🔄');
+  }
+
+  function performQuitToMenu() {
+    playClick();
+    // Auto-save current progress so Continue is available on menu
+    autoSaveGame();
+
+    // Release pointer lock
+    if (document.pointerLockElement) {
+      document.exitPointerLock?.();
+    }
+
+    // Close any open modals
+    closeAllModals();
+
+    // Navigate to menu
+    showScreen('menu');
+    updateContinueButtonState();
+    showToast('Returned to Main Menu. Mission progress auto-saved.', '🚪');
+  }
+
+  if (btnFacilityRestart) {
+    btnFacilityRestart.addEventListener('click', (e) => {
+      e.stopPropagation();
+      playClick();
+      if (document.pointerLockElement) {
+        document.exitPointerLock?.();
+      }
+      showConfirmation(
+        'RESTART MISSION FROM SCRATCH? All saved progress, inventory, and telemetry will be reset. Budget restores to $150,000.00.',
+        () => {
+          performFullMissionRestart();
+        }
+      );
+    });
+  }
+
+  if (btnFacilityQuit) {
+    btnFacilityQuit.addEventListener('click', (e) => {
+      e.stopPropagation();
+      performQuitToMenu();
+    });
+  }
+
+  if (btnSettingsRestartMission) {
+    btnSettingsRestartMission.addEventListener('click', () => {
+      playClick();
+      showConfirmation(
+        'RESTART MISSION FROM SCRATCH? All saved progress, inventory, and telemetry will be reset. Budget restores to $150,000.00.',
+        () => {
+          performFullMissionRestart();
+          showScreen('facility');
+        }
+      );
+    });
+  }
+
+  if (btnSettingsQuitMenu) {
+    btnSettingsQuitMenu.addEventListener('click', () => {
+      performQuitToMenu();
     });
   }
 
@@ -1720,9 +1872,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // When both subtasks are finished, update the top HUD to reflect Mandatory Check-Out
+    const mainTaskEl = document.getElementById('hudMainTaskText');
+    const subTaskEl = document.getElementById('hudSubTaskText');
     if (gameState.subtask01Complete && gameState.subtask02Complete) {
-      const mainTaskEl = document.getElementById('hudMainTaskText');
-      const subTaskEl = document.getElementById('hudSubTaskText');
       if (mainTaskEl) {
         mainTaskEl.textContent = "ALL REPAIRS VERIFIED: MANDATORY SHIFT CHECK-OUT";
         mainTaskEl.style.color = "#10b981";
@@ -1730,6 +1882,15 @@ document.addEventListener('DOMContentLoaded', () => {
       if (subTaskEl) {
         subTaskEl.textContent = "Return to Computer Terminal to sign out and log mission shift";
         subTaskEl.style.color = "#38bdf8";
+      }
+    } else {
+      if (mainTaskEl) {
+        mainTaskEl.textContent = "Take controlled of mechanical department";
+        mainTaskEl.style.color = "";
+      }
+      if (subTaskEl) {
+        subTaskEl.textContent = "Fixed-head star tracker & rate gyro assembly";
+        subTaskEl.style.color = "";
       }
     }
 

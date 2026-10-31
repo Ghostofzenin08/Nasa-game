@@ -799,13 +799,14 @@ html, body {
 
 .confirmation-question {
   font-family: var(--font-family-base);
-  font-size: clamp(2rem, 3.8vw, 55px);
-  font-weight: 400;
+  font-size: clamp(1.4rem, 2.4vw, 32px);
+  font-weight: 500;
   color: var(--color-text-primary);
-  line-height: normal;
+  line-height: 1.4;
   text-align: center;
-  margin-bottom: clamp(36px, 6.5vh, 65px);
-  white-space: nowrap;
+  margin-bottom: clamp(28px, 4.5vh, 48px);
+  white-space: normal;
+  max-width: 90%;
 }
 
 .confirmation-actions {
@@ -2920,6 +2921,87 @@ html, body {
 .hud-cog-btn svg {
   width: 22px;
   height: 22px;
+}
+
+/* Facility HUD Restart & Quit Actions */
+.hud-action-pill-btn {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(17, 17, 19, 0.35);
+  color: #111113;
+  height: 30px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  outline: none;
+  backdrop-filter: blur(4px);
+  user-select: none;
+}
+.hud-action-pill-btn .hud-btn-svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.hud-action-pill-btn.restart:hover {
+  background: #fee2e2;
+  border-color: #ef4444;
+  color: #b91c1c;
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.25);
+}
+.hud-action-pill-btn.quit:hover {
+  background: #e0f2fe;
+  border-color: #0284c7;
+  color: #0369a1;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.25);
+}
+
+/* Settings Screen Mission Actions */
+.settings-mission-group {
+  margin-top: 15px;
+  padding-top: 15px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.2);
+}
+.settings-mission-actions-row {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+.settings-mission-btn {
+  flex: 1;
+  height: 48px;
+  background: rgba(1, 0, 6, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-family-base);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+.settings-mission-btn .btn-inline-icon {
+  width: 16px;
+  height: 16px;
+}
+.settings-mission-btn.restart-mission-btn:hover {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+.settings-mission-btn.quit-mission-btn:hover {
+  background: rgba(56, 189, 248, 0.15);
+  border-color: #38bdf8;
+  color: #38bdf8;
 }
 
 /* Controls list (Top Left - Matching Screenshot) */
