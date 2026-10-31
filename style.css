@@ -602,6 +602,57 @@ html, body {
   opacity: 1;
 }
 
+/* Audio Enable/Disable Toggle in Settings */
+.settings-toggle-box {
+  width: 100%;
+  max-width: 580px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.settings-audio-toggle-btn {
+  width: 100%;
+  height: 100%;
+  background: var(--color-box-bg);
+  border: 1px solid #ffffff;
+  color: #ffffff;
+  font-family: var(--font-family-base);
+  font-size: clamp(14px, 1.4vw, 18px);
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.settings-audio-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: #00a2ff;
+}
+
+.settings-audio-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+  transition: all 0.25s;
+}
+
+.settings-audio-dot.dot-off {
+  background: #dc2626;
+  box-shadow: 0 0 8px rgba(220, 38, 38, 0.6);
+}
+
+.settings-audio-dot.dot-on {
+  background: #22c55e;
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.9);
+}
+
 /* Custom Sliders matching Figma exact Slider SVG */
 .settings-slider-wrapper {
   width: 100%;

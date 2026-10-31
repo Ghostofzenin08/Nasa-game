@@ -65,6 +65,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const audioIconOn = document.getElementById('audioIconOn');
   const audioIconOff = document.getElementById('audioIconOff');
   const audioStatusText = document.getElementById('audioStatusText');
+  const settingAudioToggle = document.getElementById('settingAudioToggle');
+  const settingAudioDot = document.getElementById('settingAudioDot');
+  const settingAudioStatusText = document.getElementById('settingAudioStatusText');
 
   // --- Screens ---
   const screens = {
@@ -78,6 +81,8 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   let facilityRoomInstance = null;
+  let activeScreenKey = 'menu';
+  let screenBeforeSettings = 'menu';
 
   // --- Audio Logic ---
   let isAudioMuted = true;
@@ -119,6 +124,12 @@ document.addEventListener('DOMContentLoaded', () => {
         audioStatusText.textContent = 'OFF';
         audioStatusText.style.color = 'rgba(255, 255, 255, 0.4)';
       }
+      if (settingAudioStatusText) {
+        settingAudioStatusText.textContent = 'AUDIO: DISABLED (CLICK TO ENABLE)';
+      }
+      if (settingAudioDot) {
+        settingAudioDot.className = 'settings-audio-dot dot-off';
+      }
     } else {
       if (audioIconOn) audioIconOn.classList.remove('hidden');
       if (audioIconOff) audioIconOff.classList.add('hidden');
@@ -126,10 +137,18 @@ document.addEventListener('DOMContentLoaded', () => {
         audioStatusText.textContent = 'ON';
         audioStatusText.style.color = '#ffffff';
       }
+      if (settingAudioStatusText) {
+        settingAudioStatusText.textContent = 'AUDIO: ENABLED (CLICK TO MUTE)';
+      }
+      if (settingAudioDot) {
+        settingAudioDot.className = 'settings-audio-dot dot-on';
+      }
     }
   }
 
   if (audioToggleBtn) audioToggleBtn.addEventListener('click', toggleAudio);
+  if (settingAudioToggle) settingAudioToggle.addEventListener('click', toggleAudio);
+  updateAudioUI();
 
   document.body.addEventListener('click', () => {
     getAudioContext();
@@ -144,6 +163,11 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- Screen Navigation ---
   function showScreen(screenKey) {
     playClick();
+
+    if (screenKey === 'settings') {
+      screenBeforeSettings = activeScreenKey;
+    }
+    activeScreenKey = screenKey;
 
     if (facilityRoomInstance && screenKey !== 'facility') {
       facilityRoomInstance.stop();
@@ -1270,21 +1294,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function handleSettingsBack() {
     playClick();
+    const returnTarget = screenBeforeSettings || 'menu';
     if (hasSettingsChanged()) {
       showConfirmation('Really Wants save changes ?', () => {
         applySettings();
         captureBaselineSettings();
-        showScreen('menu');
+        showScreen(returnTarget);
       }, () => {
         if (settingPlayerName) settingPlayerName.value = baselineSettings.playerName;
         if (sliderMasterVolume) sliderMasterVolume.value = baselineSettings.masterVolume;
         if (sliderHorizSens) sliderHorizSens.value = baselineSettings.horizSens;
         if (sliderVertSens) sliderVertSens.value = baselineSettings.vertSens;
         if (sliderInstrumentVolume) sliderInstrumentVolume.value = baselineSettings.instrumentVolume;
-        showScreen('menu');
+        showScreen(returnTarget);
       });
     } else {
-      showScreen('menu');
+      showScreen(returnTarget);
     }
   }
 

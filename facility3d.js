@@ -172,11 +172,6 @@ class FacilityFPSRoom {
     desk01Light.position.set(4.5, 3.2, 0);
     this.scene.add(desk01Light);
 
-    // East Wall Digital Clock Accent Light
-    const eastClockLight = new THREE.PointLight(0x014baa, 0.6, 8);
-    eastClockLight.position.set(5.2, 2.4, 0);
-    this.scene.add(eastClockLight);
-
     // Soft Entrance Fill Light
     const fillLight = new THREE.DirectionalLight(0xffffff, 0.35);
     fillLight.position.set(0, 3.5, 6);
@@ -257,9 +252,6 @@ class FacilityFPSRoom {
     eastWall.position.set(W / 2, H / 2, 0);
     eastWall.receiveShadow = true;
     this.scene.add(eastWall);
-
-    // --- 4. EAST WALL: DIGITAL DOUBLE-BORDER CLOCK ---
-    this.createEastWallDigitalClock(W / 2 - 0.04, 2.5, 0);
 
     // --- 5. INITIAL BLACK DESK (West Wall - Preserved) ---
     this.createInitialDesk();
@@ -1256,13 +1248,6 @@ class FacilityFPSRoom {
 
       const delta = Math.min((time - this.lastTime) / 1000, 0.1); // Clamp delta to prevent tunneling
       this.lastTime = time;
-
-      // Update Digital Clock once per second
-      const currentSec = Math.floor(time / 1000);
-      if (currentSec !== this.lastClockSec) {
-        this.lastClockSec = currentSec;
-        this.updateClockTexture();
-      }
 
       this.updatePhysics(delta);
       this.renderer.render(this.scene, this.camera);
