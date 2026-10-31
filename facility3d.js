@@ -756,6 +756,7 @@ class FacilityFPSRoom {
   // --- Real NASA .GLB Loader: STANDING SOLIDLY ON TABLE WITH 100% ORIGINAL TEXTURES ---
   loadHubbleTelescopeStandingOnTable() {
     const gltfLoaderClass = window.THREE?.GLTFLoader || THREE.GLTFLoader;
+    const dracoLoaderClass = window.THREE?.DRACOLoader || THREE.DRACOLoader;
 
     if (typeof gltfLoaderClass === 'undefined') {
       setTimeout(() => this.loadHubbleTelescopeStandingOnTable(), 80);
@@ -763,58 +764,119 @@ class FacilityFPSRoom {
     }
 
     const loader = new gltfLoaderClass();
-    // Prioritize embedded Data URI so CORS on file:/// never blocks the original NASA GLB!
-    const modelSource = window.HUBBLE_GLB_DATA || '3D-assets/Hubble Space Telescope (A).glb';
+
+    // Attach DRACOLoader to decode KHR_draco_mesh_compression
+    if (typeof dracoLoaderClass !== 'undefined') {
+      const dracoLoader = new dracoLoaderClass();
+      const dracoPath = (window.location.protocol === 'file:')
+        ? 'assets/js/draco/'
+        : 'https://www.gstatic.com/draco/versioned/decoders/1.4.3/';
+      dracoLoader.setDecoderPath(dracoPath);
+      loader.setDRACOLoader(dracoLoader);
+    }
+
+    const onModelSuccess = (gltf) => {
+      const model = gltf.scene;
+
+      // 1. Compute raw bounding box of the unscaled original mesh
+      const rawBox = new THREE.Box3().setFromObject(model);
+      const rawSize = rawBox.getSize(new THREE.Vector3());
+      const maxDim = Math.max(rawSize.x, rawSize.y, rawSize.z);
+
+      // 2. Scale factor so telescope is exactly 1.65m long to fit cleanly on the 2.4m table
+      const targetLength = 1.65;
+      const s = targetLength / (maxDim || 1);
+      model.scale.set(s, s, s);
+
+      // 3. Recompute bounding box after scale
+      const box = new THREE.Box3().setFromObject(model);
+      const center = box.getCenter(new THREE.Vector3());
+
+      // 4. Center horizontally on table (X=0, Z=0)
+      model.position.x = -center.x;
+      model.position.z = -center.z;
+
+      // 5. CRITICAL: Rest solidly inside the cradle saddles on the table!
+      // Table top is at Y = 0.88m, cradle supports rest at Y = 0.935m.
+      // Lowest point of the telescope mesh (box.min.y) sits flush at Y = 0.935m!
+      // ZERO FLOATING - 100% STANDING ON TABLE!
+      const cradleRestY = 0.935;
+      model.position.y += (cradleRestY - box.min.y);
+
+      // 6. PRESERVE 100% OF THE ORIGINAL NASA TEXTURES & MATERIALS
+      model.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+          if (child.material) {
+            child.material.needsUpdate = true;
+          }
+        }
+      });
+
+      this.scene.add(model);
+      this.hubbleModel = model;
+      console.log('Real NASA Hubble GLB loaded with 100% original textures and standing solidly on table!');
+    };
+
+    // Helper: Decode base64 data URI to ArrayBuffer for immediate in-memory parsing
+    const parseBase64Data = (dataUri) => {
+      try {
+        const base64Index = dataUri.indexOf('base64,');
+        if (base64Index === -1) return null;
+        const b64 = dataUri.substring(base64Index + 7);
+        const binStr = window.atob(b64);
+        const len = binStr.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          bytes[i] = binStr.charCodeAt(i);
+        }
+        return bytes.buffer;
+      } catch (e) {
+        console.warn('Base64 decode failed:', e);
+        return null;
+      }
+    };
+
+    // Attempt 1: Parse from in-memory Base64 (instant, zero network latency)
+    if (window.HUBBLE_GLB_DATA) {
+      const buffer = parseBase64Data(window.HUBBLE_GLB_DATA);
+      if (buffer) {
+        loader.parse(
+          buffer,
+          '',
+          (gltf) => onModelSuccess(gltf),
+          (parseErr) => {
+            console.warn('loader.parse base64 failed, falling back to network file:', parseErr);
+            this.loadHubbleFromFile(loader, onModelSuccess);
+          }
+        );
+        return;
+      }
+    }
+
+    // Attempt 2: Load via network file
+    this.loadHubbleFromFile(loader, onModelSuccess);
+  }
+
+  loadHubbleFromFile(loader, onModelSuccess) {
+    const primaryUrl = '3D-assets/hubble.glb';
+    const fallbackUrl = '3D-assets/Hubble%20Space%20Telescope%20(A).glb';
 
     loader.load(
-      modelSource,
-      (gltf) => {
-        const model = gltf.scene;
-
-        // 1. Compute raw bounding box of the unscaled original mesh
-        const rawBox = new THREE.Box3().setFromObject(model);
-        const rawSize = rawBox.getSize(new THREE.Vector3());
-        const maxDim = Math.max(rawSize.x, rawSize.y, rawSize.z);
-
-        // 2. Scale factor so telescope is exactly 1.65m long to fit cleanly on the 2.4m table
-        const targetLength = 1.65;
-        const s = targetLength / maxDim; // ~0.00314
-        model.scale.set(s, s, s);
-
-        // 3. Recompute bounding box after scale
-        const box = new THREE.Box3().setFromObject(model);
-        const center = box.getCenter(new THREE.Vector3());
-
-        // 4. Center horizontally on table (X=0, Z=0)
-        model.position.x = -center.x;
-        model.position.z = -center.z;
-
-        // 5. CRITICAL: Rest solidly inside the cradle saddles on the table!
-        // Cradle saddle support rests at Y = 1.03m.
-        // Lowest point of the telescope mesh (box.min.y) sits flush at Y = 1.03m!
-        // ZERO FLOATING - 100% STANDING ON TABLE!
-        const cradleRestY = 1.03;
-        model.position.y = cradleRestY - box.min.y;
-
-        // 6. PRESERVE 100% OF THE ORIGINAL NASA TEXTURES & MATERIALS
-        // Enable shadows and ensure sRGB color fidelity without overriding any textures!
-        model.traverse((child) => {
-          if (child.isMesh) {
-            child.castShadow = true;
-            child.receiveShadow = true;
-            if (child.material) {
-              child.material.needsUpdate = true;
-            }
-          }
-        });
-
-        this.scene.add(model);
-        this.hubbleModel = model;
-        console.log('Real NASA Hubble GLB loaded with 100% original textures and standing solidly on table!');
-      },
+      primaryUrl,
+      (gltf) => onModelSuccess(gltf),
       undefined,
-      (err) => {
-        console.error('GLB load error:', err);
+      (err1) => {
+        console.warn('Could not load hubble.glb, trying fallback URL:', err1);
+        loader.load(
+          fallbackUrl,
+          (gltf2) => onModelSuccess(gltf2),
+          undefined,
+          (err2) => {
+            console.error('All Hubble GLB loader attempts failed:', err2);
+          }
+        );
       }
     );
   }
@@ -861,7 +923,7 @@ class FacilityFPSRoom {
     });
   }
 
-  // --- CONTROLS SETUP (WASD + ARROW KEYS + POINTER LOCK) ---
+  // --- CONTROLS SETUP (WASD + ARROW KEYS + POINTER LOCK + MOUSE DRAG) ---
   setupControls() {
     const canvas = this.renderer.domElement;
     const lockPrompt = document.getElementById('hudLockPrompt');
@@ -870,7 +932,7 @@ class FacilityFPSRoom {
     canvas.addEventListener('click', () => {
       const anyModalOpen = document.querySelector('.facility-modal-backdrop:not(.hidden)');
       if (!anyModalOpen) {
-        canvas.requestPointerLock();
+        try { canvas.requestPointerLock(); } catch(e) {}
       }
     });
 
@@ -884,19 +946,69 @@ class FacilityFPSRoom {
       }
     });
 
-    // 360° Mouse look when locked
-    document.addEventListener('mousemove', (e) => {
-      if (!this.isLocked) return;
+    // Mouse drag support when pointer lock is not active (or trackpad use)
+    let isMouseDown = false;
+    let lastMouseX = 0;
+    let lastMouseY = 0;
 
-      const sensitivity = 0.0022;
-      this.player.yaw -= e.movementX * sensitivity;
-      this.player.pitch -= e.movementY * sensitivity;
-
-      const maxPitch = Math.PI / 2.2;
-      this.player.pitch = Math.max(-maxPitch, Math.min(maxPitch, this.player.pitch));
+    canvas.addEventListener('mousedown', (e) => {
+      isMouseDown = true;
+      lastMouseX = e.clientX;
+      lastMouseY = e.clientY;
     });
 
-    // KEYDOWN: Handles WASD + ALL ARROW KEYS + SHIFT + E
+    window.addEventListener('mouseup', () => {
+      isMouseDown = false;
+    });
+
+    // 360° Mouse look (Works both when locked AND when dragging)
+    window.addEventListener('mousemove', (e) => {
+      const maxPitch = Math.PI / 2.2;
+
+      if (this.isLocked) {
+        const sensitivity = 0.0022;
+        this.player.yaw -= e.movementX * sensitivity;
+        this.player.pitch -= e.movementY * sensitivity;
+        this.player.pitch = Math.max(-maxPitch, Math.min(maxPitch, this.player.pitch));
+      } else if (isMouseDown) {
+        const dx = e.clientX - lastMouseX;
+        const dy = e.clientY - lastMouseY;
+        lastMouseX = e.clientX;
+        lastMouseY = e.clientY;
+
+        const sensitivity = 0.0035;
+        this.player.yaw -= dx * sensitivity;
+        this.player.pitch -= dy * sensitivity;
+        this.player.pitch = Math.max(-maxPitch, Math.min(maxPitch, this.player.pitch));
+      }
+    });
+
+    // Touch support for mobile/trackpad drag
+    let lastTouchX = 0;
+    let lastTouchY = 0;
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 0) {
+        lastTouchX = e.touches[0].clientX;
+        lastTouchY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 0) {
+        const dx = e.touches[0].clientX - lastTouchX;
+        const dy = e.touches[0].clientY - lastTouchY;
+        lastTouchX = e.touches[0].clientX;
+        lastTouchY = e.touches[0].clientY;
+
+        const sensitivity = 0.0035;
+        this.player.yaw -= dx * sensitivity;
+        this.player.pitch -= dy * sensitivity;
+        const maxPitch = Math.PI / 2.2;
+        this.player.pitch = Math.max(-maxPitch, Math.min(maxPitch, this.player.pitch));
+      }
+    }, { passive: true });
+
+    // KEYDOWN: Handles WASD + ALL ARROW KEYS + SHIFT + Q/C + E
     window.addEventListener('keydown', (e) => {
       // Don't capture keys if typing into an input field
       const activeTag = document.activeElement?.tagName?.toLowerCase();
@@ -913,27 +1025,21 @@ class FacilityFPSRoom {
       if (code === 'KeyS' || key === 's' || key === 'S' || code === 'ArrowDown' || key === 'ArrowDown') {
         this.keys.backward = true;
       }
-      // STRAFE LEFT / TURN LEFT
-      if (code === 'KeyA' || key === 'a' || key === 'A') {
+      // MOVE LEFT (STRAFE): A or ArrowLeft
+      if (code === 'KeyA' || key === 'a' || key === 'A' || code === 'ArrowLeft' || key === 'ArrowLeft') {
         this.keys.left = true;
       }
-      if (code === 'ArrowLeft' || key === 'ArrowLeft') {
-        if (this.isLocked) {
-          this.keys.left = true; // Strafe left if mouse is locked
-        } else {
-          this.keys.turnLeft = true; // Rotate camera if keyboard only
-        }
-      }
-      // STRAFE RIGHT / TURN RIGHT
-      if (code === 'KeyD' || key === 'd' || key === 'D') {
+      // MOVE RIGHT (STRAFE): D or ArrowRight
+      if (code === 'KeyD' || key === 'd' || key === 'D' || code === 'ArrowRight' || key === 'ArrowRight') {
         this.keys.right = true;
       }
-      if (code === 'ArrowRight' || key === 'ArrowRight') {
-        if (this.isLocked) {
-          this.keys.right = true; // Strafe right if mouse is locked
-        } else {
-          this.keys.turnRight = true; // Rotate camera if keyboard only
-        }
+      // KEYBOARD ROTATION: Q / Z (Turn Left)
+      if (code === 'KeyQ' || key === 'q' || key === 'Q' || code === 'KeyZ' || key === 'z' || key === 'Z') {
+        this.keys.turnLeft = true;
+      }
+      // KEYBOARD ROTATION: C (Turn Right)
+      if (code === 'KeyC' || key === 'c' || key === 'C') {
+        this.keys.turnRight = true;
       }
       // SPRINT
       if (e.shiftKey || code === 'ShiftLeft' || code === 'ShiftRight') {
@@ -956,18 +1062,16 @@ class FacilityFPSRoom {
       if (code === 'KeyS' || key === 's' || key === 'S' || code === 'ArrowDown' || key === 'ArrowDown') {
         this.keys.backward = false;
       }
-      if (code === 'KeyA' || key === 'a' || key === 'A') {
+      if (code === 'KeyA' || key === 'a' || key === 'A' || code === 'ArrowLeft' || key === 'ArrowLeft') {
         this.keys.left = false;
       }
-      if (code === 'ArrowLeft' || key === 'ArrowLeft') {
-        this.keys.left = false;
+      if (code === 'KeyD' || key === 'd' || key === 'D' || code === 'ArrowRight' || key === 'ArrowRight') {
+        this.keys.right = false;
+      }
+      if (code === 'KeyQ' || key === 'q' || key === 'Q' || code === 'KeyZ' || key === 'z' || key === 'Z') {
         this.keys.turnLeft = false;
       }
-      if (code === 'KeyD' || key === 'd' || key === 'D') {
-        this.keys.right = false;
-      }
-      if (code === 'ArrowRight' || key === 'ArrowRight') {
-        this.keys.right = false;
+      if (code === 'KeyC' || key === 'c' || key === 'C') {
         this.keys.turnRight = false;
       }
       if (!e.shiftKey && (code === 'ShiftLeft' || code === 'ShiftRight')) {
@@ -1025,7 +1129,7 @@ class FacilityFPSRoom {
 
   // --- Physics & Smooth Collision Sliding ---
   updatePhysics(delta) {
-    // Keyboard rotation if turning with Arrow keys (when mouse not locked)
+    // Keyboard rotation if turning with Q/Z or C
     if (this.keys.turnLeft) {
       this.player.yaw += this.player.turnSpeed * delta;
     }
@@ -1033,28 +1137,33 @@ class FacilityFPSRoom {
       this.player.yaw -= this.player.turnSpeed * delta;
     }
 
-    let moveX = 0;
-    let moveZ = 0;
+    let fwd = 0;
+    let strafe = 0;
 
     const currentSpeed = this.player.speed * (this.keys.sprint ? this.player.sprintMult : 1.0);
 
-    if (this.keys.forward) moveZ -= 1;
-    if (this.keys.backward) moveZ += 1;
-    if (this.keys.left) moveX -= 1;
-    if (this.keys.right) moveX += 1;
+    if (this.keys.forward) fwd += 1;
+    if (this.keys.backward) fwd -= 1;
+    if (this.keys.left) strafe -= 1;
+    if (this.keys.right) strafe += 1;
 
-    const len = Math.hypot(moveX, moveZ);
+    const len = Math.hypot(fwd, strafe);
     if (len > 0) {
-      moveX /= len;
-      moveZ /= len;
+      fwd /= len;
+      strafe /= len;
 
-      const cos = Math.cos(this.player.yaw);
-      const sin = Math.sin(this.player.yaw);
-      const worldMoveX = (moveX * cos - moveZ * sin) * currentSpeed * delta;
-      const worldMoveZ = (moveX * sin + moveZ * cos) * currentSpeed * delta;
+      // Absolute correct Three.js directional vectors based on player yaw
+      // Standard camera orientation with order 'YXZ':
+      // At yaw = 0, camera looks along -Z (North).
+      // At yaw = -PI/2 (turned 90° right), camera looks along +X (East).
+      const forwardX = -Math.sin(this.player.yaw);
+      const forwardZ = -Math.cos(this.player.yaw);
+      const rightX = Math.cos(this.player.yaw);
+      const rightZ = -Math.sin(this.player.yaw);
 
-      this.player.vel.x = worldMoveX;
-      this.player.vel.z = worldMoveZ;
+      const speed = currentSpeed * delta;
+      this.player.vel.x = (forwardX * fwd + rightX * strafe) * speed;
+      this.player.vel.z = (forwardZ * fwd + rightZ * strafe) * speed;
 
       this.bobTimer += delta * (this.keys.sprint ? 14 : 9);
       this.camera.position.y = this.player.height + Math.sin(this.bobTimer) * 0.035;

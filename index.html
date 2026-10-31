@@ -8,17 +8,23 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Tektur:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <!-- Three.js Library & GLTF / STL Loaders for 3D FPS Facility Room -->
+  <!-- Three.js Library & Loaders (Draco, GLTF, STL) for 3D FPS Facility Room -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="assets/js/DRACOLoader.js"></script>
+  <script>
+    if (typeof THREE !== 'undefined' && !THREE.DRACOLoader) {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"><\/script>');
+    }
+  </script>
   <script src="assets/js/GLTFLoader.js"></script>
-  <script src="assets/js/STLLoader.js"></script>
-  <!-- Embedded Real NASA Hubble GLB Data (Ensures 100% original textures load even on local file:// without CORS issues) -->
-  <script src="assets/js/hubbleGlbData.js"></script>
   <script>
     if (typeof THREE !== 'undefined' && !THREE.GLTFLoader) {
       document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"><\/script>');
     }
   </script>
+  <script src="assets/js/STLLoader.js"></script>
+  <!-- Embedded Real NASA Hubble GLB Data (Ensures 100% original textures load even without network) -->
+  <script src="assets/js/hubbleGlbData.js"></script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -434,8 +440,8 @@
 
       <!-- Center Click to Focus Prompt -->
       <div id="hudLockPrompt" class="fps-center-prompt">
-        <p class="fps-prompt-title">CLICK SCREEN TO CONTROL CAMERA</p>
-        <p class="fps-prompt-sub">[WASD] Walk | [MOUSE] Look Around (360°) | [SHIFT] Sprint</p>
+        <p class="fps-prompt-title">CLICK SCREEN OR DRAG TO LOOK AROUND</p>
+        <p class="fps-prompt-sub">[WASD / ARROW KEYS] Walk | [MOUSE / DRAG] 360° Look | [SHIFT] Sprint</p>
       </div>
 
       <!-- Context Interaction Prompt (Dynamic per object) -->
@@ -446,11 +452,12 @@
 
       <!-- Bottom Controls Guide -->
       <div class="fps-bottom-bar">
-        <span>[W A S D] MOVE</span>
-        <span>[MOUSE] LOOK</span>
+        <span>[WASD / ARROWS] MOVE</span>
+        <span>[MOUSE / DRAG] LOOK</span>
         <span>[E] INTERACT</span>
         <span>[SHIFT] SPRINT</span>
-        <span>[ESC] RELEASE MOUSE</span>
+        <span>[Q / C] ROTATE</span>
+        <span>[ESC] RELEASE</span>
       </div>
     </div>
   </section>
