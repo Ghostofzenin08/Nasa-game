@@ -1,13 +1,14 @@
 /**
  * Horizon-X | NASA Space Mission Design Game
  * 3D FPS Room of Facility
- * Dictated Specifications:
- * - Floor: #463f3a with 10% white #ffffff grid lines
- * - Ceiling: Unchanged
- * - Walls (North, South, East, West): #353535
+ * Specifications:
+ * - Walls (All 4: North, East, West, South): Figma Node 401:8 Theme
+ *   Base: #F8F3F0 | Top Trim: #014BAA | Bottom Trim: #014BAA
+ * - Floor: #463F3A with 10% white #FFFFFF grid lines
+ * - Ceiling: Unchanged (#F3EEE0)
  * - East Wall: Digital rectangular double border with live HRS : MIN : SEC clock (00 : 00 : 00)
- * - Objects: Initial black desk remains + One new black slab in the center with nothing on top
- * - Lighting: Auto-adjusted for crisp visibility
+ * - Room Objects: Initial black desk + Center black slab with nothing on top
+ * - Controls: 360° Mouse Look (Pointer Lock) + WASD walking + Sprint + Collisions
  */
 
 class FacilityFPSRoom {
@@ -22,7 +23,7 @@ class FacilityFPSRoom {
     // Player State
     this.player = {
       height: 1.7, // eye level in meters
-      pos: { x: 0, y: 1.7, z: 5.0 }, // Spawns near entrance facing North
+      pos: { x: 0, y: 1.7, z: 5.0 }, // Spawns near entrance looking North
       vel: { x: 0, y: 0, z: 0 },
       yaw: 0,   // Facing North (-Z)
       pitch: 0,
@@ -89,7 +90,7 @@ class FacilityFPSRoom {
 
     // --- 1. Scene & Camera Setup ---
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x242426); // Dark facility ambient backdrop
+    this.scene.background = new THREE.Color(0x18181c);
 
     const aspect = this.container.clientWidth / this.container.clientHeight || (window.innerWidth / window.innerHeight);
     this.camera = new THREE.PerspectiveCamera(75, aspect, 0.1, 100);
@@ -104,10 +105,10 @@ class FacilityFPSRoom {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.container.appendChild(this.renderer.domElement);
 
-    // --- 3. Lighting (Auto-Adjusted) ---
+    // --- 3. Lighting (Auto-Adjusted for #F8F3F0 / #014BAA Theme) ---
     this.setupLighting();
 
-    // --- 4. Room Geometry (Dictated Colors & Layout) ---
+    // --- 4. Room Geometry ---
     this.buildFacilityRoom();
 
     // --- 5. Event Listeners ---
@@ -117,35 +118,35 @@ class FacilityFPSRoom {
   }
 
   setupLighting() {
-    // Ambient Light (Auto-adjusted for dark walls and floor)
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.85);
+    // Ambient Light
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
     this.scene.add(ambientLight);
 
     // Ceiling Main Downlights
-    const light1 = new THREE.PointLight(0xffffff, 0.9, 16);
+    const light1 = new THREE.PointLight(0xffffff, 0.75, 16);
     light1.position.set(-2.8, 3.8, -2.5);
     light1.castShadow = true;
     light1.shadow.mapSize.width = 1024;
     light1.shadow.mapSize.height = 1024;
     this.scene.add(light1);
 
-    const light2 = new THREE.PointLight(0xffffff, 0.9, 16);
+    const light2 = new THREE.PointLight(0xffffff, 0.75, 16);
     light2.position.set(2.8, 3.8, -2.5);
     light2.castShadow = true;
     this.scene.add(light2);
 
-    // Center Slab Downlight
-    const centerLight = new THREE.PointLight(0xffffff, 0.75, 12);
+    // Center Slab Spotlight
+    const centerLight = new THREE.PointLight(0xffffff, 0.65, 12);
     centerLight.position.set(0, 3.8, 0);
     this.scene.add(centerLight);
 
     // East Wall Digital Clock Accent Light
-    const eastClockLight = new THREE.PointLight(0xffffff, 0.5, 8);
-    eastClockLight.position.set(5.2, 2.5, 0);
+    const eastClockLight = new THREE.PointLight(0x014baa, 0.6, 8);
+    eastClockLight.position.set(5.2, 2.4, 0);
     this.scene.add(eastClockLight);
 
     // Soft Entrance Fill Light
-    const fillLight = new THREE.DirectionalLight(0xffffff, 0.4);
+    const fillLight = new THREE.DirectionalLight(0xffffff, 0.35);
     fillLight.position.set(0, 3.5, 6);
     this.scene.add(fillLight);
   }
@@ -177,7 +178,7 @@ class FacilityFPSRoom {
     gridHelper.position.set(0, 0.005, 0);
     this.scene.add(gridHelper);
 
-    // --- 2. CEILING (Unchanged as requested) ---
+    // --- 2. CEILING (Unchanged) ---
     const ceilingMaterial = new THREE.MeshLambertMaterial({
       color: 0xf3eee0
     });
@@ -190,11 +191,12 @@ class FacilityFPSRoom {
     // Ceiling light fixtures
     this.createCeilingFixtures();
 
-    // --- 3. ALL 4 WALLS (North | East | West | South -> #353535) ---
+    // --- 3. ALL 4 WALLS (Figma Node 401:8 Theme: #014BAA + #F8F3F0) ---
+    const wallTexture = this.generateFacilityWallTexture();
     const wallMaterial = new THREE.MeshStandardMaterial({
-      color: 0x353535,
-      roughness: 0.65,
-      metalness: 0.15,
+      map: wallTexture,
+      roughness: 0.55,
+      metalness: 0.08,
       side: THREE.FrontSide
     });
 
@@ -235,6 +237,40 @@ class FacilityFPSRoom {
 
     // --- 6. CENTER BLACK SLAB (Clean rectangular black slab with nothing on top) ---
     this.createCenterBlackSlab();
+  }
+
+  // Generates wall texture according to Figma Node 401:8 (#014BAA top/bottom trim + #F8F3F0 base)
+  generateFacilityWallTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 1024;
+    const ctx = canvas.getContext('2d');
+
+    // 1. Base Wall Color: #F8F3F0
+    ctx.fillStyle = '#f8f3f0';
+    ctx.fillRect(0, 0, 512, 1024);
+
+    // 2. Top Trim Stripe: #014BAA (8.4% of wall height ~ 86px on 1024px)
+    ctx.fillStyle = '#014baa';
+    ctx.fillRect(0, 0, 512, 86);
+
+    // 3. Bottom Trim Stripe: #014BAA (8.4% of wall height ~ 86px on 1024px)
+    ctx.fillRect(0, 1024 - 86, 512, 86);
+
+    // Subtle crisp border seams between the blue trim and white wall
+    ctx.strokeStyle = 'rgba(1, 75, 170, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 86);
+    ctx.lineTo(512, 86);
+    ctx.moveTo(0, 1024 - 86);
+    ctx.lineTo(512, 1024 - 86);
+    ctx.stroke();
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.ClampToEdgeWrapping;
+    return texture;
   }
 
   // Generates floor texture with #463f3a background and 10% white lines
@@ -284,7 +320,7 @@ class FacilityFPSRoom {
     this.clockTexture = new THREE.CanvasTexture(canvas);
     this.clockTexture.minFilter = THREE.LinearFilter;
 
-    // Render initial clock state (00 : 00 : 00 / real time)
+    // Render initial clock state
     this.updateClockTexture();
 
     const displayMat = new THREE.MeshBasicMaterial({
@@ -327,7 +363,7 @@ class FacilityFPSRoom {
 
     // --- RECTANGULAR DOUBLE BORDER ---
     // Outer Border
-    ctx.strokeStyle = '#ffffff';
+    ctx.strokeStyle = '#014baa';
     ctx.lineWidth = 6;
     ctx.strokeRect(18, 18, W - 36, H - 36);
 
@@ -357,7 +393,7 @@ class FacilityFPSRoom {
     ctx.textBaseline = 'middle';
     ctx.fillText(timeString, W / 2, H / 2 + 18);
 
-    // Secondary Sub-label (00 : 00 : 00 Format Cue)
+    // Secondary Sub-label
     ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
     ctx.font = '400 20px "Tektur", sans-serif';
     ctx.fillText('HRS      :      MIN      :      SEC', W / 2, H - 55);
