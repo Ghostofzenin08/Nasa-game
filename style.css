@@ -2465,11 +2465,11 @@ html, body {
 
 .gauge-target-zone {
   fill: none;
-  stroke: rgba(16, 185, 129, 0.35);
+  stroke: rgba(16, 185, 129, 0.55);
   stroke-width: 14;
-  /* Green zone arc between 28 - 32 N-m on a 45 N-m circle */
-  stroke-dasharray: 45 363.4;
-  stroke-dashoffset: -250;
+  /* Green zone arc between 26.5 - 33.5 N-m on a 45 N-m circle */
+  stroke-dasharray: 64 344.4;
+  stroke-dashoffset: -240;
 }
 
 .gauge-fill {
@@ -3096,4 +3096,244 @@ html, body {
 .btn-drop-market:hover {
   background: #dc2626;
   transform: translateY(-1px);
+}
+
+/* =========================================================================
+   CENTER CALM POINTER ERROR & PROTOCOL NOTIFICATION
+   ========================================================================= */
+.hud-center-calm-alert {
+  position: absolute;
+  top: 57%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 55;
+  pointer-events: none;
+  transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hud-center-calm-alert.hidden {
+  opacity: 0;
+  transform: translate(-50%, -40%);
+  pointer-events: none;
+  display: none !important;
+}
+
+.calm-alert-box {
+  background: rgba(1, 0, 6, 0.96);
+  border: 1px solid #ffffff;
+  padding: 14px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 0 30px rgba(0, 0, 0, 0.95), 0 0 10px rgba(255, 255, 255, 0.15);
+  max-width: 460px;
+  text-align: center;
+}
+
+.calm-alert-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.calm-alert-icon {
+  font-size: 15px;
+}
+
+.calm-alert-title {
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #38bdf8;
+  text-transform: uppercase;
+}
+
+.calm-alert-msg {
+  font-family: var(--font-family-base);
+  font-size: 13px;
+  font-weight: 500;
+  color: #ffffff;
+  line-height: 1.45;
+  letter-spacing: 0.5px;
+}
+
+/* =========================================================================
+   MISSION ACCOMPLISHED DEBRIEF CERTIFICATION MODAL
+   ========================================================================= */
+.debrief-modal-window {
+  max-width: 720px !important;
+}
+
+.debrief-content {
+  padding: 28px 32px !important;
+}
+
+.debrief-banner {
+  text-align: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  padding-bottom: 20px;
+  margin-bottom: 22px;
+}
+
+.debrief-crest {
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: #fbbf24;
+  margin-bottom: 6px;
+}
+
+.debrief-title {
+  font-family: var(--font-family-base);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  color: #ffffff;
+  margin: 0 0 6px 0;
+  text-shadow: 0 0 16px rgba(255, 255, 255, 0.4);
+}
+
+.debrief-subtitle {
+  font-family: var(--font-family-base);
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+  margin: 0;
+  letter-spacing: 1px;
+}
+
+.debrief-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.debrief-stat-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.debrief-stat-lbl {
+  font-family: var(--font-family-base);
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.5);
+  letter-spacing: 1.5px;
+}
+
+.debrief-stat-val {
+  font-family: var(--font-family-base);
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 1px;
+}
+
+.debrief-stat-val.highlight {
+  color: #38bdf8;
+}
+
+.debrief-stat-val.status-green {
+  color: #10b981;
+}
+
+.debrief-tasks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 26px;
+}
+
+.debrief-task-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: rgba(16, 185, 129, 0.06);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  padding: 12px 16px;
+}
+
+.debrief-task-check {
+  font-size: 16px;
+  font-weight: 800;
+  color: #10b981;
+}
+
+.debrief-task-desc {
+  font-family: var(--font-family-base);
+  font-size: 12px;
+  line-height: 1.45;
+  color: #e2e8f0;
+}
+
+.debrief-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  padding-top: 18px;
+}
+
+/* Tab locked styling */
+.wb3d-tab-btn.locked {
+  opacity: 0.38 !important;
+  cursor: not-allowed !important;
+}
+
+.wb3d-tab-btn.locked:hover {
+  background: transparent !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+/* Tool Requisition Warning Banner inside 3D Viewport */
+.wb3d-requisition-banner {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(1, 0, 6, 0.95);
+  border: 1px solid #f59e0b;
+  padding: 10px 18px;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 0 20px rgba(245, 158, 11, 0.25);
+  pointer-events: none;
+  font-family: var(--font-family-base);
+}
+
+.wb3d-requisition-banner.hidden {
+  display: none !important;
+}
+
+.wb3d-req-icon {
+  font-size: 18px;
+}
+
+.wb3d-req-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+
+.wb3d-req-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: #f59e0b;
+}
+
+.wb3d-req-sub {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.8);
+  letter-spacing: 0.5px;
 }

@@ -373,11 +373,13 @@ class Sadm3D {
     this.createSadmMechanism();
     this.createHexKeyTool();
     this.createThermalDamperClip();
+    this.createInteractiveHighlights();
 
     // Input events
     this.setupInputEvents();
 
-    // Initial UI state
+    // Tool check & initial UI state
+    this.checkRequiredTools();
     this.updateTaskPanel();
 
     // Render loop
@@ -726,10 +728,111 @@ class Sadm3D {
     return new THREE.Sprite(mat);
   }
 
+  createInteractiveHighlights() {
+    this.highlightsGroup = new THREE.Group();
+
+    // Step 1: Hex Key Tool pulsing highlight ring
+    const cyanRingMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.85,
+      transparent: true,
+      opacity: 0.85
+    });
+    this.hexKeyHighlight = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.02, 8, 24), cyanRingMat);
+    this.hexKeyHighlight.rotation.x = Math.PI / 2;
+    this.hexKeyHighlight.position.set(-2.8, 0.25, 0.8);
+    this.highlightsGroup.add(this.hexKeyHighlight);
+
+    // Step 1: Central motorized gear socket highlight
+    this.gearSocketHighlight = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.015, 8, 24), cyanRingMat.clone());
+    this.gearSocketHighlight.rotation.x = Math.PI / 2;
+    this.gearSocketHighlight.position.set(-0.6, 0.72, 0);
+    this.highlightsGroup.add(this.gearSocketHighlight);
+
+    // Step 2: Thermal Damper Clip highlight ring on table
+    const goldRingMat = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.85,
+      transparent: true,
+      opacity: 0.85
+    });
+    this.damperClipHighlight = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.02, 8, 24), goldRingMat);
+    this.damperClipHighlight.rotation.x = Math.PI / 2;
+    this.damperClipHighlight.position.set(2.6, 0.25, 0.8);
+    this.damperClipHighlight.visible = false;
+    this.highlightsGroup.add(this.damperClipHighlight);
+
+    // Step 2: Hinge Axis Joint Target Highlight
+    this.hingeAxisHighlight = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.018, 8, 24), goldRingMat.clone());
+    this.hingeAxisHighlight.rotation.x = Math.PI / 2;
+    this.hingeAxisHighlight.position.set(0.8, 0.82, 0);
+    this.hingeAxisHighlight.visible = false;
+    this.highlightsGroup.add(this.hingeAxisHighlight);
+
+    // Step 3: Toggle Switch Highlight Ring
+    const greenRingMat = new THREE.MeshStandardMaterial({
+      color: 0x10b981,
+      emissive: 0x059669,
+      emissiveIntensity: 0.85,
+      transparent: true,
+      opacity: 0.85
+    });
+    this.switchHighlight = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.015, 8, 24), greenRingMat);
+    this.switchHighlight.position.set(-0.6, 0.25, 1.35);
+    this.switchHighlight.visible = false;
+    this.highlightsGroup.add(this.switchHighlight);
+
+    this.scene.add(this.highlightsGroup);
+  }
+
+  checkRequiredTools() {
+    let hasTools = true;
+    if (typeof window.hasPurchasedTool === 'function') {
+      hasTools = window.hasPurchasedTool('hex') && window.hasPurchasedTool('damper') && window.hasPurchasedTool('sadm');
+    } else {
+      const gs = window.getNasaGameState ? window.getNasaGameState() : null;
+      if (gs && gs.inventory) {
+        hasTools = !!(gs.inventory.hex && gs.inventory.damper && gs.inventory.sadm);
+      }
+    }
+
+    if (this.ui && this.ui.reqBanner) {
+      if (!hasTools) {
+        this.ui.reqBanner.classList.remove('hidden');
+      } else {
+        this.ui.reqBanner.classList.add('hidden');
+      }
+    }
+    return hasTools;
+  }
+
   // -------------------------------------------------------------
   // DOM OVERLAYS & HUD
   // -------------------------------------------------------------
   createDomOverlays() {
+    // 0. Requisition Alert Banner (Top-Center)
+    this.ui.reqBanner = document.createElement('div');
+    this.ui.reqBanner.className = 'wb3d-requisition-banner hidden';
+    this.ui.reqBanner.id = 'sadmReqBanner';
+    this.ui.reqBanner.innerHTML = `
+      <div class="wb3d-req-msg">⚠️ FLIGHT REQUISITION REQUIRED: Drive Latch Hex Key, Thermal Damper Clip &amp; SADM Module must be purchased from Laptop Marketplace.</div>
+      <button class="wb3d-btn" id="sadmBtnGoMarket" style="margin-top: 8px; background: #0284c7; border: 1px solid #38bdf8; font-weight: 700;">OPEN LAPTOP MARKETPLACE</button>
+    `;
+    this.container.appendChild(this.ui.reqBanner);
+
+    const btnGoMarket = this.ui.reqBanner.querySelector('#sadmBtnGoMarket');
+    if (btnGoMarket) {
+      btnGoMarket.addEventListener('click', () => {
+        const modalWb = document.getElementById('modalWorkbench');
+        if (modalWb) modalWb.classList.add('hidden');
+        if (typeof window.openFacilityModal === 'function') {
+          window.openFacilityModal('laptop');
+        }
+      });
+    }
+
     // 1. Task Progress Panel (Top-Left)
     this.ui.taskPanel = document.createElement('div');
     this.ui.taskPanel.className = 'wb3d-task-panel';
@@ -882,6 +985,9 @@ class Sadm3D {
     this.hexKeyEquipped = true;
     const chipHex = this.container.querySelector('#chipSadmHex');
     if (chipHex) chipHex.classList.add('active');
+    if (window.nasaAudio && window.nasaAudio.playInstrumentEquipped) {
+      window.nasaAudio.playInstrumentEquipped();
+    }
 
     // If not inserted, insert into the socket
     if (!this.hexKeyInserted) {
@@ -916,6 +1022,9 @@ class Sadm3D {
     this.damperClipEquipped = true;
     const chipDamper = this.container.querySelector('#chipSadmDamper');
     if (chipDamper) chipDamper.classList.add('active');
+    if (window.nasaAudio && window.nasaAudio.playInstrumentEquipped) {
+      window.nasaAudio.playInstrumentEquipped();
+    }
 
     if (this.currentStep === 2) {
       this.ghostDamper.visible = true;
@@ -934,6 +1043,16 @@ class Sadm3D {
   }
 
   onPointerDown(event) {
+    if (!this.checkRequiredTools()) {
+      if (typeof window.showCenterCalmAlert === 'function') {
+        window.showCenterCalmAlert("REQUISITION REQUIRED", "Purchase Drive Latch Hex Key, Thermal Damper Clip & SADM Module from Laptop Marketplace first!", "🛒");
+      } else {
+        this.showAlert("Required flight tools missing! Requisition them from the Laptop Marketplace.");
+      }
+      this.playErrorBuzz();
+      return;
+    }
+
     const hit = this.getPointerIntersection(event);
     if (!hit) return;
 
@@ -1078,6 +1197,9 @@ class Sadm3D {
   installDamperClip() {
     this.damperInstalled = true;
     this.playClipSnap();
+    if (window.nasaAudio && window.nasaAudio.playPartFitted) {
+      window.nasaAudio.playPartFitted();
+    }
 
     // Hide tool on table and ghost, show permanent gold clip
     if (this.damperToolGroup) this.damperToolGroup.visible = false;
@@ -1148,6 +1270,49 @@ class Sadm3D {
   animate() {
     this.animId = requestAnimationFrame(this.animate);
     const time = this.clock.getElapsedTime();
+
+    // Pulse & visibility for all interactive highlights per step
+    const tPulse = 1.0 + Math.sin(time * 5.0) * 0.12;
+    if (this.hexKeyHighlight) {
+      const showHex = (this.currentStep === 1 && !this.hexKeyEquipped && !this.hexKeyInserted);
+      this.hexKeyHighlight.visible = showHex;
+      if (showHex) {
+        this.hexKeyHighlight.rotation.z += 0.03;
+        this.hexKeyHighlight.scale.set(tPulse, tPulse, tPulse);
+      }
+    }
+    if (this.gearSocketHighlight) {
+      const showSocket = (this.currentStep === 1 && (!this.hexKeyInserted || !this.latchLocked));
+      this.gearSocketHighlight.visible = showSocket;
+      if (showSocket) {
+        this.gearSocketHighlight.rotation.z += 0.02;
+        this.gearSocketHighlight.scale.set(tPulse, tPulse, tPulse);
+      }
+    }
+    if (this.damperClipHighlight) {
+      const showDamper = (this.currentStep === 2 && !this.damperClipEquipped && !this.damperInstalled);
+      this.damperClipHighlight.visible = showDamper;
+      if (showDamper) {
+        this.damperClipHighlight.rotation.z += 0.03;
+        this.damperClipHighlight.scale.set(tPulse, tPulse, tPulse);
+      }
+    }
+    if (this.hingeAxisHighlight) {
+      const showAxis = (this.currentStep === 2 && !this.damperInstalled);
+      this.hingeAxisHighlight.visible = showAxis;
+      if (showAxis) {
+        this.hingeAxisHighlight.rotation.z += 0.02;
+        this.hingeAxisHighlight.scale.set(tPulse, tPulse, tPulse);
+      }
+    }
+    if (this.switchHighlight) {
+      const showSwitch = (this.currentStep === 3 && !this.toggleSwitchFlipped);
+      this.switchHighlight.visible = showSwitch;
+      if (showSwitch) {
+        this.switchHighlight.rotation.z += 0.03;
+        this.switchHighlight.scale.set(tPulse, tPulse, tPulse);
+      }
+    }
 
     // Jitter/slipping simulation while unlatched
     if (this.jitterAmount > 0 && this.sadmGroup) {

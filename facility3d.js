@@ -278,6 +278,10 @@ class FacilityFPSRoom {
     // --- 7. CENTER BLACK SLAB & HUBBLE STANDING ON TABLE ---
     this.createCenterBlackSlabWithCradle();
     this.loadHubbleTelescopeStandingOnTable();
+
+    // --- 8. HUBBLE REPAIR TARGET HIGHLIGHTS & TELEMETRY BEAM ---
+    this.createHubbleRepairHighlights();
+    this.createHolographicTelemetryBeam();
   }
 
   generateFacilityWallTexture() {
@@ -672,13 +676,77 @@ class FacilityFPSRoom {
     wbGroup.add(matMesh);
 
     const trayMat = new THREE.MeshStandardMaterial({ color: 0x1f2430, metalness: 0.6, roughness: 0.3 });
-    const trayMesh = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.04, 0.5), trayMat);
+    const trayMesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.55), trayMat);
     trayMesh.position.set(0, 0.025, 0);
     wbGroup.add(trayMesh);
+
+    // --- 3D SPAWNED REPAIR MODULES ON DESK 01 TRAY ---
+    // 1. Miniature 3D Hubble RSU-02 Gyroscope Module
+    const gyroGroup = new THREE.Group();
+    const gyroBase = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 0.02, 0.16),
+      new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.25 })
+    );
+    gyroBase.position.y = 0.01;
+    gyroGroup.add(gyroBase);
+
+    const cylGeo = new THREE.CylinderGeometry(0.028, 0.028, 0.065, 16);
+    const cylMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.9, roughness: 0.2 });
+    const cyl1 = new THREE.Mesh(cylGeo, cylMat);
+    cyl1.position.set(-0.035, 0.045, 0);
+    gyroGroup.add(cyl1);
+    const cyl2 = new THREE.Mesh(cylGeo, cylMat);
+    cyl2.position.set(0.035, 0.045, 0);
+    gyroGroup.add(cyl2);
+
+    // Mini status LED beacon
+    const gyroLed = new THREE.PointLight(0x38bdf8, 0.5, 0.6);
+    gyroLed.position.set(0, 0.08, 0);
+    gyroGroup.add(gyroLed);
+
+    gyroGroup.position.set(-0.08, 0.045, -0.06);
+    wbGroup.add(gyroGroup);
+    this.deskSpawnedGyro = gyroGroup;
+    this.deskGyroLed = gyroLed;
+
+    // 2. Miniature 3D Solar Array Drive Mechanism & Hinge Gear
+    const sadmGroup = new THREE.Group();
+    const sadmShaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.032, 0.032, 0.05, 18),
+      new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.95, roughness: 0.25 })
+    );
+    sadmShaft.position.y = 0.025;
+    sadmGroup.add(sadmShaft);
+
+    const sadmTeeth = new THREE.Mesh(
+      new THREE.TorusGeometry(0.036, 0.008, 6, 16),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.9, roughness: 0.3 })
+    );
+    sadmTeeth.rotation.x = Math.PI / 2;
+    sadmTeeth.position.y = 0.035;
+    sadmGroup.add(sadmTeeth);
+
+    // Gold thermal damper clip
+    const miniClip = new THREE.Mesh(
+      new THREE.BoxGeometry(0.025, 0.03, 0.045),
+      new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.95, roughness: 0.15 })
+    );
+    miniClip.position.set(0.035, 0.03, 0);
+    sadmGroup.add(miniClip);
+
+    const sadmLed = new THREE.PointLight(0xf59e0b, 0.4, 0.6);
+    sadmLed.position.set(0, 0.08, 0);
+    sadmGroup.add(sadmLed);
+
+    sadmGroup.position.set(0.08, 0.045, 0.06);
+    wbGroup.add(sadmGroup);
+    this.deskSpawnedSadm = sadmGroup;
+    this.deskSadmLed = sadmLed;
 
     wbGroup.position.set(x, y, z);
     wbGroup.rotation.y = -Math.PI / 2;
     this.scene.add(wbGroup);
+    this.desk01WorkbenchGroup = wbGroup;
   }
 
   // --- Center Black Slab & Physical Cleanroom Mounting Cradle ---
@@ -1207,6 +1275,30 @@ class FacilityFPSRoom {
     if (posHud) {
       posHud.textContent = `X: ${this.player.pos.x.toFixed(1)}m | Z: ${this.player.pos.z.toFixed(1)}m`;
     }
+
+    // --- Pulse and animate repair beacons & telemetry beam ---
+    const t = performance.now() / 1000;
+    if (this.gyroRing1 && this.gyroRing2) {
+      this.gyroRing1.rotation.z += delta * 1.5;
+      this.gyroRing2.rotation.x += delta * 1.2;
+      const s = 1 + Math.sin(t * 3) * 0.08;
+      this.gyroRing1.scale.set(s, s, s);
+    }
+    if (this.sadmRing1 && this.sadmRing2) {
+      this.sadmRing1.rotation.z -= delta * 1.5;
+      this.sadmRing2.rotation.y += delta * 1.2;
+      const s2 = 1 + Math.sin(t * 3 + 1) * 0.08;
+      this.sadmRing1.scale.set(s2, s2, s2);
+    }
+    if (this.telemetryCore) {
+      this.telemetryCore.material.opacity = 0.35 + Math.sin(t * 5) * 0.2;
+    }
+    if (this.deskGyroLed) {
+      this.deskGyroLed.intensity = 0.4 + Math.sin(t * 4) * 0.3;
+    }
+    if (this.deskSadmLed) {
+      this.deskSadmLed.intensity = 0.4 + Math.sin(t * 4 + 2) * 0.3;
+    }
   }
 
   checkInteractiveProximity() {
@@ -1282,6 +1374,214 @@ class FacilityFPSRoom {
     }
     if (document.pointerLockElement === this.renderer?.domElement) {
       document.exitPointerLock();
+    }
+  }
+
+  // --- 8. HUBBLE REPAIR TARGET HIGHLIGHTS & TELEMETRY BEAM ---
+  createHubbleRepairHighlights() {
+    this.hubbleHighlightsGroup = new THREE.Group();
+
+    // 1. Bay 2 Gyro Recess Beacon
+    this.gyroBeaconGroup = new THREE.Group();
+    this.gyroBeaconGroup.position.set(-0.35, 1.25, -0.28);
+
+    const ringMat1 = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.9,
+      roughness: 0.2,
+      metalness: 0.8
+    });
+    this.gyroRing1 = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.012, 8, 32), ringMat1);
+    this.gyroRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.008, 8, 32), ringMat1);
+    this.gyroRing1.rotation.x = Math.PI / 2;
+    this.gyroRing2.rotation.y = Math.PI / 4;
+    this.gyroBeaconGroup.add(this.gyroRing1);
+    this.gyroBeaconGroup.add(this.gyroRing2);
+
+    this.gyroBeaconLight = new THREE.PointLight(0x38bdf8, 0.9, 2.0);
+    this.gyroBeaconLight.position.set(0, 0, 0);
+    this.gyroBeaconGroup.add(this.gyroBeaconLight);
+
+    this.gyroLabelSprite = this.createBeaconLabelSprite("BAY 2: RSU-02 GYRO RECESS", "#38bdf8");
+    this.gyroLabelSprite.position.set(0, 0.28, 0);
+    this.gyroBeaconGroup.add(this.gyroLabelSprite);
+
+    this.hubbleHighlightsGroup.add(this.gyroBeaconGroup);
+
+    // 2. Solar Array Drive Mechanism (SADM) Hinge Beacon
+    this.sadmBeaconGroup = new THREE.Group();
+    this.sadmBeaconGroup.position.set(0.42, 1.30, 0.22);
+
+    const ringMat2 = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.9,
+      roughness: 0.2,
+      metalness: 0.8
+    });
+    this.sadmRing1 = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.012, 8, 32), ringMat2);
+    this.sadmRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.008, 8, 32), ringMat2);
+    this.sadmRing1.rotation.x = Math.PI / 2;
+    this.sadmRing2.rotation.y = -Math.PI / 4;
+    this.sadmBeaconGroup.add(this.sadmRing1);
+    this.sadmBeaconGroup.add(this.sadmRing2);
+
+    this.sadmBeaconLight = new THREE.PointLight(0xf59e0b, 0.8, 2.0);
+    this.sadmBeaconLight.position.set(0, 0, 0);
+    this.sadmBeaconGroup.add(this.sadmBeaconLight);
+
+    this.sadmLabelSprite = this.createBeaconLabelSprite("SADM DRIVE & HINGE PIVOT", "#f59e0b");
+    this.sadmLabelSprite.position.set(0, 0.28, 0);
+    this.sadmBeaconGroup.add(this.sadmLabelSprite);
+
+    this.hubbleHighlightsGroup.add(this.sadmBeaconGroup);
+
+    this.scene.add(this.hubbleHighlightsGroup);
+  }
+
+  createBeaconLabelSprite(text, accentColor = '#38bdf8') {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = 'rgba(1, 0, 6, 0.88)';
+    ctx.fillRect(8, 8, 496, 112);
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(8, 8, 496, 112);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 26px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(text, 256, 54);
+
+    ctx.font = 'bold 18px monospace';
+    ctx.fillStyle = accentColor;
+    ctx.fillText("● TELEMETRY MAINTENANCE TARGET", 256, 90);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.95 });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(0.85, 0.22, 1);
+    return sprite;
+  }
+
+  createHolographicTelemetryBeam() {
+    this.telemetryBeamGroup = new THREE.Group();
+
+    const points = [
+      new THREE.Vector3(4.5, 0.98, 1.8),
+      new THREE.Vector3(-0.35, 1.25, -0.28)
+    ];
+    this.telemetryBeamGeo = new THREE.BufferGeometry().setFromPoints(points);
+
+    this.telemetryBeamMat = new THREE.LineDashedMaterial({
+      color: 0x38bdf8,
+      linewidth: 3,
+      scale: 1,
+      dashSize: 0.15,
+      gapSize: 0.08
+    });
+
+    this.telemetryLine = new THREE.Line(this.telemetryBeamGeo, this.telemetryBeamMat);
+    this.telemetryLine.computeLineDistances();
+    this.telemetryBeamGroup.add(this.telemetryLine);
+
+    const dist = points[0].distanceTo(points[1]);
+    const coreGeo = new THREE.CylinderGeometry(0.008, 0.008, dist, 8);
+    const coreMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.45
+    });
+    this.telemetryCore = new THREE.Mesh(coreGeo, coreMat);
+    this.positionCylinderBetweenPoints(this.telemetryCore, points[0], points[1]);
+    this.telemetryBeamGroup.add(this.telemetryCore);
+
+    this.scene.add(this.telemetryBeamGroup);
+  }
+
+  positionCylinderBetweenPoints(cylinder, p1, p2) {
+    const dir = new THREE.Vector3().subVectors(p2, p1);
+    const len = dir.length();
+    cylinder.scale.set(1, len, 1);
+    cylinder.position.copy(p1).add(dir.clone().multiplyScalar(0.5));
+    cylinder.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+  }
+
+  updateMissionVisuals(gameState) {
+    if (!gameState) return;
+
+    const deskPos = new THREE.Vector3(4.5, 0.98, 1.8);
+
+    // 1. Task 1 active (Gyro needs repair)
+    if (!gameState.subtask01Complete) {
+      if (this.gyroRing1) {
+        this.gyroRing1.material.color.setHex(0x38bdf8);
+        this.gyroRing1.material.emissive.setHex(0x0284c7);
+        if (this.gyroBeaconLight) this.gyroBeaconLight.color.setHex(0x38bdf8);
+      }
+      if (this.sadmRing1) {
+        this.sadmRing1.material.color.setHex(0x64748b);
+        this.sadmRing1.material.emissive.setHex(0x334155);
+        if (this.sadmBeaconLight) this.sadmBeaconLight.intensity = 0.2;
+      }
+      const targetPos = new THREE.Vector3(-0.35, 1.25, -0.28);
+      this.updateTelemetryBeam(deskPos, targetPos, 0x38bdf8);
+    }
+    // 2. Task 1 done, Task 2 active (SADM needs repair)
+    else if (gameState.subtask01Complete && !gameState.subtask02Complete) {
+      if (this.gyroRing1) {
+        this.gyroRing1.material.color.setHex(0x10b981);
+        this.gyroRing1.material.emissive.setHex(0x059669);
+        if (this.gyroBeaconLight) {
+          this.gyroBeaconLight.color.setHex(0x10b981);
+          this.gyroBeaconLight.intensity = 0.6;
+        }
+      }
+      if (this.sadmRing1) {
+        this.sadmRing1.material.color.setHex(0xf59e0b);
+        this.sadmRing1.material.emissive.setHex(0xd97706);
+        if (this.sadmBeaconLight) {
+          this.sadmBeaconLight.color.setHex(0xf59e0b);
+          this.sadmBeaconLight.intensity = 0.8;
+        }
+      }
+      const targetPos = new THREE.Vector3(0.42, 1.30, 0.22);
+      this.updateTelemetryBeam(deskPos, targetPos, 0xf59e0b);
+    }
+    // 3. Both Tasks Complete (Mandatory Check-out Protocol)
+    else if (gameState.subtask01Complete && gameState.subtask02Complete) {
+      if (this.gyroRing1) {
+        this.gyroRing1.material.color.setHex(0x10b981);
+        this.gyroRing1.material.emissive.setHex(0x059669);
+      }
+      if (this.sadmRing1) {
+        this.sadmRing1.material.color.setHex(0x10b981);
+        this.sadmRing1.material.emissive.setHex(0x059669);
+      }
+      const compPos = new THREE.Vector3(4.8, 0.95, -0.2);
+      this.updateTelemetryBeam(deskPos, compPos, 0x10b981);
+    }
+  }
+
+  updateTelemetryBeam(p1, p2, colorHex) {
+    if (!this.telemetryLine || !this.telemetryBeamGeo) return;
+    const posAttr = this.telemetryBeamGeo.attributes.position;
+    if (posAttr && posAttr.array) {
+      const positions = posAttr.array;
+      positions[0] = p1.x; positions[1] = p1.y; positions[2] = p1.z;
+      positions[3] = p2.x; positions[4] = p2.y; positions[5] = p2.z;
+      posAttr.needsUpdate = true;
+      this.telemetryLine.computeLineDistances();
+    }
+
+    if (this.telemetryBeamMat) this.telemetryBeamMat.color.setHex(colorHex);
+    if (this.telemetryCore && this.telemetryCore.material) {
+      this.telemetryCore.material.color.setHex(colorHex);
+      this.positionCylinderBetweenPoints(this.telemetryCore, p1, p2);
     }
   }
 

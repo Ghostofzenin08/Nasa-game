@@ -58,6 +58,166 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => playRadioBeep(1046.50, 0.25, 'sine'), 300); // C6
   }
 
+  // --- Enhanced Authentic Aerospace Audio System ---
+  function playCalmAlertSound() {
+    if (isAudioMuted) return;
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      // Soft, calming two-tone harmonic bell (non-jarring, friendly feedback)
+      [520, 440].forEach((freq, i) => {
+        const t = now + i * 0.12;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.08, t);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.38);
+      });
+    } catch (e) {}
+  }
+
+  function playInstrumentEquipped() {
+    if (isAudioMuted) return;
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      // Crisp mechanical tool holster/snap
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(840, now);
+      osc.frequency.exponentialRampToValueAtTime(1400, now + 0.05);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.07);
+    } catch (e) {}
+  }
+
+  function playPartFitted() {
+    if (isAudioMuted) return;
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      // Heavy mechanical docking clack + secondary acoustic chime
+      const osc1 = ctx.createOscillator();
+      const gain1 = ctx.createGain();
+      osc1.type = 'triangle';
+      osc1.frequency.setValueAtTime(180, now);
+      osc1.frequency.exponentialRampToValueAtTime(45, now + 0.15);
+      gain1.gain.setValueAtTime(0.25, now);
+      gain1.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+      osc1.connect(gain1);
+      gain1.connect(ctx.destination);
+      osc1.start(now);
+      osc1.stop(now + 0.17);
+
+      setTimeout(() => {
+        if (isAudioMuted) return;
+        const t = ctx.currentTime;
+        const osc2 = ctx.createOscillator();
+        const gain2 = ctx.createGain();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(960, t);
+        gain2.gain.setValueAtTime(0.14, t);
+        gain2.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+        osc2.connect(gain2);
+        gain2.connect(ctx.destination);
+        osc2.start(t);
+        osc2.stop(t + 0.30);
+      }, 40);
+    } catch (e) {}
+  }
+
+  function playCheckoutStamp() {
+    if (isAudioMuted) return;
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      // Digital authorization stamp
+      [440, 660, 880].forEach((freq, idx) => {
+        const t = now + idx * 0.07;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.15, t);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.20);
+      });
+    } catch (e) {}
+  }
+
+  function playMissionAccomplished() {
+    if (isAudioMuted) return;
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      // Grand celebratory aerospace fanfare: C5, E5, G5, B5, C6
+      const chord = [523.25, 659.25, 783.99, 987.77, 1046.50];
+      chord.forEach((freq, idx) => {
+        const t = now + idx * 0.14;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.18, t);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.85);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.90);
+      });
+    } catch (e) {}
+  }
+
+  window.nasaAudio = {
+    playCalmAlertSound,
+    playInstrumentEquipped,
+    playPartFitted,
+    playCheckoutStamp,
+    playMissionAccomplished,
+    playSuccessChime
+  };
+
+  // --- Center Pointer Calm Alert Notification ---
+  let calmAlertTimer = null;
+  function showCenterCalmAlert(title, message, icon = '🛡️') {
+    const alertEl = document.getElementById('hudCenterCalmAlert');
+    const titleEl = document.getElementById('calmAlertTitle');
+    const msgEl = document.getElementById('calmAlertMsg');
+    const iconEl = document.getElementById('calmAlertIcon');
+    if (!alertEl || !titleEl || !msgEl) return;
+
+    titleEl.textContent = title;
+    msgEl.textContent = message;
+    if (iconEl) iconEl.textContent = icon;
+
+    alertEl.classList.remove('hidden');
+    playCalmAlertSound();
+
+    if (calmAlertTimer) clearTimeout(calmAlertTimer);
+    calmAlertTimer = setTimeout(() => {
+      alertEl.classList.add('hidden');
+    }, 3400);
+  }
+  window.showCenterCalmAlert = showCenterCalmAlert;
+
   // --- Background Audio & Click SFX ---
   const bgMusic = document.getElementById('bgMusic');
   const clickSfx = document.getElementById('clickSfx');
@@ -288,6 +448,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnExitFacility = document.getElementById('btnExitFacility');
   if (btnExitFacility) {
     btnExitFacility.addEventListener('click', () => {
+      if (gameState.subtask01Complete && gameState.subtask02Complete && gameState.isCheckedIn) {
+        showCenterCalmAlert("MANDATORY PROTOCOL", "All repairs verified! Please check out at the Computer Terminal to sign and archive mission logs.", "📋");
+        return;
+      }
       autoSaveGame();
       showScreen('menu');
       updateContinueButtonState();
@@ -320,6 +484,10 @@ document.addEventListener('DOMContentLoaded', () => {
     subtask01Complete: false,
     subtask02Complete: false,
     commsDone: false
+  };
+  window.getNasaGameState = () => gameState;
+  window.hasPurchasedTool = (toolId) => {
+    return !!(gameState.purchased?.[toolId] || gameState.inventory?.[toolId] || (gameState.playerFrame && gameState.playerFrame.includes(toolId)));
   };
 
   let lastSavedFacilityPlayer = null;
@@ -733,25 +901,59 @@ document.addEventListener('DOMContentLoaded', () => {
     if (type === 'computer') {
       openModal('computer');
     } else if (type === 'laptop') {
+      if (!gameState.isCheckedIn) {
+        showCenterCalmAlert("GSFC CLEARANCE REQUIRED", "Check in at the Computer Terminal first to authorize mechanical department access.", "🛡️");
+        return;
+      }
       openModal('laptop');
     } else if (type === 'papers') {
       openModal('papers');
     } else if (type === 'workbench') {
+      if (!gameState.isCheckedIn) {
+        showCenterCalmAlert("SECURITY PROTOCOL", "Check in at the Computer Terminal first to unlock the mechanical assembly station.", "🛡️");
+        return;
+      }
       openModal('workbench');
     } else if (type === 'coffee') {
       showToast('Hot Coffee. Essential fuel for NASA aerospace apprentices. (NIO)', '☕');
     } else if (type === 'hubble') {
-      showToast('Hubble Space Telescope: Primary mirror and metering truss assembled. Proceed with subtasks on Desk 01.', '🔭');
+      if (!gameState.isCheckedIn) {
+        showCenterCalmAlert("EXAMINATION NOTICE", "Check in at the Computer Terminal first to view authorized maintenance diagnostics.", "🔭");
+      } else if (!gameState.subtask01Complete) {
+        showCenterCalmAlert("HST DIAGNOSTICS", "Bay 2 Gyro Recess requires RSU-02 replacement. Proceed to Workbench on Desk 01.", "🔭");
+      } else if (!gameState.subtask02Complete) {
+        showCenterCalmAlert("HST DIAGNOSTICS", "Solar Array Drive hinge slipping. Service SADM latch & damper on Desk 01.", "☀️");
+      } else {
+        showToast('Hubble Space Telescope: All mechanical assemblies certified and operational! Proceed to Check-Out.', '✅');
+      }
     } else if (type === 'console') {
       showToast('Mission Computer Terminal Online: Systems nominal.', '💻');
     }
   });
 
   // Close buttons on all modals
-  ['btnCloseComputerModal', 'btnCloseLaptopModal', 'btnClosePapersModal', 'btnCloseWorkbenchModal'].forEach(id => {
+  ['btnCloseComputerModal', 'btnCloseLaptopModal', 'btnClosePapersModal', 'btnCloseWorkbenchModal', 'btnCloseDebriefModal'].forEach(id => {
     const btn = document.getElementById(id);
     if (btn) btn.addEventListener('click', closeAllModals);
   });
+
+  const btnDebriefExplore = document.getElementById('btnDebriefExplore');
+  const btnDebriefMainMenu = document.getElementById('btnDebriefMainMenu');
+  if (btnDebriefExplore) {
+    btnDebriefExplore.addEventListener('click', () => {
+      playClick();
+      closeAllModals();
+      showToast('Mission certified! Feel free to explore the cleanroom facility.', '🚀');
+    });
+  }
+  if (btnDebriefMainMenu) {
+    btnDebriefMainMenu.addEventListener('click', () => {
+      playClick();
+      closeAllModals();
+      showScreen('menu');
+      updateContinueButtonState();
+    });
+  }
 
   // Backdrop click closes modal
   document.querySelectorAll('.facility-modal-backdrop').forEach((backdrop) => {
@@ -899,13 +1101,35 @@ document.addEventListener('DOMContentLoaded', () => {
     btnPerformCheckOut.addEventListener('click', () => {
       if (!gameState.isCheckedIn) return;
       playClick();
+      playCheckoutStamp();
       gameState.isCheckedIn = false;
       if (gameState.durationInterval) clearInterval(gameState.durationInterval);
       updateMissionChecklistUI();
-      showToast('Checked out of GSFC Cleanroom session.', '📋');
       closeAllModals();
       autoSaveGame();
+
+      if (gameState.subtask01Complete && gameState.subtask02Complete) {
+        showMissionAccomplishedDebrief();
+      } else {
+        showToast('Checked out of GSFC Cleanroom session.', '📋');
+      }
     });
+  }
+
+  function showMissionAccomplishedDebrief() {
+    playMissionAccomplished();
+    const modal = document.getElementById('modalMissionAccomplished');
+    const opEl = document.getElementById('debriefOperatorName');
+    const durEl = document.getElementById('debriefDuration');
+    const budEl = document.getElementById('debriefBudget');
+
+    if (opEl) opEl.textContent = gameState.operatorName;
+    if (durEl && sessionLogDuration) {
+      durEl.textContent = sessionLogDuration.querySelector('span:last-child')?.textContent || '00:08:42';
+    }
+    if (budEl) budEl.textContent = `$${gameState.budget.toLocaleString()}`;
+
+    if (modal) modal.classList.remove('hidden');
   }
 
   // =========================================================================
@@ -1293,6 +1517,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     tabSubtask02.addEventListener('click', () => {
       playClick();
+      if (!gameState.subtask01Complete) {
+        showCenterCalmAlert("SEQUENCE PROTOCOL", "Complete Sub-Task 01 (RSU-02 Gyroscope Assembly) before servicing Solar Array Drive.", "⚙️");
+        return;
+      }
       tabSubtask02.classList.add('active');
       tabSubtask01.classList.remove('active');
       wbViewSubtask02.classList.remove('hidden');
@@ -1317,6 +1545,16 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnServiceSadm = document.getElementById('btnServiceSadm');
 
   function updateWorkbenchUI() {
+    if (tabSubtask02) {
+      if (!gameState.subtask01Complete) {
+        tabSubtask02.classList.add('locked');
+        tabSubtask02.title = "LOCKED: Complete Subtask 01 (Gyroscope) first";
+      } else {
+        tabSubtask02.classList.remove('locked');
+        tabSubtask02.title = "";
+      }
+    }
+
     // 1. Gyro Requirements Tags in Footer
     const hasGyro = gameState.inventory.gyro;
     const hasPGT = gameState.inventory.pgt;
@@ -1479,6 +1717,24 @@ document.addEventListener('DOMContentLoaded', () => {
         chkSadmIcon.textContent = '○';
         chkSadmAssembly.classList.remove('done');
       }
+    }
+
+    // When both subtasks are finished, update the top HUD to reflect Mandatory Check-Out
+    if (gameState.subtask01Complete && gameState.subtask02Complete) {
+      const mainTaskEl = document.getElementById('hudMainTaskText');
+      const subTaskEl = document.getElementById('hudSubTaskText');
+      if (mainTaskEl) {
+        mainTaskEl.textContent = "ALL REPAIRS VERIFIED: MANDATORY SHIFT CHECK-OUT";
+        mainTaskEl.style.color = "#10b981";
+      }
+      if (subTaskEl) {
+        subTaskEl.textContent = "Return to Computer Terminal to sign out and log mission shift";
+        subTaskEl.style.color = "#38bdf8";
+      }
+    }
+
+    if (facilityRoomInstance && facilityRoomInstance.updateMissionVisuals) {
+      facilityRoomInstance.updateMissionVisuals(gameState);
     }
   }
 

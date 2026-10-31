@@ -457,6 +457,17 @@
         <span class="fps-key-pill">E</span>
         <span id="interactionPromptLabel">ACCESS MISSION CONSOLE</span>
       </div>
+
+      <!-- Calm Center Pointer Alert Notification -->
+      <div id="hudCenterCalmAlert" class="hud-center-calm-alert hidden" aria-live="assertive">
+        <div class="calm-alert-box">
+          <div class="calm-alert-badge">
+            <span class="calm-alert-icon" id="calmAlertIcon">🛡️</span>
+            <span class="calm-alert-title" id="calmAlertTitle">SECURITY PROTOCOL</span>
+          </div>
+          <div class="calm-alert-msg" id="calmAlertMsg">Please check in at the Computer Terminal first.</div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -712,6 +723,64 @@
               <span class="req-tag" id="reqDamperClip">DAMPER CLIP [C]</span>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 5: MISSION ACCOMPLISHED & DEBRIEF CERTIFICATION
+       ========================================================================= -->
+  <div id="modalMissionAccomplished" class="facility-modal-backdrop hidden" aria-hidden="true">
+    <div class="facility-modal-window debrief-modal-window">
+      <div class="modal-header">
+        <div class="modal-badge-title">
+          <span class="modal-dot active"></span>
+          <span>GSFC // MISSION CERTIFICATION & OFFICIAL FLIGHT LOG</span>
+        </div>
+        <button class="modal-close-btn" id="btnCloseDebriefModal" aria-label="Close Modal">&times;</button>
+      </div>
+
+      <div class="modal-content debrief-content">
+        <div class="debrief-banner">
+          <div class="debrief-crest">★ NASA GODDARD SPACE FLIGHT CENTER ★</div>
+          <h2 class="debrief-title">MISSION ACCOMPLISHED</h2>
+          <p class="debrief-subtitle">Hubble Space Telescope Servicing Mission 1 (SM1) Mechanical Bay Qualification</p>
+        </div>
+
+        <div class="debrief-stats-grid">
+          <div class="debrief-stat-card">
+            <span class="debrief-stat-lbl">FLIGHT ENGINEER</span>
+            <span class="debrief-stat-val" id="debriefOperatorName">Engineer Apprentice</span>
+          </div>
+          <div class="debrief-stat-card">
+            <span class="debrief-stat-lbl">ACTIVE SHIFT TIME</span>
+            <span class="debrief-stat-val" id="debriefDuration">00:06:24</span>
+          </div>
+          <div class="debrief-stat-card">
+            <span class="debrief-stat-lbl">REMAINING MISSION BUDGET</span>
+            <span class="debrief-stat-val highlight" id="debriefBudget">$82,300</span>
+          </div>
+          <div class="debrief-stat-card">
+            <span class="debrief-stat-lbl">OFFICIAL STATUS</span>
+            <span class="debrief-stat-val status-green">CHECKED OUT & CERTIFIED</span>
+          </div>
+        </div>
+
+        <div class="debrief-tasks-list">
+          <div class="debrief-task-row done">
+            <span class="debrief-task-check">✓</span>
+            <span class="debrief-task-desc">HST Bay 2 RSU-02 Rate Gyroscope: Old module extracted, Guide Pins aligned, Replacement mated and torqued to 30.0 N·m.</span>
+          </div>
+          <div class="debrief-task-row done">
+            <span class="debrief-task-check">✓</span>
+            <span class="debrief-task-desc">Solar Array Drive Mechanism (SADM): Latch engaged with Hex Key, Thermal Damper Clip stabilized, Motor synchronized.</span>
+          </div>
+        </div>
+
+        <div class="debrief-actions">
+          <button class="wb3d-btn" id="btnDebriefExplore">EXPLORE FACILITY</button>
+          <button class="wb3d-btn primary" id="btnDebriefMainMenu">RETURN TO MAIN MENU</button>
         </div>
       </div>
     </div>

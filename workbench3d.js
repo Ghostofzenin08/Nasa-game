@@ -245,6 +245,22 @@ class Workbench3D {
     });
   }
 
+  playSweetSpotCue() {
+    if (this.isMuted() || !this.audioCtx) return;
+    this.ensureAudio();
+    const now = this.audioCtx.currentTime;
+    const osc = this.audioCtx.createOscillator();
+    const gain = this.audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, now); // High pitch A5 chime
+    gain.gain.setValueAtTime(0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    osc.connect(gain);
+    gain.connect(this.audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.15);
+  }
+
   playVictoryFanfare() {
     if (!this.audioCtx) return;
     this.ensureAudio();
@@ -304,11 +320,13 @@ class Workbench3D {
     this.createScrapBin();
     this.createReplacementGyro();
     this.createGuidePinsStand();
+    this.createInteractiveHighlights();
 
     // Event Listeners
     this.setupInputEvents();
 
-    // Initial UI state
+    // Initial tool verification & UI state
+    this.checkRequiredTools();
     this.updateTaskPanel();
     this.updatePgtHudUI();
 
@@ -764,10 +782,147 @@ class Workbench3D {
     this.interactiveObjects.push(this.guidePinStand);
   }
 
+  createInteractiveHighlights() {
+    this.highlightsGroup = new THREE.Group();
+
+    // 1. Step 1: 4 Bolt Unbolt Cyan Pulsing Rings
+    this.boltHighlights = [];
+    const boltRingMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.8,
+      transparent: true,
+      opacity: 0.85
+    });
+    this.bolts.forEach((b) => {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.015, 8, 24), boltRingMat.clone());
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(b.pos[0], b.pos[1] + 0.18, b.pos[2]);
+      this.highlightsGroup.add(ring);
+      this.boltHighlights.push(ring);
+    });
+
+    // 2. Step 1: Scrap Bin Hazard Highlight Ring
+    const binRingMat = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.9,
+      transparent: true,
+      opacity: 0.9
+    });
+    this.scrapBinRing = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.03, 8, 32), binRingMat);
+    this.scrapBinRing.rotation.x = Math.PI / 2;
+    this.scrapBinRing.position.set(-3.2, 1.25, -0.6);
+    this.scrapBinRing.visible = false;
+    this.highlightsGroup.add(this.scrapBinRing);
+
+    // 3. Step 2: Guide Pins Stand Highlight
+    const standRingMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.8,
+      transparent: true,
+      opacity: 0.8
+    });
+    this.pinStandRing = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.02, 8, 24), standRingMat);
+    this.pinStandRing.rotation.x = Math.PI / 2;
+    this.pinStandRing.position.set(1.8, 0.18, -1.6);
+    this.pinStandRing.visible = false;
+    this.highlightsGroup.add(this.pinStandRing);
+
+    // 4. Step 2: Diagonal Bolt Hole Target Rings (Holes 0 & 3)
+    this.diagonalPinHoles = [];
+    [0, 3].forEach((hIdx) => {
+      const hPos = this.boltHolePositions[hIdx];
+      const diagRing = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.015, 8, 24), standRingMat.clone());
+      diagRing.rotation.x = Math.PI / 2;
+      diagRing.position.set(hPos.x, hPos.y + 0.05, hPos.z);
+      diagRing.visible = false;
+      this.highlightsGroup.add(diagRing);
+      this.diagonalPinHoles.push({ holeIdx: hIdx, mesh: diagRing });
+    });
+
+    // 5. Step 3: Pristine Replacement Gyro Highlight
+    const newGyroMat = new THREE.MeshStandardMaterial({
+      color: 0x10b981,
+      emissive: 0x059669,
+      emissiveIntensity: 0.85,
+      transparent: true,
+      opacity: 0.85
+    });
+    this.newGyroRing = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.025, 8, 32), newGyroMat);
+    this.newGyroRing.rotation.x = Math.PI / 2;
+    this.newGyroRing.position.set(2.8, 0.25, 0);
+    this.newGyroRing.visible = false;
+    this.highlightsGroup.add(this.newGyroRing);
+
+    // 6. Step 3: Bolt Torquing Green Target Rings
+    this.boltTorqueHighlights = [];
+    const torqueRingMat = new THREE.MeshStandardMaterial({
+      color: 0x10b981,
+      emissive: 0x059669,
+      emissiveIntensity: 0.85,
+      transparent: true,
+      opacity: 0.85
+    });
+    this.bolts.forEach((b) => {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.015, 8, 24), torqueRingMat.clone());
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(b.pos[0], b.pos[1] + 0.38, b.pos[2]);
+      ring.visible = false;
+      this.highlightsGroup.add(ring);
+      this.boltTorqueHighlights.push(ring);
+    });
+
+    this.scene.add(this.highlightsGroup);
+  }
+
+  checkRequiredTools() {
+    let hasTools = true;
+    if (typeof window.hasPurchasedTool === 'function') {
+      hasTools = window.hasPurchasedTool('pgt') && window.hasPurchasedTool('pins') && window.hasPurchasedTool('gyro');
+    } else {
+      const gs = window.getNasaGameState ? window.getNasaGameState() : null;
+      if (gs && gs.inventory) {
+        hasTools = !!(gs.inventory.pgt && gs.inventory.pins && gs.inventory.gyro);
+      }
+    }
+
+    if (this.ui && this.ui.reqBanner) {
+      if (!hasTools) {
+        this.ui.reqBanner.classList.remove('hidden');
+      } else {
+        this.ui.reqBanner.classList.add('hidden');
+      }
+    }
+    return hasTools;
+  }
+
   // -------------------------------------------------------------
   // DOM OVERLAYS & HUD (Matching Black & White Outline Theme)
   // -------------------------------------------------------------
   createDomOverlays() {
+    // 0. Requisition Alert Banner (Top-Center)
+    this.ui.reqBanner = document.createElement('div');
+    this.ui.reqBanner.className = 'wb3d-requisition-banner hidden';
+    this.ui.reqBanner.id = 'wb3dReqBanner';
+    this.ui.reqBanner.innerHTML = `
+      <div class="wb3d-req-msg">⚠️ FLIGHT REQUISITION REQUIRED: PGT Wrench, Alignment Pins &amp; RSU-02 Gyro must be requisitioned from the Laptop Marketplace.</div>
+      <button class="wb3d-btn" id="wb3dBtnGoMarket" style="margin-top: 8px; background: #0284c7; border: 1px solid #38bdf8; font-weight: 700;">OPEN LAPTOP MARKETPLACE</button>
+    `;
+    this.container.appendChild(this.ui.reqBanner);
+
+    const btnGoMarket = this.ui.reqBanner.querySelector('#wb3dBtnGoMarket');
+    if (btnGoMarket) {
+      btnGoMarket.addEventListener('click', () => {
+        const modalWb = document.getElementById('modalWorkbench');
+        if (modalWb) modalWb.classList.add('hidden');
+        if (typeof window.openFacilityModal === 'function') {
+          window.openFacilityModal('laptop');
+        }
+      });
+    }
+
     // 1. Task Progress Panel (Top-Left)
     this.ui.taskPanel = document.createElement('div');
     this.ui.taskPanel.className = 'wb3d-task-panel';
@@ -817,7 +972,7 @@ class Workbench3D {
         <svg class="gauge-svg" viewBox="0 0 160 160">
           <!-- Background track -->
           <circle cx="80" cy="80" r="65" class="gauge-track"></circle>
-          <!-- Green Target Zone Arc (28 - 32 N-m) -->
+          <!-- Green Target Zone Arc (26.5 - 33.5 N-m) -->
           <circle cx="80" cy="80" r="65" class="gauge-target-zone"></circle>
           <!-- Animated fill bar -->
           <circle cx="80" cy="80" r="65" class="gauge-fill" id="gaugeFillCircle"></circle>
@@ -826,7 +981,7 @@ class Workbench3D {
           <span class="gauge-num" id="gaugeTorqueNum">0.0</span>
           <span class="gauge-unit">N·m</span>
         </div>
-        <div class="gauge-hint" id="gaugeLiveStatus">HOLD MOUSE & RELEASE IN GREEN ZONE (30 N·m)</div>
+        <div class="gauge-hint" id="gaugeLiveStatus">HOLD [MOUSE or SPACE] &amp; RELEASE IN GREEN ZONE (30 N·m)</div>
       </div>
     `;
     this.container.appendChild(this.ui.circularGauge);
@@ -964,7 +1119,11 @@ class Workbench3D {
     dom.addEventListener('pointerup', (e) => this.onPointerUp(e));
     dom.addEventListener('pointermove', (e) => this.onPointerMove(e));
 
-    // Keyboard shortcuts [P] and [A]
+    // Global pointerup to ensure torque releases are never missed anywhere on screen
+    this.globalPointerUp = () => this.onPointerUp();
+    window.addEventListener('pointerup', this.globalPointerUp);
+
+    // Keyboard shortcuts [P], [A], and [SPACEBAR]
     this.keyHandler = (e) => {
       // Only process when workbench is visible
       const modal = document.getElementById('modalWorkbench');
@@ -974,9 +1133,26 @@ class Workbench3D {
         this.togglePgtEquip();
       } else if (e.key === 'a' || e.key === 'A') {
         this.equipGuidePins();
+      } else if (e.code === 'Space' && !e.repeat) {
+        // Spacebar hold to torque bolt in Step 3!
+        if (this.currentStep === 3 && this.newGyroMounted && !this.torqueGaugeActive) {
+          const nextBoltIdx = this.bolts.findIndex(b => !b.torqued);
+          if (nextBoltIdx !== -1) {
+            e.preventDefault();
+            this.startTorqueGauge(nextBoltIdx);
+          }
+        }
       }
     };
     window.addEventListener('keydown', this.keyHandler);
+
+    this.keyUpHandler = (e) => {
+      if (e.code === 'Space' && this.torqueGaugeActive) {
+        e.preventDefault();
+        this.finishTorqueGauge();
+      }
+    };
+    window.addEventListener('keyup', this.keyUpHandler);
   }
 
   togglePgtEquip() {
@@ -984,7 +1160,11 @@ class Workbench3D {
     this.updatePgtHudUI();
     this.updateTaskPanel();
     if (this.pgtEquipped) {
-      this.playMotorSound(this.pgtMode === 'REVERSE');
+      if (window.nasaAudio && window.nasaAudio.playInstrumentEquipped) {
+        window.nasaAudio.playInstrumentEquipped();
+      } else {
+        this.playMotorSound(this.pgtMode === 'REVERSE');
+      }
     }
   }
 
@@ -999,6 +1179,9 @@ class Workbench3D {
     this.guidePinsEquipped = true;
     const chipPins = this.container.querySelector('#chipGuidePins');
     if (chipPins) chipPins.classList.add('active');
+    if (window.nasaAudio && window.nasaAudio.playInstrumentEquipped) {
+      window.nasaAudio.playInstrumentEquipped();
+    }
     this.showAlert("Alignment Guide Pins equipped! Click diagonal holes on the bracket to install.");
   }
 
@@ -1013,6 +1196,16 @@ class Workbench3D {
   }
 
   onPointerDown(event) {
+    if (!this.checkRequiredTools()) {
+      if (typeof window.showCenterCalmAlert === 'function') {
+        window.showCenterCalmAlert("REQUISITION REQUIRED", "Purchase PGT Wrench, Alignment Pins & RSU-02 Gyro from Laptop Marketplace first!", "🛒");
+      } else {
+        this.showAlert("Required flight tools missing! Requisition them from the Laptop Marketplace.");
+      }
+      this.playErrorBuzz();
+      return;
+    }
+
     const hit = this.getPointerIntersection(event);
     if (!hit) return;
 
@@ -1313,6 +1506,9 @@ class Workbench3D {
         gyro.position.copy(matedPos);
         // Play solid mechanical "CLACK" and electronic mating chime
         this.playMatingClack();
+        if (window.nasaAudio && window.nasaAudio.playPartFitted) {
+          window.nasaAudio.playPartFitted();
+        }
 
         // Restore bolts in holes ready to torque
         this.bolts.forEach((b) => {
@@ -1332,6 +1528,7 @@ class Workbench3D {
     this.torqueGaugeActive = true;
     this.torqueHoldStartTime = performance.now();
     this.currentTorqueVal = 0;
+    this.hasPlayedSweetSpotTone = false;
 
     if (this.ui.circularGauge) {
       this.ui.circularGauge.classList.remove('hidden');
@@ -1351,11 +1548,14 @@ class Workbench3D {
     const bolt = this.bolts[bIdx];
     this.activeTorqueIndex = null;
 
-    // Sweet Spot Green Zone: 28.0 N-m to 32.0 N-m (centered on 30 N-m)
-    if (this.currentTorqueVal >= 28.0 && this.currentTorqueVal <= 32.0) {
+    // Sweet Spot Green Zone: 26.5 N-m to 33.5 N-m (centered on 30.0 N-m)
+    if (this.currentTorqueVal >= 26.5 && this.currentTorqueVal <= 33.5) {
       // Perfect Torque Lock!
       bolt.torqued = true;
       this.playTorqueClick();
+      if (window.nasaAudio && window.nasaAudio.playPartFitted) {
+        window.nasaAudio.playPartFitted();
+      }
 
       // Bolt seats flush and displays checkmark
       if (bolt.mesh) {
@@ -1371,11 +1571,12 @@ class Workbench3D {
       if (allTorqued) {
         this.onSubtask01Completed();
       } else {
-        this.showAlert(`Bolt ${bIdx + 1} locked to ${this.currentTorqueVal.toFixed(1)} N·m!`);
+        const remaining = this.bolts.filter(b => !b.torqued).length;
+        this.showAlert(`Bolt ${bIdx + 1} locked to ${this.currentTorqueVal.toFixed(1)} N·m! (${remaining} remaining)`);
       }
-    } else if (this.currentTorqueVal < 28.0) {
+    } else if (this.currentTorqueVal < 26.5) {
       this.playErrorBuzz();
-      this.showAlert(`Under-torqued (${this.currentTorqueVal.toFixed(1)} N·m). Target is 30.0 N·m in the green zone!`);
+      this.showAlert(`Under-torqued (${this.currentTorqueVal.toFixed(1)} N·m). Hold until green zone (30 N·m)!`);
     } else {
       this.playErrorBuzz();
       this.showAlert(`Over-torqued (${this.currentTorqueVal.toFixed(1)} N·m). Risk of thread stripping! Release in green zone.`);
@@ -1420,11 +1621,78 @@ class Workbench3D {
       });
     }
 
-    // Update Torque Gauge while mouse is held down
+    // --- Interactive Parts Highlights Pulse & Visibility per Step ---
+    const tPulse = 1.0 + Math.sin(time * 5.0) * 0.12;
+    const tOpacity = 0.65 + Math.sin(time * 5.0) * 0.25;
+
+    // Step 1 highlights
+    if (this.boltHighlights) {
+      this.boltHighlights.forEach((ring, i) => {
+        const isWaiting = (this.currentStep === 1 && !this.bolts[i].unbolted);
+        ring.visible = isWaiting;
+        if (isWaiting) {
+          ring.rotation.z += 0.03;
+          ring.scale.set(tPulse, tPulse, tPulse);
+          ring.material.opacity = tOpacity;
+        }
+      });
+    }
+    if (this.scrapBinRing) {
+      const allUnbolted = this.bolts.every(b => b.unbolted);
+      const showBin = (this.currentStep === 1 && allUnbolted && !this.damagedGyroScrapped);
+      this.scrapBinRing.visible = showBin;
+      if (showBin) {
+        this.scrapBinRing.rotation.z += 0.02;
+        this.scrapBinRing.scale.set(tPulse, tPulse, tPulse);
+      }
+    }
+
+    // Step 2 highlights
+    if (this.pinStandRing) {
+      const showPinStand = (this.currentStep === 2 && !this.guidePinsEquipped);
+      this.pinStandRing.visible = showPinStand;
+      if (showPinStand) {
+        this.pinStandRing.rotation.z += 0.03;
+        this.pinStandRing.scale.set(tPulse, tPulse, tPulse);
+      }
+    }
+    if (this.diagonalPinHoles) {
+      this.diagonalPinHoles.forEach((d) => {
+        const pinIdx = d.holeIdx === 0 ? 0 : 1;
+        const showHole = (this.currentStep === 2 && !this.guidePinsInstalled[pinIdx]);
+        d.mesh.visible = showHole;
+        if (showHole) {
+          d.mesh.rotation.z += 0.03;
+          d.mesh.scale.set(tPulse, tPulse, tPulse);
+        }
+      });
+    }
+
+    // Step 3 highlights
+    if (this.newGyroRing) {
+      const showNewGyro = (this.currentStep === 3 && !this.newGyroMounted);
+      this.newGyroRing.visible = showNewGyro;
+      if (showNewGyro) {
+        this.newGyroRing.rotation.z += 0.02;
+        this.newGyroRing.scale.set(tPulse, tPulse, tPulse);
+      }
+    }
+    if (this.boltTorqueHighlights) {
+      this.boltTorqueHighlights.forEach((ring, i) => {
+        const showTorque = (this.currentStep === 3 && this.newGyroMounted && !this.bolts[i].torqued);
+        ring.visible = showTorque;
+        if (showTorque) {
+          ring.rotation.z += 0.03;
+          ring.scale.set(tPulse, tPulse, tPulse);
+        }
+      });
+    }
+
+    // Update Torque Gauge while mouse or space is held down
     if (this.torqueGaugeActive) {
       const elapsed = (performance.now() - this.torqueHoldStartTime) / 1000;
-      // Reaches 30 N-m at ~1.4 seconds, maxes out at 45 N-m at ~2.1 seconds
-      this.currentTorqueVal = Math.min(45, elapsed * 21.5);
+      // Reaches 30 N-m at ~1.85 seconds, maxes out at 45 N-m at ~2.8 seconds
+      this.currentTorqueVal = Math.min(45, elapsed * 16.0);
 
       const numEl = this.container.querySelector('#gaugeTorqueNum');
       const fillEl = this.container.querySelector('#gaugeFillCircle');
@@ -1432,13 +1700,21 @@ class Workbench3D {
 
       if (numEl) numEl.textContent = this.currentTorqueVal.toFixed(1);
 
+      // Sweet Spot Window: 26.5 N-m to 33.5 N-m (centered on 30.0 N-m)
+      const inSweetSpot = (this.currentTorqueVal >= 26.5 && this.currentTorqueVal <= 33.5);
+
+      if (inSweetSpot && !this.hasPlayedSweetSpotTone) {
+        this.hasPlayedSweetSpotTone = true;
+        this.playSweetSpotCue();
+      }
+
       if (hintEl) {
-        if (this.currentTorqueVal >= 28.0 && this.currentTorqueVal <= 32.0) {
-          hintEl.innerHTML = '<span style="color: #10b981; font-weight: 700; font-size: 13px; text-shadow: 0 0 10px #10b981;">★★★ RELEASE MOUSE NOW! [30 N·m] ★★★</span>';
-        } else if (this.currentTorqueVal > 32.0) {
+        if (inSweetSpot) {
+          hintEl.innerHTML = '<span style="color: #10b981; font-weight: 700; font-size: 13px; text-shadow: 0 0 10px #10b981;">★★★ RELEASE NOW! [30 N·m TARGET] ★★★</span>';
+        } else if (this.currentTorqueVal > 33.5) {
           hintEl.innerHTML = '<span style="color: #ef4444; font-weight: 700; font-size: 12px;">⚠️ OVER-TORQUED! RELEASE TO RETRY</span>';
         } else {
-          hintEl.innerHTML = '<span style="color: #38bdf8; font-size: 11px;">HOLDING... SWEEPING TO GREEN ZONE (30 N·m)</span>';
+          hintEl.innerHTML = '<span style="color: #38bdf8; font-size: 11px;">HOLDING... REACHING GREEN ZONE (30 N·m)</span>';
         }
       }
 
@@ -1450,13 +1726,18 @@ class Workbench3D {
         fillEl.style.strokeDashoffset = offset;
 
         // Change color dynamically
-        if (this.currentTorqueVal >= 28.0 && this.currentTorqueVal <= 32.0) {
+        if (inSweetSpot) {
           fillEl.style.stroke = '#10b981'; // Green
-        } else if (this.currentTorqueVal > 32.0) {
+          fillEl.style.filter = 'drop-shadow(0 0 8px #10b981)';
+        } else if (this.currentTorqueVal > 33.5) {
           fillEl.style.stroke = '#ef4444'; // Red
+          fillEl.style.filter = 'drop-shadow(0 0 6px #ef4444)';
         } else {
           fillEl.style.stroke = '#38bdf8'; // Blue
+          fillEl.style.filter = 'none';
         }
+      }
+    }
       }
     }
 
