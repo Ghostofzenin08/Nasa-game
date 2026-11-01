@@ -3455,3 +3455,306 @@ html, body {
   color: rgba(255, 255, 255, 0.8);
   letter-spacing: 0.5px;
 }
+
+/* =========================================================================
+   PHASE 1-3: ELECTRONIC DEPARTMENT & DESK NO. 02 STYLES
+   ========================================================================= */
+
+/* Department Switcher in HUD Mission Panel */
+.hud-dept-switch-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.hud-dept-pill {
+  flex: 1;
+  padding: 6px 10px;
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: rgba(255, 255, 255, 0.7);
+  font-family: var(--font-family-base);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+}
+
+.hud-dept-pill:hover {
+  background: rgba(0, 240, 255, 0.15);
+  color: #ffffff;
+  border-color: #00f0ff;
+}
+
+.hud-dept-pill.active {
+  background: #00f0ff;
+  color: #07090e;
+  border-color: #00f0ff;
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.4);
+}
+
+/* Objective Screen Department Selector Chips */
+.obj-dept-selector {
+  display: flex;
+  gap: 8px;
+}
+
+.obj-dept-chip {
+  padding: 6px 14px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: rgba(255, 255, 255, 0.8);
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.obj-dept-chip:hover {
+  border-color: #00f0ff;
+  color: #ffffff;
+}
+
+.obj-dept-chip.active {
+  background: #00f0ff;
+  color: #07090e;
+  border-color: #00f0ff;
+  box-shadow: 0 0 14px rgba(0, 240, 255, 0.35);
+}
+
+.obj-desc-block.hidden {
+  display: none !important;
+}
+
+/* Telemetry Diagnostic Card on Desk 02 Session Sheet */
+.session-diag-card {
+  margin-top: 14px;
+  padding: 14px;
+  background: rgba(8, 13, 24, 0.75);
+  border: 1px solid rgba(0, 240, 255, 0.35);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.diag-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.diag-icon {
+  font-size: 16px;
+  color: #00f0ff;
+}
+
+.diag-title {
+  font-family: var(--font-family-base);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: #00f0ff;
+}
+
+.diag-progress-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.diag-prog-row {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.diag-val {
+  font-weight: 700;
+  color: #fbbf24;
+}
+
+.diag-val.passed {
+  color: #10b981;
+}
+
+.diag-bar-track {
+  width: 100%;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.diag-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #0284c7, #00f0ff);
+  transition: width 0.4s ease;
+}
+
+.diag-run-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: #0284c7;
+  color: #ffffff;
+  border: 1px solid #00f0ff;
+  font-family: var(--font-family-base);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin-top: 4px;
+}
+
+.diag-run-btn:hover:not(.disabled) {
+  background: #00f0ff;
+  color: #07090e;
+  box-shadow: 0 0 16px rgba(0, 240, 255, 0.5);
+}
+
+.diag-run-btn.disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(1);
+}
+
+.diag-pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  animation: pulseDot 1.4s infinite;
+}
+
+@keyframes pulseDot {
+  0% { transform: scale(0.9); opacity: 0.6; }
+  50% { transform: scale(1.3); opacity: 1; }
+  100% { transform: scale(0.9); opacity: 0.6; }
+}
+
+/* Electronics Workbench In-Canvas DOM Overlays */
+.wb-elec-dom-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.wb-elec-ticket-banner {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  background: rgba(7, 12, 22, 0.88);
+  border: 1px solid rgba(0, 240, 255, 0.4);
+  padding: 10px 16px;
+  max-width: 480px;
+  box-shadow: 0 0 18px rgba(0, 240, 255, 0.15);
+  pointer-events: auto;
+}
+
+.wb-elec-ticket-banner .ticket-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.wb-elec-ticket-banner .ticket-badge {
+  background: #00f0ff;
+  color: #07090e;
+  font-family: var(--font-family-base);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  letter-spacing: 1px;
+}
+
+.wb-elec-ticket-banner .ticket-title {
+  font-family: var(--font-family-base);
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 1.2px;
+}
+
+.wb-elec-ticket-banner .ticket-instructions {
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.85);
+  line-height: 1.4;
+}
+
+.wb-elec-esd-pill {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  border-radius: 4px;
+  pointer-events: auto;
+  transition: all 0.25s ease;
+}
+
+.wb-elec-esd-pill.ungrounded {
+  background: rgba(239, 68, 68, 0.2);
+  border: 1px solid #ef4444;
+  color: #ef4444;
+}
+
+.wb-elec-esd-pill.ungrounded .esd-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  animation: pulseDot 1s infinite;
+}
+
+.wb-elec-esd-pill.grounded {
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid #10b981;
+  color: #10b981;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.3);
+}
+
+.wb-elec-esd-pill.grounded .esd-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+}
+
+.wb-elec-controls-hint {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(10, 15, 26, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 6px 16px;
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.75);
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
