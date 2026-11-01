@@ -84,7 +84,7 @@
       <div class="room-group">
         <h2 class="room-label">Join Game</h2>
         <div class="room-input-box">
-          <input type="text" id="joinGameInput" class="room-input" placeholder="ENTER ROOM IP / CODE" spellcheck="false" autocomplete="off">
+          <input type="text" id="joinGameInput" class="room-input" placeholder="ENTER ROOM CODE (e.g. ARTEMIS-3)" spellcheck="false" autocomplete="off">
           <button id="joinGameSubmitBtn" class="room-icon-btn" aria-label="Join Game">
             <svg class="room-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -93,7 +93,7 @@
           </button>
         </div>
         <div class="room-input-box" style="margin-top: 12px;">
-          <input type="password" id="joinGamePasscode" class="room-input" placeholder="ENTER ROOM PASSCODE (OPTIONAL)" spellcheck="false" autocomplete="off">
+          <input type="password" id="joinGamePasscode" class="room-input" placeholder="ENTER PASSCODE (IF REQUIRED)" spellcheck="false" autocomplete="off">
         </div>
         <div id="joinRoomError" class="room-error-msg hidden"></div>
       </div>
@@ -123,12 +123,12 @@
       <!-- Title: Create the Private room -->
       <h1 class="proom-title">Create the Private room</h1>
 
-      <!-- Parameter 1: IP address -->
+      <!-- Parameter 1: Room Code -->
       <div class="proom-group">
-        <label class="proom-label" for="ipAddressField">IP address</label>
+        <label class="proom-label" for="roomCodeField">Room Code</label>
         <div class="room-input-box">
-          <input type="text" id="ipAddressField" class="room-input" value="https://nasa-game.onrender.com" spellcheck="false">
-          <button id="btnRefreshIp" class="room-icon-btn" title="Refresh / Generate IP" aria-label="Refresh IP">
+          <input type="text" id="roomCodeField" class="room-input" value="ARTEMIS-3" spellcheck="false" autocomplete="off">
+          <button id="btnRefreshRoomCode" class="room-icon-btn" title="Generate New Room Code" aria-label="Refresh Room Code">
             <svg class="room-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
             </svg>
@@ -138,7 +138,7 @@
 
       <!-- Parameter 2: Passcode -->
       <div class="proom-group">
-        <label class="proom-label" for="passcodeField">Passcode</label>
+        <label class="proom-label" for="passcodeField">Passcode (Optional)</label>
         <div class="room-input-box">
           <input type="text" id="passcodeField" class="room-input" value="NASA-2026" spellcheck="false">
           <button id="btnRefreshPasscode" class="room-icon-btn" title="Regenerate Passcode" aria-label="Refresh Passcode">

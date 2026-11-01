@@ -3120,10 +3120,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!inputVal) {
       if (joinRoomError) {
-        joinRoomError.textContent = 'Please enter Room ID or Relay Server URL.';
+        joinRoomError.textContent = 'Please enter Room Code (e.g. ARTEMIS-3).';
         joinRoomError.classList.remove('hidden');
       } else {
-        alert('Please enter Room ID or Relay Server URL.');
+        alert('Please enter Room Code (e.g. ARTEMIS-3).');
       }
       joinGameInput.focus();
       return;
@@ -3131,18 +3131,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (joinGameSubmitBtn) joinGameSubmitBtn.disabled = true;
 
-    // Detect if input is server URL or standard Room ID
+    // Server connects automatically to Render relay in background
     let targetServer = 'https://nasa-game.onrender.com';
-    let targetRoomId = inputVal.toUpperCase();
+    let targetRoomId = inputVal.toUpperCase().trim();
 
     if (inputVal.includes('://') || inputVal.includes('.onrender.com') || inputVal.includes('.app')) {
       targetServer = inputVal;
-      targetRoomId = 'GSFC-ALPHA';
+      targetRoomId = 'ARTEMIS-3';
     }
 
     try {
       const pName = getActivePlayerName();
-      showToast('Contacting GSFC relay server...', '📡');
+      showToast(`Connecting to room ${targetRoomId}...`, '📡');
 
       const room = await window.multiplayerManager.joinRoom({
         serverUrl: targetServer,
@@ -3153,7 +3153,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       console.log('[MULTIPLAYER] Room joined successfully:', room);
       updateMultiplayerBadge(room);
-      showToast(`CONNECTED: Joined private room ${room.roomId}`, '🚀');
+      showToast(`CONNECTED: Joined cleanroom session ${room.roomId}`, '🚀');
 
       showScreen('facility');
 
@@ -3169,7 +3169,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }, 350);
     } catch (err) {
       console.warn('[MULTIPLAYER] Join error:', err);
-      const msg = err.message || 'Cannot join room. Check ID and passcode.';
+      const msg = err.message || 'Cannot join room. Check Room Code and Passcode.';
       if (joinRoomError) {
         joinRoomError.textContent = msg;
         joinRoomError.classList.remove('hidden');
@@ -3201,22 +3201,18 @@ document.addEventListener('DOMContentLoaded', () => {
       createRoomError.classList.add('hidden');
     }
 
-    const rawIp = (ipAddressField ? ipAddressField.value : '').trim();
+    const roomCodeVal = (roomCodeField ? roomCodeField.value : '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
     const pass = (passcodeField ? passcodeField.value : '').trim();
     const pName = getActivePlayerName();
 
-    // Generate Room ID based on passcode or clean random hash
-    const generatedId = ('ROOM-' + (pass || 'GSFC-' + Math.floor(100 + Math.random() * 900))).toUpperCase().replace(/[^A-Z0-9-]/g, '');
-
-    let sUrl = 'https://nasa-game.onrender.com';
-    if (rawIp && (rawIp.includes('.') || rawIp.includes(':'))) {
-      sUrl = rawIp;
-    }
+    // Use clean Room Code directly (no confusing duplicate prefixes)
+    const generatedId = roomCodeVal || ('ARTEMIS-' + Math.floor(100 + Math.random() * 900));
+    const sUrl = 'https://nasa-game.onrender.com';
 
     if (btnLaunchPrivateRoom) btnLaunchPrivateRoom.disabled = true;
 
     try {
-      showToast('Launching private cleanroom session...', '🛰️');
+      showToast(`Launching cleanroom session [${generatedId}]...`, '🛰️');
       const room = await window.multiplayerManager.createRoom({
         serverUrl: sUrl,
         roomId: generatedId,
@@ -3227,12 +3223,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
       console.log('[MULTIPLAYER] Created private room:', room);
       updateMultiplayerBadge(room);
-      showToast(`ROOM LAUNCHED: Code ${room.roomId} (Pass: ${pass || 'None'})`, '✨');
+      showToast(`ROOM READY: Code [${room.roomId}]${pass ? ' | Pass: ' + pass : ''}`, '✨');
 
       showScreen('facility');
     } catch (err) {
       console.warn('[MULTIPLAYER] Launch room error:', err);
-      const msg = `${err.message || 'Failed to start room'}. (Check relay server at ${sUrl})`;
+      const msg = `${err.message || 'Failed to start room. Check connection.'}`;
       if (createRoomError) {
         createRoomError.textContent = msg;
         createRoomError.classList.remove('hidden');
@@ -3250,8 +3246,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- Private Room Screen (Node 378:72) ---
   const btnPRoomBack = document.getElementById('btnPRoomBack');
-  const ipAddressField = document.getElementById('ipAddressField');
-  const btnRefreshIp = document.getElementById('btnRefreshIp');
+  const roomCodeField = document.getElementById('roomCodeField');
+  const btnRefreshRoomCode = document.getElementById('btnRefreshRoomCode');
   const passcodeField = document.getElementById('passcodeField');
   const btnRefreshPasscode = document.getElementById('btnRefreshPasscode');
   const btnPlayerDec = document.getElementById('btnPlayerDec');
@@ -3261,37 +3257,41 @@ document.addEventListener('DOMContentLoaded', () => {
   let playerCount = 4;
   if (btnPRoomBack) btnPRoomBack.addEventListener('click', () => showScreen('room'));
 
-  const sampleIps = [
-    '192.168.1.104:7777',
-    '192.168.0.42:8080',
-    '10.0.4.15:9000',
-    '172.16.2.88:7777',
-    '192.168.10.12:6543'
+  const sampleRoomCodes = [
+    'ARTEMIS-3',
+    'APOLLO-11',
+    'GSFC-01',
+    'HUBBLE-HST',
+    'VOYAGER-1',
+    'HORIZON-X',
+    'ORION-07',
+    'PERSEVERANCE',
+    'CURIOSITY'
   ];
 
-  if (btnRefreshIp && ipAddressField) {
-    btnRefreshIp.addEventListener('click', () => {
+  if (btnRefreshRoomCode && roomCodeField) {
+    btnRefreshRoomCode.addEventListener('click', () => {
       playClick();
-      const current = ipAddressField.value;
-      const filtered = sampleIps.filter(ip => ip !== current);
-      const nextIp = filtered[Math.floor(Math.random() * filtered.length)];
-      ipAddressField.value = nextIp;
+      const current = roomCodeField.value.trim().toUpperCase();
+      const filtered = sampleRoomCodes.filter(c => c !== current);
+      const nextCode = filtered[Math.floor(Math.random() * filtered.length)];
+      roomCodeField.value = nextCode;
     });
   }
 
   const samplePasscodes = [
+    '1234',
     'NASA-2026',
-    'APOLLO-XI',
-    'ARTEMIS-3',
-    'HUBBLE-HST',
-    'VOYAGER-1',
-    'HORIZON-X'
+    '0000',
+    '2026',
+    'ALPHA',
+    '7777'
   ];
 
   if (btnRefreshPasscode && passcodeField) {
     btnRefreshPasscode.addEventListener('click', () => {
       playClick();
-      const current = passcodeField.value;
+      const current = passcodeField.value.trim();
       const filtered = samplePasscodes.filter(p => p !== current);
       const nextCode = filtered[Math.floor(Math.random() * filtered.length)];
       passcodeField.value = nextCode;
