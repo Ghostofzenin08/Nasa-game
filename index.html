@@ -1306,6 +1306,31 @@
   <audio id="bgMusic" src="assets/audio/Bg-music-calm.mp3" loop preload="auto"></audio>
   <audio id="clickSfx" src="assets/audio/click-audio-modern.wav" preload="auto"></audio>
 
+    <!-- Firebase App & Analytics SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCD_qbH8p-AOMg6tzRvRl8ZbXGWAwkGG78",
+      authDomain: "game-fce31.firebaseapp.com",
+      projectId: "game-fce31",
+      storageBucket: "game-fce31.firebasestorage.app",
+      messagingSenderId: "1095926654150",
+      appId: "1:1095926654150:web:20f9c4f8d1fcd8f9e4e3c7",
+      measurementId: "G-VFS9QGJXV2"
+    };
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      const analytics = getAnalytics(app);
+      window.firebaseApp = app;
+      window.firebaseAnalytics = analytics;
+    } catch (err) {
+      console.warn("Firebase initialized with offline notice:", err);
+    }
+  </script>
+
   <script src="facility3d.js"></script>
   <script src="workbench3d.js"></script>
   <script src="sadm3d.js"></script>
