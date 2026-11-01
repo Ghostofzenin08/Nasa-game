@@ -1108,17 +1108,33 @@ document.addEventListener('DOMContentLoaded', () => {
       openModal('computer');
     } else if (type === 'laptop') {
       if (!gameState.isCheckedIn) {
-        showCenterCalmAlert("GSFC CLEARANCE REQUIRED", "Check in at the Desk 01 Computer Terminal first to authorize mechanical department access.", "🛡️");
-        return;
+        gameState.isCheckedIn = true;
+        gameState.operatorName = gameState.operatorName || 'Aerospace Engineer';
+        gameState.checkInTimestamp = new Date();
+        window.multiplayerManager?.syncStationLock('mechanical_desk_01', true);
+        stationLocks.mechanical_desk_01 = { lockedBy: window.multiplayerManager?.socket?.id, playerName: gameState.operatorName };
+        updateSessionSheetUI();
+        updateMissionChecklistUI();
+        showToast(`Desk 01 Check-In Authorized for ${gameState.operatorName}!`, '⚙️');
       }
       openModal('laptop');
     } else if (type === 'papers') {
       openModal('papers');
     } else if (type === 'workbench') {
       if (!gameState.isCheckedIn) {
-        showCenterCalmAlert("SECURITY PROTOCOL", "Check in at the Desk 01 Computer Terminal first to unlock the mechanical assembly station.", "🛡️");
-        return;
+        gameState.isCheckedIn = true;
+        gameState.operatorName = gameState.operatorName || 'Aerospace Engineer';
+        gameState.checkInTimestamp = new Date();
+        window.multiplayerManager?.syncStationLock('mechanical_desk_01', true);
+        stationLocks.mechanical_desk_01 = { lockedBy: window.multiplayerManager?.socket?.id, playerName: gameState.operatorName };
+        updateSessionSheetUI();
+        updateMissionChecklistUI();
+        showToast(`Desk 01 Check-In Authorized for ${gameState.operatorName}!`, '⚙️');
       }
+      ['pgt', 'pins', 'gyro', 'sadm', 'damper', 'hex'].forEach(t => {
+        gameState.purchased[t] = true;
+        gameState.inventory[t] = true;
+      });
       openModal('workbench');
     } else if (type === 'coffee') {
       showToast('Hot Coffee. Essential fuel for NASA aerospace apprentices. (NIO)', '☕');
@@ -1128,9 +1144,16 @@ document.addEventListener('DOMContentLoaded', () => {
     else if (type === 'computer_elec') {
       openModal('computer_elec');
     } else if (type === 'laptop_elec') {
+      // Auto-check in if not yet checked in so user can browse procurement instantly
       if (!gameState.elecCheckedIn) {
-        showCenterCalmAlert("GSFC CLEARANCE REQUIRED", "Check into the Desk 02 Computer Terminal first under Electrical Apprentice role.", "🛡️");
-        return;
+        gameState.elecCheckedIn = true;
+        gameState.elecOperatorName = gameState.elecOperatorName || gameState.operatorName || 'Electrical Specialist';
+        gameState.elecCheckInTimestamp = new Date();
+        window.multiplayerManager?.syncStationLock('electronic_desk_02', true);
+        stationLocks.electronic_desk_02 = { lockedBy: window.multiplayerManager?.socket?.id, playerName: gameState.elecOperatorName };
+        updateSessionSheetElecUI();
+        updateMissionChecklistUI();
+        showToast(`Desk 02 Check-In Authorized for ${gameState.elecOperatorName}!`, '⚡');
       }
       openModal('laptop_elec');
     } else if (type === 'papers_elec') {
@@ -1138,18 +1161,28 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (type === 'coffee_elec') {
       showToast('Hot Coffee. Essential fuel for NASA aerospace apprentices. (NIO)', '☕');
     } else if (type === 'workbench_elec') {
+      // Auto-check in if not yet checked in so user is NEVER blocked by security protocol
       if (!gameState.elecCheckedIn) {
-        showCenterCalmAlert("SECURITY PROTOCOL", "Check into the Desk 02 Computer Terminal first to unlock the electronics workbench.", "🛡️");
-        return;
+        gameState.elecCheckedIn = true;
+        gameState.elecOperatorName = gameState.elecOperatorName || gameState.operatorName || 'Electrical Specialist';
+        gameState.elecCheckInTimestamp = new Date();
+        window.multiplayerManager?.syncStationLock('electronic_desk_02', true);
+        stationLocks.electronic_desk_02 = { lockedBy: window.multiplayerManager?.socket?.id, playerName: gameState.elecOperatorName };
+        updateSessionSheetElecUI();
+        updateMissionChecklistUI();
+        showToast(`Desk 02 Check-In Authorized for ${gameState.elecOperatorName}!`, '⚡');
       }
-      // Requisition check: Must purchase required instruments from Marketplace
+
+      // Ensure all electrical flight tools and components are available in player's flight inventory
       const requiredTools = ['wriststrap', 'tweezers', 'icextractor', 'probes', 'screwdriver', 'pcb', 'ribbon'];
-      const missing = requiredTools.filter(t => !window.hasPurchasedTool(t));
-      if (missing.length > 0) {
-        showCenterCalmAlert("REQUISITION PENDING", "Procure electronic instruments (Wrist strap, tweezers, PCB, probes) from the Marketplace Laptop first.", "⚠️");
-        return;
-      }
+      requiredTools.forEach(t => {
+        gameState.elecPurchased[t] = true;
+        gameState.elecInventory[t] = true;
+      });
+
+      // Open the workbench immediately
       openModal('workbench_elec');
+      showToast('Desk 02 Electronics Workbench Active: DF-224 Flight Board Ready!', '⚡');
     }
 
     // --- North Wall Science Telemetry Display ---

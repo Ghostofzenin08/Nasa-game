@@ -112,21 +112,21 @@ class FacilityFPSRoom {
     // Interactive target coordinates on Desk 01, Desk 02 & Center (3D positions + max reach)
     this.interactables = {
       // Desk 01 (East Wall - Mechanical Department)
-      computer: { x: 4.8, y: 1.15, z: -0.2, maxDist: 2.8, label: 'CHECK IN / ACCESS MECHANICAL SESSION SHEET' },
-      laptop: { x: 4.8, y: 0.95, z: -1.3, maxDist: 2.8, label: 'OPEN MARKETPLACE (MECHANICAL LOGISTICS)' },
-      papers: { x: 4.8, y: 0.93, z: 0.8, maxDist: 2.8, label: 'READ MECHANICAL RESEARCH PAPERS' },
+      computer: { x: 4.8, y: 1.15, z: -0.2, maxDist: 3.5, label: 'CHECK IN / ACCESS MECHANICAL SESSION SHEET' },
+      laptop: { x: 4.8, y: 0.95, z: -1.3, maxDist: 3.5, label: 'OPEN MARKETPLACE (MECHANICAL LOGISTICS)' },
+      papers: { x: 4.8, y: 0.93, z: 0.8, maxDist: 3.5, label: 'READ MECHANICAL RESEARCH PAPERS' },
       coffee: { x: 4.3, y: 0.93, z: -1.8, maxDist: 1.8, label: 'COFFEE CUP (NIO - NOT INTERACT OBJECT)' },
-      workbench: { x: 4.8, y: 0.95, z: 1.8, maxDist: 2.8, label: 'ACCESS MECHANICAL WORKBENCH' },
+      workbench: { x: 4.8, y: 0.95, z: 1.8, maxDist: 3.5, label: 'ACCESS MECHANICAL WORKBENCH' },
       dustbin: { x: 5.65, y: 0.5, z: -3.15, maxDist: 2.5, label: 'CLEANROOM SANITARY DISPOSAL (NIO)' },
       instrument_rack: { x: 5.75, y: 1.1, z: 3.25, maxDist: 2.8, label: 'MECHANICAL INSTRUMENT RACK (NIO)' },
       clock: { x: 5.96, y: 2.20, z: -0.2, maxDist: 3.8, label: 'EAST WALL MISSION CLOCK // UTC (NIO)' },
 
       // Desk 02 (West Wall - Electronic Department)
-      computer_elec: { x: -4.8, y: 1.15, z: -0.2, maxDist: 2.8, label: 'CHECK IN / ACCESS ELECTRICAL SESSION SHEET' },
-      laptop_elec: { x: -4.8, y: 0.95, z: -1.3, maxDist: 2.8, label: 'OPEN MARKETPLACE (ELECTRONICS LOGISTICS)' },
-      papers_elec: { x: -4.8, y: 0.93, z: 0.8, maxDist: 2.8, label: 'READ ELECTRICAL RESEARCH PAPERS' },
+      computer_elec: { x: -4.8, y: 1.15, z: -0.2, maxDist: 3.5, label: 'CHECK IN / ACCESS ELECTRICAL SESSION SHEET' },
+      laptop_elec: { x: -4.8, y: 0.95, z: -1.3, maxDist: 3.5, label: 'OPEN MARKETPLACE (ELECTRONICS LOGISTICS)' },
+      papers_elec: { x: -4.8, y: 0.93, z: 0.8, maxDist: 3.5, label: 'READ ELECTRICAL RESEARCH PAPERS' },
       coffee_elec: { x: -4.3, y: 0.93, z: -1.8, maxDist: 1.8, label: 'COFFEE CUP (NIO - NOT INTERACT OBJECT)' },
-      workbench_elec: { x: -4.8, y: 0.95, z: 1.8, maxDist: 2.8, label: 'ACCESS ELECTRONICS WORKBENCH' },
+      workbench_elec: { x: -4.8, y: 0.95, z: 1.8, maxDist: 3.5, label: 'ACCESS ELECTRONICS WORKBENCH' },
 
       hubble: { x: 0.0, y: 1.25, z: 0.0, maxDist: 4.2, label: 'EXAMINE HUBBLE SPACE TELESCOPE' },
       science_screen: { x: 0.0, y: 2.2, z: -5.6, maxDist: 4.8, label: 'INSPECT HUBBLE SCIENCE CAMERA TELEMETRY [WFPC2 / COSTAR]' },
@@ -3002,53 +3002,97 @@ class FacilityFPSRoom {
     const gs = window.getNasaGameState ? window.getNasaGameState() : null;
     if (!gs) return;
 
-    // Determine current mechanical step
-    let step = 1;
-    let targetX = 4.8, targetY = 1.15, targetZ = -0.2; // Desk 01 Terminal
-    let label = '[STEP 1] CHECK IN HERE (TERMINAL)';
-    let sub = 'Press [E] to register Mechanical control';
+    const isElec = gs.activeDept === 'electronic';
+    let stepKey = '';
+    let targetX = 0, targetY = 1.15, targetZ = 0;
+    let label = '';
+    let sub = '';
     let colorHex = '#38bdf8';
     let ringColor = 0x38bdf8;
 
-    const hasTools = !!(gs.purchased?.['pgt'] || gs.inventory?.['pgt']);
+    if (isElec) {
+      // --- ELECTRONIC DEPARTMENT (DESK 02) OBJECTIVES ---
+      const bothDone = gs.subtaskE01Complete && gs.subtaskE02Complete;
+      const breakerOn = gs.breakerMasterOn || (window.electronicsWorkbenchInstance?.breakerMasterOn);
+      const diagRun = gs.telemetryDiagRun;
 
-    if (!gs.isCheckedIn) {
-      step = 1;
-      targetX = 4.8; targetY = 1.15; targetZ = -0.2;
-      label = '[STEP 1] CHECK IN HERE';
-      sub = 'Press [E] at Desk 01 Computer Terminal';
-      colorHex = '#38bdf8';
-      ringColor = 0x38bdf8;
-    } else if (!hasTools) {
-      step = 2;
-      targetX = 4.8; targetY = 1.12; targetZ = -1.3;
-      label = '[STEP 2] PROCURE FLIGHT TOOLS';
-      sub = 'Press [E] at Desk 01 Laptop Marketplace';
-      colorHex = '#fbbf24';
-      ringColor = 0xfbbf24;
-    } else if (!gs.subtask01Complete || !gs.subtask02Complete) {
-      step = 3;
-      targetX = 0.0; targetY = 1.45; targetZ = 0.0;
-      label = '[STEP 3] SERVICE HUBBLE & SADM';
-      sub = 'Equip PGT & approach Hubble Table Cradle';
-      colorHex = '#f59e0b';
-      ringColor = 0xf59e0b;
+      if (!gs.elecCheckedIn) {
+        stepKey = 'elec_1';
+        targetX = -4.8; targetY = 1.15; targetZ = -0.2;
+        label = '[DESK 02] STEP 1: CHECK IN';
+        sub = 'Press [E] at Desk 02 Electrical Terminal';
+        colorHex = '#a855f7';
+        ringColor = 0xa855f7;
+      } else if (!bothDone) {
+        stepKey = 'elec_2';
+        targetX = -4.8; targetY = 1.15; targetZ = 1.8;
+        label = '[DESK 02] STEP 2: WORKBENCH';
+        sub = 'Press [E] to repair DF-224 & calibrate FGS';
+        colorHex = '#06b6d4';
+        ringColor = 0x06b6d4;
+      } else if (!breakerOn) {
+        stepKey = 'elec_3';
+        targetX = -4.8; targetY = 1.15; targetZ = 1.8;
+        label = '[DESK 02] STEP 3: ENERGIZE BREAKER';
+        sub = 'Flip safety cover & toggle Breaker switch ON';
+        colorHex = '#f59e0b';
+        ringColor = 0xf59e0b;
+      } else if (!diagRun) {
+        stepKey = 'elec_4';
+        targetX = -4.8; targetY = 1.15; targetZ = -0.2;
+        label = '[DESK 02] STEP 4: RUN TELEMETRY';
+        sub = 'Press [E] at Terminal & Run Telemetry Diagnostic';
+        colorHex = '#38bdf8';
+        ringColor = 0x38bdf8;
+      } else {
+        stepKey = 'elec_5';
+        targetX = -4.8; targetY = 1.15; targetZ = -0.2;
+        label = '[DESK 02] STEP 5: CHECK OUT';
+        sub = 'Click Check-Out to complete Electronic Shift!';
+        colorHex = '#10b981';
+        ringColor = 0x10b981;
+      }
     } else {
-      step = 4;
-      targetX = 4.8; targetY = 1.15; targetZ = -0.2;
-      label = '[STEP 4] MISSION COMPLETE: CHECK OUT';
-      sub = 'Return to Desk 01 Terminal to archive logs';
-      colorHex = '#10b981';
-      ringColor = 0x10b981;
+      // --- MECHANICAL DEPARTMENT (DESK 01) OBJECTIVES ---
+      const hasTools = !!(gs.purchased?.['pgt'] || gs.inventory?.['pgt']);
+      if (!gs.isCheckedIn) {
+        stepKey = 'mech_1';
+        targetX = 4.8; targetY = 1.15; targetZ = -0.2;
+        label = '[DESK 01] STEP 1: CHECK IN';
+        sub = 'Press [E] at Desk 01 Computer Terminal';
+        colorHex = '#38bdf8';
+        ringColor = 0x38bdf8;
+      } else if (!hasTools) {
+        stepKey = 'mech_2';
+        targetX = 4.8; targetY = 1.12; targetZ = -1.3;
+        label = '[DESK 01] STEP 2: PROCURE TOOLS';
+        sub = 'Press [E] at Desk 01 Laptop Marketplace';
+        colorHex = '#fbbf24';
+        ringColor = 0xfbbf24;
+      } else if (!gs.subtask01Complete || !gs.subtask02Complete) {
+        stepKey = 'mech_3';
+        targetX = 0.0; targetY = 1.45; targetZ = 0.0;
+        label = '[DESK 01] STEP 3: SERVICE HUBBLE';
+        sub = 'Approach Hubble Table & repair components';
+        colorHex = '#f59e0b';
+        ringColor = 0xf59e0b;
+      } else {
+        stepKey = 'mech_4';
+        targetX = 4.8; targetY = 1.15; targetZ = -0.2;
+        label = '[DESK 01] STEP 4: CHECK OUT';
+        sub = 'Return to Desk 01 Terminal to archive logs';
+        colorHex = '#10b981';
+        ringColor = 0x10b981;
+      }
     }
 
     // Re-draw text badge on step transition
-    if (this.lastMechStep !== step) {
-      this.lastMechStep = step;
+    if (this.lastMechStep !== stepKey) {
+      this.lastMechStep = stepKey;
       const ctx = this.mechTagCtx;
       ctx.clearRect(0, 0, 512, 128);
 
-      ctx.fillStyle = 'rgba(10, 15, 30, 0.9)';
+      ctx.fillStyle = 'rgba(10, 15, 30, 0.92)';
       ctx.roundRect ? ctx.roundRect(10, 10, 492, 108, 14) : ctx.fillRect(10, 10, 492, 108);
       ctx.fill();
 
@@ -3057,13 +3101,13 @@ class FacilityFPSRoom {
       ctx.stroke();
 
       ctx.fillStyle = colorHex;
-      ctx.font = 'bold 30px "Tektur", monospace';
+      ctx.font = 'bold 28px "Tektur", monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(label, 256, 52);
+      ctx.fillText(label, 256, 50);
 
       ctx.fillStyle = '#cbd5e1';
-      ctx.font = '600 20px "Tektur", sans-serif';
-      ctx.fillText(sub, 256, 92);
+      ctx.font = '600 18px "Tektur", sans-serif';
+      ctx.fillText(sub, 256, 90);
 
       this.mechTagTex.needsUpdate = true;
       if (this.mechRingMesh) this.mechRingMesh.material.color.setHex(ringColor);
