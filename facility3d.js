@@ -114,6 +114,7 @@ class FacilityFPSRoom {
     this.clockTexture = null;
     this.clockCanvas = null;
     this.clockCtx = null;
+    this.remotePlayers = new Map();
 
     this.init();
   }
@@ -2125,6 +2126,17 @@ class FacilityFPSRoom {
     if (posHud) {
       posHud.textContent = `X: ${this.player.pos.x.toFixed(1)}m | Z: ${this.player.pos.z.toFixed(1)}m`;
     }
+
+    // Broadcast local player movement to multiplayer relay
+    if (window.multiplayerManager && window.multiplayerManager.isInRoom) {
+      window.multiplayerManager.sendMovement({
+        x: this.player.pos.x,
+        y: this.player.pos.y,
+        z: this.player.pos.z,
+        yaw: this.player.yaw,
+        pitch: this.player.pitch
+      });
+    }
   }
 
   checkInteractiveProximity() {
@@ -2208,6 +2220,22 @@ class FacilityFPSRoom {
         });
       }
 
+      // Smoothly interpolate remote players & billboard nameplates
+      if (this.remotePlayers && this.remotePlayers.size > 0) {
+        for (const [sId, rData] of this.remotePlayers.entries()) {
+          if (rData.mesh && rData.targetPos) {
+            rData.mesh.position.lerp(rData.targetPos, 0.22);
+            let diffYaw = rData.targetYaw - rData.mesh.rotation.y;
+            diffYaw = Math.atan2(Math.sin(diffYaw), Math.cos(diffYaw));
+            rData.mesh.rotation.y += diffYaw * 0.22;
+
+            if (rData.nameplate) {
+              rData.nameplate.quaternion.copy(this.camera.quaternion);
+            }
+          }
+        }
+      }
+
       this.renderer.render(this.scene, this.camera);
 
       this.animationFrameId = requestAnimationFrame(loop);
@@ -2240,7 +2268,278 @@ class FacilityFPSRoom {
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
   }
+
+  // =========================================================================
+  // MULTIPLAYER CLEANROOM ENGINEER AVATARS & STATE SYNCHRONIZATION
+  // Matches reference: Industrial worker in safety vest & hard hat
+  // =========================================================================
+  createWorkerAvatarMesh(playerName) {
+    const avatarGroup = new THREE.Group();
+
+    // 1. Shaders & Materials
+    const darkSuitMat = new THREE.MeshStandardMaterial({
+      color: 0x1e293b, // Dark navy / charcoal industrial work suit
+      roughness: 0.65,
+      metalness: 0.15
+    });
+
+    const highVisVestMat = new THREE.MeshStandardMaterial({
+      color: 0xf97316, // Fluorescent Safety Orange
+      roughness: 0.45,
+      metalness: 0.1,
+      emissive: 0xea580c,
+      emissiveIntensity: 0.2
+    });
+
+    const reflectiveStripeMat = new THREE.MeshStandardMaterial({
+      color: 0xf8fafc, // High-visibility retro-reflective silver
+      roughness: 0.2,
+      metalness: 0.85,
+      emissive: 0x94a3b8,
+      emissiveIntensity: 0.35
+    });
+
+    const hardHatMat = new THREE.MeshStandardMaterial({
+      color: 0xfacc15, // Industrial Safety Yellow Hard Hat
+      roughness: 0.3,
+      metalness: 0.2
+    });
+
+    const skinMat = new THREE.MeshStandardMaterial({
+      color: 0xd4a373, // Neck & head skin tone
+      roughness: 0.7
+    });
+
+    const eyeShieldMat = new THREE.MeshStandardMaterial({
+      color: 0x0284c7, // Protective cleanroom safety glasses / visor
+      roughness: 0.1,
+      metalness: 0.9,
+      transparent: true,
+      opacity: 0.85
+    });
+
+    const bootMat = new THREE.MeshStandardMaterial({
+      color: 0x3e2723, // Rugged leather safety work boots
+      roughness: 0.85,
+      metalness: 0.1
+    });
+
+    const badgeMat = new THREE.MeshBasicMaterial({
+      color: 0x0284c7 // NASA GSFC ID Badge
+    });
+
+    // --- Torso & Inner Work Shirt ---
+    const torsoGeo = new THREE.BoxGeometry(0.42, 0.58, 0.26);
+    const torsoMesh = new THREE.Mesh(torsoGeo, darkSuitMat);
+    torsoMesh.position.set(0, 1.15, 0);
+    torsoMesh.castShadow = true;
+    avatarGroup.add(torsoMesh);
+
+    // --- High-Vis Safety Vest ---
+    const vestGeo = new THREE.BoxGeometry(0.44, 0.50, 0.28);
+    const vestMesh = new THREE.Mesh(vestGeo, highVisVestMat);
+    vestMesh.position.set(0, 1.18, 0);
+    avatarGroup.add(vestMesh);
+
+    // Retro-reflective horizontal stripes (Chest & Waist)
+    const stripeChestGeo = new THREE.BoxGeometry(0.448, 0.045, 0.288);
+    const stripeChestMesh = new THREE.Mesh(stripeChestGeo, reflectiveStripeMat);
+    stripeChestMesh.position.set(0, 1.26, 0);
+    avatarGroup.add(stripeChestMesh);
+
+    const stripeWaistGeo = new THREE.BoxGeometry(0.448, 0.045, 0.288);
+    const stripeWaistMesh = new THREE.Mesh(stripeWaistGeo, reflectiveStripeMat);
+    stripeWaistMesh.position.set(0, 1.04, 0);
+    avatarGroup.add(stripeWaistMesh);
+
+    // Retro-reflective vertical shoulder straps
+    [-0.12, 0.12].forEach((sx) => {
+      const strapGeo = new THREE.BoxGeometry(0.055, 0.49, 0.288);
+      const strapMesh = new THREE.Mesh(strapGeo, reflectiveStripeMat);
+      strapMesh.position.set(sx, 1.18, 0);
+      avatarGroup.add(strapMesh);
+    });
+
+    // NASA Security ID Badge on left chest
+    const badgeGeo = new THREE.PlaneGeometry(0.08, 0.10);
+    const badgeMesh = new THREE.Mesh(badgeGeo, badgeMat);
+    badgeMesh.position.set(-0.12, 1.28, 0.146);
+    avatarGroup.add(badgeMesh);
+
+    // --- Head, Neck & Protective Hard Hat ---
+    const neckGeo = new THREE.CylinderGeometry(0.08, 0.09, 0.10, 12);
+    const neckMesh = new THREE.Mesh(neckGeo, skinMat);
+    neckMesh.position.set(0, 1.50, 0);
+    avatarGroup.add(neckMesh);
+
+    const headGeo = new THREE.SphereGeometry(0.16, 16, 16);
+    const headMesh = new THREE.Mesh(headGeo, skinMat);
+    headMesh.position.set(0, 1.60, 0);
+    avatarGroup.add(headMesh);
+
+    // Hard Hat Crown (Dome)
+    const hatGeo = new THREE.SphereGeometry(0.20, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.52);
+    const hatMesh = new THREE.Mesh(hatGeo, hardHatMat);
+    hatMesh.position.set(0, 1.62, 0);
+    avatarGroup.add(hatMesh);
+
+    // Hard Hat Brim
+    const brimGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.025, 24);
+    const brimMesh = new THREE.Mesh(brimGeo, hardHatMat);
+    brimMesh.position.set(0, 1.62, 0);
+    avatarGroup.add(brimMesh);
+
+    // Hard Hat Reinforced Center Ridge
+    const crestGeo = new THREE.BoxGeometry(0.045, 0.045, 0.36);
+    const crestMesh = new THREE.Mesh(crestGeo, hardHatMat);
+    crestMesh.position.set(0, 1.72, 0);
+    avatarGroup.add(crestMesh);
+
+    // Safety Goggles / Protective Visor
+    const visorGeo = new THREE.BoxGeometry(0.24, 0.065, 0.10);
+    const visorMesh = new THREE.Mesh(visorGeo, eyeShieldMat);
+    visorMesh.position.set(0, 1.62, 0.12);
+    avatarGroup.add(visorMesh);
+
+    // --- Arms, Work Gloves & High-Vis Bands ---
+    const armGeo = new THREE.CylinderGeometry(0.065, 0.075, 0.46, 12);
+    const gloveGeo = new THREE.BoxGeometry(0.085, 0.10, 0.09);
+    const sleeveBandGeo = new THREE.CylinderGeometry(0.076, 0.076, 0.07, 12);
+
+    [-0.27, 0.27].forEach((ax) => {
+      // Upper arm / sleeve
+      const arm = new THREE.Mesh(armGeo, darkSuitMat);
+      arm.position.set(ax, 1.15, 0);
+      avatarGroup.add(arm);
+
+      // Fluorescent high-vis armband
+      const sBand = new THREE.Mesh(sleeveBandGeo, highVisVestMat);
+      sBand.position.set(ax, 1.22, 0);
+      avatarGroup.add(sBand);
+
+      // Heavy duty work gloves
+      const glove = new THREE.Mesh(gloveGeo, hardHatMat);
+      glove.position.set(ax, 0.88, 0);
+      avatarGroup.add(glove);
+    });
+
+    // --- Trousers & Industrial Work Boots ---
+    const legGeo = new THREE.CylinderGeometry(0.085, 0.09, 0.72, 12);
+    const bootGeo = new THREE.BoxGeometry(0.13, 0.12, 0.26);
+    const soleGeo = new THREE.BoxGeometry(0.14, 0.03, 0.27);
+    const soleMat = new THREE.MeshBasicMaterial({ color: 0x09090b });
+
+    [-0.13, 0.13].forEach((lx) => {
+      // Trouser leg
+      const leg = new THREE.Mesh(legGeo, darkSuitMat);
+      leg.position.set(lx, 0.44, 0);
+      avatarGroup.add(leg);
+
+      // Boot body
+      const boot = new THREE.Mesh(bootGeo, bootMat);
+      boot.position.set(lx, 0.07, 0.04);
+      avatarGroup.add(boot);
+
+      // Rugged rubber sole
+      const sole = new THREE.Mesh(soleGeo, soleMat);
+      sole.position.set(lx, 0.015, 0.04);
+      avatarGroup.add(sole);
+    });
+
+    // --- Floating 3D Billboard Nameplate Canvas ---
+    const nameCanvas = document.createElement('canvas');
+    nameCanvas.width = 512;
+    nameCanvas.height = 128;
+    const nctx = nameCanvas.getContext('2d');
+
+    // Nameplate background card
+    nctx.fillStyle = 'rgba(10, 15, 26, 0.88)';
+    nctx.fillRect(8, 16, 512 - 16, 128 - 32);
+
+    // Glowing border
+    nctx.strokeStyle = '#f97316';
+    nctx.lineWidth = 4;
+    nctx.strokeRect(8, 16, 512 - 16, 128 - 32);
+
+    // Cleanroom tech label
+    nctx.fillStyle = '#94a3b8';
+    nctx.font = 'bold 20px "Tektur", monospace';
+    nctx.textAlign = 'center';
+    nctx.fillText('GSFC CLEANROOM ENGINEER', 256, 44);
+
+    // Player name
+    nctx.fillStyle = '#00f0ff';
+    nctx.font = 'bold 42px "Tektur", monospace';
+    nctx.fillText(playerName || 'Engineer', 256, 92);
+
+    const nameTex = new THREE.CanvasTexture(nameCanvas);
+    const nameGeo = new THREE.PlaneGeometry(0.92, 0.23);
+    const nameMat = new THREE.MeshBasicMaterial({ map: nameTex, transparent: true });
+    const nameMesh = new THREE.Mesh(nameGeo, nameMat);
+    nameMesh.position.set(0, 2.08, 0);
+    avatarGroup.add(nameMesh);
+
+    return {
+      avatarGroup,
+      nameplate: nameMesh
+    };
+  }
+
+  addRemotePlayer(socketId, pData) {
+    if (this.remotePlayers.has(socketId)) {
+      this.removeRemotePlayer(socketId);
+    }
+
+    const { avatarGroup, nameplate } = this.createWorkerAvatarMesh(pData.name);
+    avatarGroup.position.set(pData.x || 0, 0, pData.z || 4.5);
+    avatarGroup.rotation.y = pData.yaw || 0;
+
+    this.scene.add(avatarGroup);
+
+    this.remotePlayers.set(socketId, {
+      name: pData.name,
+      mesh: avatarGroup,
+      nameplate: nameplate,
+      targetPos: new THREE.Vector3(pData.x || 0, 0, pData.z || 4.5),
+      targetYaw: pData.yaw || 0
+    });
+
+    console.log(`[3D FACILITY] Spawned cleanroom engineer avatar for ${pData.name} (${socketId})`);
+  }
+
+  updateRemotePlayer(socketId, posData) {
+    const rData = this.remotePlayers.get(socketId);
+    if (!rData) return;
+
+    if (rData.targetPos) {
+      rData.targetPos.set(posData.x, 0, posData.z);
+    }
+    if (typeof posData.yaw === 'number') {
+      rData.targetYaw = posData.yaw;
+    }
+  }
+
+  removeRemotePlayer(socketId) {
+    const rData = this.remotePlayers.get(socketId);
+    if (!rData) return;
+
+    if (rData.mesh && this.scene) {
+      this.scene.remove(rData.mesh);
+    }
+    this.remotePlayers.delete(socketId);
+    console.log(`[3D FACILITY] Removed remote player (${socketId})`);
+  }
+
+  clearRemotePlayers() {
+    if (!this.remotePlayers) return;
+    for (const [sId, rData] of this.remotePlayers.entries()) {
+      if (rData.mesh && this.scene) {
+        this.scene.remove(rData.mesh);
+      }
+    }
+    this.remotePlayers.clear();
+  }
+
 }
 
-// Global instance launcher
 window.FacilityFPSRoom = FacilityFPSRoom;

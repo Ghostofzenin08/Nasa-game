@@ -351,6 +351,7 @@ document.addEventListener('DOMContentLoaded', () => {
         gameState.hasEnteredFacility = true;
         if (!facilityRoomInstance && window.FacilityFPSRoom) {
           facilityRoomInstance = new window.FacilityFPSRoom('facility3dCanvasContainer');
+          window.facilityRoomInstance = facilityRoomInstance;
         }
         if (facilityRoomInstance) {
           facilityRoomInstance.start();
@@ -2631,6 +2632,16 @@ document.addEventListener('DOMContentLoaded', () => {
     // Close any open modals
     closeAllModals();
 
+    // Disconnect from multiplayer session if active
+    if (window.multiplayerManager && window.multiplayerManager.isInRoom) {
+      window.multiplayerManager.leaveRoom();
+      if (facilityRoomInstance && typeof facilityRoomInstance.clearRemotePlayers === 'function') {
+        facilityRoomInstance.clearRemotePlayers();
+      }
+      const mpBadge = document.getElementById('hudMultiplayerBadge');
+      if (mpBadge) mpBadge.classList.add('hidden');
+    }
+
     // Navigate to menu
     showScreen('menu');
     updateContinueButtonState();
@@ -3008,15 +3019,140 @@ document.addEventListener('DOMContentLoaded', () => {
   if (btnOpenPrivateRoom) btnOpenPrivateRoom.addEventListener('click', () => showScreen('proom'));
   if (btnRoomBack) btnRoomBack.addEventListener('click', () => showScreen('menu'));
 
-  function handleJoinRoom() {
+  // --- Multiplayer HUD & Notification Wiring ---
+  const joinGamePasscode = document.getElementById('joinGamePasscode');
+  const joinRoomError = document.getElementById('joinRoomError');
+  const btnLaunchPrivateRoom = document.getElementById('btnLaunchPrivateRoom');
+  const createRoomError = document.getElementById('createRoomError');
+  const hudMultiplayerBadge = document.getElementById('hudMultiplayerBadge');
+  const hudMpRoomText = document.getElementById('hudMpRoomText');
+  const hudMpCountText = document.getElementById('hudMpCountText');
+
+  function getActivePlayerName() {
+    return (settingPlayerName && settingPlayerName.value.trim()) || ('Engineer_' + Math.floor(100 + Math.random() * 900));
+  }
+
+  function updateMultiplayerBadge(room) {
+    if (!hudMultiplayerBadge) return;
+    if (room && room.roomId) {
+      hudMultiplayerBadge.classList.remove('hidden');
+      if (hudMpRoomText) hudMpRoomText.textContent = `ROOM: ${room.roomId}`;
+      const count = room.playersCount || (room.players ? room.players.length : 1);
+      if (hudMpCountText) hudMpCountText.textContent = `[${count}/${room.maxPlayers || 4}]`;
+    } else {
+      hudMultiplayerBadge.classList.add('hidden');
+    }
+  }
+
+  // Register Multiplayer Relay Event Handlers
+  if (window.multiplayerManager) {
+    window.multiplayerManager.onPlayerJoined = (data) => {
+      console.log('[MULTIPLAYER] Remote engineer arrived:', data.name);
+      if (facilityRoomInstance && typeof facilityRoomInstance.addRemotePlayer === 'function') {
+        facilityRoomInstance.addRemotePlayer(data.socketId, data);
+      }
+      if (window.multiplayerManager.currentRoom) {
+        window.multiplayerManager.currentRoom.playersCount = (window.multiplayerManager.currentRoom.playersCount || 1) + 1;
+        updateMultiplayerBadge(window.multiplayerManager.currentRoom);
+      }
+      showToast(`ENGINEER ARRIVED: ${data.name} entered cleanroom.`, '👨‍🚀');
+    };
+
+    window.multiplayerManager.onPlayerMoved = (data) => {
+      if (facilityRoomInstance && typeof facilityRoomInstance.updateRemotePlayer === 'function') {
+        facilityRoomInstance.updateRemotePlayer(data.socketId, data);
+      }
+    };
+
+    window.multiplayerManager.onPlayerLeft = (data) => {
+      console.log('[MULTIPLAYER] Remote engineer departed:', data.name);
+      if (facilityRoomInstance && typeof facilityRoomInstance.removeRemotePlayer === 'function') {
+        facilityRoomInstance.removeRemotePlayer(data.socketId);
+      }
+      if (window.multiplayerManager.currentRoom) {
+        window.multiplayerManager.currentRoom.playersCount = data.remainingCount || Math.max(1, (window.multiplayerManager.currentRoom.playersCount || 2) - 1);
+        updateMultiplayerBadge(window.multiplayerManager.currentRoom);
+      }
+      showToast(`ENGINEER DEPARTED: ${data.name} exited.`, '🚪');
+    };
+
+    window.multiplayerManager.onRoomStateChanged = (room) => {
+      updateMultiplayerBadge(room);
+    };
+  }
+
+  // Join Existing Private Room
+  async function handleJoinRoom() {
     playClick();
-    const val = (joinGameInput.value || '').trim();
-    if (!val) {
-      alert('Please enter a valid Room IP or Passcode.');
+    if (joinRoomError) {
+      joinRoomError.textContent = '';
+      joinRoomError.classList.add('hidden');
+    }
+
+    const inputVal = (joinGameInput.value || '').trim();
+    const passcodeVal = (joinGamePasscode ? joinGamePasscode.value : '').trim();
+
+    if (!inputVal) {
+      if (joinRoomError) {
+        joinRoomError.textContent = 'Please enter Room ID or Relay Server URL.';
+        joinRoomError.classList.remove('hidden');
+      } else {
+        alert('Please enter Room ID or Relay Server URL.');
+      }
       joinGameInput.focus();
       return;
     }
-    alert(`Connecting to Room: ${val}...`);
+
+    if (joinGameSubmitBtn) joinGameSubmitBtn.disabled = true;
+
+    // Detect if input is server URL or standard Room ID
+    let targetServer = 'http://localhost:3000';
+    let targetRoomId = inputVal.toUpperCase();
+
+    if (inputVal.includes('://') || inputVal.includes('.onrender.com') || inputVal.includes('.app')) {
+      targetServer = inputVal;
+      targetRoomId = 'GSFC-ALPHA';
+    }
+
+    try {
+      const pName = getActivePlayerName();
+      showToast('Contacting GSFC relay server...', '📡');
+
+      const room = await window.multiplayerManager.joinRoom({
+        serverUrl: targetServer,
+        roomId: targetRoomId,
+        passcode: passcodeVal,
+        playerName: pName
+      });
+
+      console.log('[MULTIPLAYER] Room joined successfully:', room);
+      updateMultiplayerBadge(room);
+      showToast(`CONNECTED: Joined private room ${room.roomId}`, '🚀');
+
+      showScreen('facility');
+
+      // Spawn all existing players already in the room
+      setTimeout(() => {
+        if (facilityRoomInstance && room.players) {
+          room.players.forEach((p) => {
+            if (p.socketId !== window.multiplayerManager.socket?.id) {
+              facilityRoomInstance.addRemotePlayer(p.socketId, p);
+            }
+          });
+        }
+      }, 350);
+    } catch (err) {
+      console.warn('[MULTIPLAYER] Join error:', err);
+      const msg = err.message || 'Cannot join room. Check ID and passcode.';
+      if (joinRoomError) {
+        joinRoomError.textContent = msg;
+        joinRoomError.classList.remove('hidden');
+      } else {
+        alert(`Join Error: ${msg}`);
+      }
+    } finally {
+      if (joinGameSubmitBtn) joinGameSubmitBtn.disabled = false;
+    }
   }
 
   if (joinGameSubmitBtn) joinGameSubmitBtn.addEventListener('click', handleJoinRoom);
@@ -3024,6 +3160,66 @@ document.addEventListener('DOMContentLoaded', () => {
     joinGameInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') handleJoinRoom();
     });
+  }
+  if (joinGamePasscode) {
+    joinGamePasscode.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleJoinRoom();
+    });
+  }
+
+  // Launch New Private Room
+  async function handleLaunchPrivateRoom() {
+    playClick();
+    if (createRoomError) {
+      createRoomError.textContent = '';
+      createRoomError.classList.add('hidden');
+    }
+
+    const rawIp = (ipAddressField ? ipAddressField.value : '').trim();
+    const pass = (passcodeField ? passcodeField.value : '').trim();
+    const pName = getActivePlayerName();
+
+    // Generate Room ID based on passcode or clean random hash
+    const generatedId = ('ROOM-' + (pass || 'GSFC-' + Math.floor(100 + Math.random() * 900))).toUpperCase().replace(/[^A-Z0-9-]/g, '');
+
+    let sUrl = 'http://localhost:3000';
+    if (rawIp && (rawIp.includes('.') || rawIp.includes(':'))) {
+      sUrl = rawIp;
+    }
+
+    if (btnLaunchPrivateRoom) btnLaunchPrivateRoom.disabled = true;
+
+    try {
+      showToast('Launching private cleanroom session...', '🛰️');
+      const room = await window.multiplayerManager.createRoom({
+        serverUrl: sUrl,
+        roomId: generatedId,
+        passcode: pass,
+        maxPlayers: playerCount,
+        playerName: pName
+      });
+
+      console.log('[MULTIPLAYER] Created private room:', room);
+      updateMultiplayerBadge(room);
+      showToast(`ROOM LAUNCHED: Code ${room.roomId} (Pass: ${pass || 'None'})`, '✨');
+
+      showScreen('facility');
+    } catch (err) {
+      console.warn('[MULTIPLAYER] Launch room error:', err);
+      const msg = `${err.message || 'Failed to start room'}. (Check relay server at ${sUrl})`;
+      if (createRoomError) {
+        createRoomError.textContent = msg;
+        createRoomError.classList.remove('hidden');
+      } else {
+        alert(msg);
+      }
+    } finally {
+      if (btnLaunchPrivateRoom) btnLaunchPrivateRoom.disabled = false;
+    }
+  }
+
+  if (btnLaunchPrivateRoom) {
+    btnLaunchPrivateRoom.addEventListener('click', handleLaunchPrivateRoom);
   }
 
   // --- Private Room Screen (Node 378:72) ---

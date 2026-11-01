@@ -10,3 +10,4 @@ node_modules/
 
 # Firebase cache
 .firebase/
+scratch/

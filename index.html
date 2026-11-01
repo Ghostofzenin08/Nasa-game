@@ -92,6 +92,10 @@
             </svg>
           </button>
         </div>
+        <div class="room-input-box" style="margin-top: 12px;">
+          <input type="password" id="joinGamePasscode" class="room-input" placeholder="ENTER ROOM PASSCODE (OPTIONAL)" spellcheck="false" autocomplete="off">
+        </div>
+        <div id="joinRoomError" class="room-error-msg hidden"></div>
       </div>
 
       <!-- Action: Create the Private room -->
@@ -164,6 +168,12 @@
           </button>
         </div>
       </div>
+
+      <!-- Action: Launch Private Room -->
+      <button class="room-action-btn primary" id="btnLaunchPrivateRoom">
+        LAUNCH PRIVATE ROOM
+      </button>
+      <div id="createRoomError" class="room-error-msg hidden"></div>
 
       <!-- Action: Back -->
       <button class="room-back-btn" id="btnPRoomBack">
@@ -400,6 +410,11 @@
       <!-- Top Info Bar -->
       <div class="fps-top-bar">
         <div class="top-bar-right">
+          <div id="hudMultiplayerBadge" class="hud-multiplayer-badge hidden">
+            <span class="mp-dot"></span>
+            <span id="hudMpRoomText">SOLO</span>
+            <span id="hudMpCountText" class="mp-count">[1/4]</span>
+          </div>
           <div class="hud-budget-box">
             <span class="hud-budget-currency">$</span>
             <span class="hud-budget-amount" id="hudTopBudget">150000.00</span>
@@ -1331,6 +1346,8 @@
     }
   </script>
 
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="multiplayerManager.js"></script>
   <script src="facility3d.js"></script>
   <script src="workbench3d.js"></script>
   <script src="sadm3d.js"></script>
