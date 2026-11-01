@@ -3432,7 +3432,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const hudMpCountText = document.getElementById('hudMpCountText');
 
   function getActivePlayerName() {
-    return (settingPlayerName && settingPlayerName.value.trim()) || ('Engineer_' + Math.floor(100 + Math.random() * 900));
+    if (window.authManager && window.authManager.operatorName) {
+      return window.authManager.operatorName;
+    }
+    const joinInput = document.getElementById('joinPlayerNameInput');
+    if (joinInput && joinInput.value.trim()) return joinInput.value.trim();
+    const createInput = document.getElementById('createPlayerNameInput');
+    if (createInput && createInput.value.trim()) return createInput.value.trim();
+    return (settingPlayerName && settingPlayerName.value.trim()) || ('Commander_' + Math.floor(100 + Math.random() * 900));
   }
 
   function updateMultiplayerBadge(room) {

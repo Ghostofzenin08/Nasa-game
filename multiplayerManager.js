@@ -10,7 +10,11 @@ class MultiplayerManager {
     this.isConnected = false;
     this.isInRoom = false;
     this.isHost = false;
-    this.localPlayerName = 'Astronaut_01';
+    let savedName = 'Astronaut_01';
+    try {
+      savedName = localStorage.getItem('nasa_operator_name') || savedName;
+    } catch (e) {}
+    this.localPlayerName = savedName;
     this.serverUrl = 'https://nasa-game.onrender.com'; // Default local relay, can be set to Render URL
 
     // Callbacks
