@@ -559,6 +559,47 @@
           <div class="calm-alert-msg" id="calmAlertMsg">Please check in at the Computer Terminal first.</div>
         </div>
       </div>
+      <!-- HUD Science Camera Optical PiP Card (Option A: Visual Telemetry) -->
+      <div class="hud-science-cam-card" id="hudScienceCamCard">
+        <div class="science-cam-header">
+          <div class="science-cam-badge">
+            <span class="science-pulse-dot" id="scienceHudDot"></span>
+            <span class="science-cam-tag">LIVE OPTICAL TELEMETRY</span>
+          </div>
+          <span class="science-target-code">M100 // NGC 4321</span>
+        </div>
+        <div class="science-cam-preview-frame" id="hudScienceCamPreview">
+          <img src="assets/images/hubble_m100_telemetry.svg" alt="Hubble M100 Telemetry" class="science-preview-img" id="hudSciencePreviewImg">
+          <div class="science-cam-scanline-overlay"></div>
+          <div class="science-cam-hud-reticle">
+            <span class="reticle-corner tl"></span>
+            <span class="reticle-corner tr"></span>
+            <span class="reticle-corner bl"></span>
+            <span class="reticle-corner br"></span>
+            <span class="reticle-center-cross">+</span>
+          </div>
+          <span class="science-cam-status-overlay" id="hudScienceStatusText">SPHERICAL ABERRATION</span>
+        </div>
+        <div class="science-cam-metrics-row">
+          <div class="science-metric-item">
+            <span class="metric-label">PSF FWHM:</span>
+            <span class="metric-val" id="hudScienceFwhm">1.400"</span>
+          </div>
+          <div class="science-metric-item">
+            <span class="metric-label">RESOLUTION:</span>
+            <span class="metric-val highlight" id="hudScienceRes">0.720"</span>
+          </div>
+        </div>
+        <button type="button" class="science-cam-inspect-btn" id="btnOpenScienceModal">
+          <svg class="science-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            <line x1="11" y1="8" x2="11" y2="14"></line>
+            <line x1="8" y1="11" x2="14" y2="11"></line>
+          </svg>
+          <span>OPTICAL ANALYSIS [E]</span>
+        </button>
+      </div>
     </div>
   </section>
 
@@ -1278,6 +1319,197 @@
         <div class="debrief-actions">
           <button class="wb3d-btn" id="btnDebriefExploreElec">EXPLORE FACILITY</button>
           <button class="wb3d-btn primary" id="btnDebriefMainMenuElec">RETURN TO MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL: SCIENCE CAMERA & OPTICAL CLEARANCE TELEMETRY (NASA WFPC2 / COSTAR)
+       ========================================================================= -->
+  <div id="modalScienceCamera" class="facility-modal-backdrop hidden" aria-hidden="true">
+    <div class="facility-modal-window modal-science-camera">
+      <div class="modal-header">
+        <div class="modal-badge-title">
+          <span class="modal-dot science-dot"></span>
+          <span>GSFC / STScI OPTICAL TELEMETRY // WFPC2 SCIENCE CHANNEL</span>
+        </div>
+        <div class="science-target-info">
+          <span class="science-hdr-target">TARGET: M100 GRAND SPIRAL (NGC 4321)</span>
+          <span class="science-hdr-coords">RA 12h 22m 54.9s | DEC +15° 49′ 21″ | FILTER: F555W (V-BAND)</span>
+        </div>
+        <button class="modal-close-btn" id="btnCloseScienceCameraModal" aria-label="Close Modal">&times;</button>
+      </div>
+
+      <div class="modal-content science-modal-body">
+        <!-- Left: High-Res Viewport & Image Analysis -->
+        <div class="science-viewport-column">
+          <div class="science-view-controls">
+            <div class="science-mode-toggle">
+              <button class="science-mode-btn active" id="btnScienceModeLive">LIVE TELEMETRY FEED</button>
+              <button class="science-mode-btn" id="btnScienceModeCompare">PRE/POST REPAIR SPLIT</button>
+            </div>
+            <div class="science-channel-pill" id="scienceChannelStatus">
+              FEED STATUS: UNCROSSED ABERRATED
+            </div>
+          </div>
+
+          <div class="science-viewport-display" id="scienceViewportDisplay">
+            <div class="science-img-container" id="scienceImgContainer">
+              <img src="assets/images/hubble_m100_telemetry.svg" alt="Hubble M100 Science Target" class="science-telemetry-img" id="modalScienceTelemetryImg">
+              <div class="science-aberration-halo" id="modalAberrationHalo"></div>
+              <div class="science-crt-scanlines"></div>
+              
+              <!-- Split Comparison Slider (Shown in Compare Mode) -->
+              <div class="science-compare-slider hidden" id="scienceCompareSlider">
+                <div class="science-compare-before">
+                  <span class="compare-tag before">PRE-SERVICING (SPHERICAL ABERRATION 2.2µm)</span>
+                </div>
+                <div class="science-compare-after" id="scienceCompareAfterClip">
+                  <span class="compare-tag after">SERVICED (DIFFRACTION-LIMITED COSTAR/WFPC2)</span>
+                </div>
+                <input type="range" min="0" max="100" value="50" class="compare-range-input" id="scienceRangeSlider" aria-label="Compare Slider">
+                <div class="compare-divider-line" id="scienceDividerLine"></div>
+              </div>
+            </div>
+
+            <!-- Optical Reticle Overlay -->
+            <div class="science-telemetry-reticle">
+              <div class="reticle-scale-bar">
+                <div class="scale-ticks"></div>
+                <span>10 ARCSECONDS (FOV: 2.7' × 2.7')</span>
+              </div>
+              <div class="reticle-wfpc2-badge">WFPC2 CHEVRON APERTURE [F/12.9 - F/28.3]</div>
+            </div>
+          </div>
+
+          <!-- Bottom Live Status Message -->
+          <div class="science-feed-banner" id="scienceFeedBanner">
+            <span class="banner-pulse"></span>
+            <span id="scienceFeedBannerMsg">OPTICAL PATH AFFECTED BY 2.2µm PRIMARY MIRROR SPHERICAL ABERRATION. SUBSYSTEM REPAIRS PENDING.</span>
+          </div>
+        </div>
+
+        <!-- Right: Telemetry Gauges & Subsystem Attribution Matrix -->
+        <div class="science-telemetry-column">
+          <h3 class="science-section-title">WAVEFRONT & POINTING TELEMETRY</h3>
+
+          <!-- Gauges Grid -->
+          <div class="science-gauges-grid">
+            <div class="science-gauge-card">
+              <div class="gauge-card-header">
+                <span class="gauge-name">PSF FWHM (POINT SPREAD)</span>
+                <span class="gauge-target">TARGET: ≤ 0.052"</span>
+              </div>
+              <div class="gauge-main-val" id="gaugeFwhmVal">1.400"</div>
+              <div class="gauge-bar-track">
+                <div class="gauge-bar-fill warning" id="gaugeFwhmFill" style="width: 15%;"></div>
+              </div>
+              <div class="gauge-sub-info" id="gaugeFwhmStatus">CORE LIGHT LOSS: ~85% SCATTERED INTO HALO</div>
+            </div>
+
+            <div class="science-gauge-card">
+              <div class="gauge-card-header">
+                <span class="gauge-name">STREHL RATIO</span>
+                <span class="gauge-target">TARGET: ≥ 0.80</span>
+              </div>
+              <div class="gauge-main-val" id="gaugeStrehlVal">0.120</div>
+              <div class="gauge-bar-track">
+                <div class="gauge-bar-fill alert" id="gaugeStrehlFill" style="width: 12%;"></div>
+              </div>
+              <div class="gauge-sub-info" id="gaugeStrehlStatus">OPTICAL EFFICIENCY SEVERELY COMPROMISED</div>
+            </div>
+
+            <div class="science-gauge-card">
+              <div class="gauge-card-header">
+                <span class="gauge-name">RMS POINTING JITTER</span>
+                <span class="gauge-target">TARGET: ≤ 3.5 mas</span>
+              </div>
+              <div class="gauge-main-val" id="gaugeJitterVal">35.4 mas</div>
+              <div class="gauge-bar-track">
+                <div class="gauge-bar-fill warning" id="gaugeJitterFill" style="width: 25%;"></div>
+              </div>
+              <div class="gauge-sub-info" id="gaugeJitterStatus">GYRO DRIFT & THERMAL SNAP VIBRATION</div>
+            </div>
+
+            <div class="science-gauge-card">
+              <div class="gauge-card-header">
+                <span class="gauge-name">FGS INTERFEROMETRIC LOCK</span>
+                <span class="gauge-target">TARGET: FINE LOCK</span>
+              </div>
+              <div class="gauge-main-val highlight" id="gaugeFgsLockVal">HUNTING / COARSE</div>
+              <div class="gauge-bar-track">
+                <div class="gauge-bar-fill alert" id="gaugeFgsLockFill" style="width: 20%;"></div>
+              </div>
+              <div class="gauge-sub-info" id="gaugeFgsLockStatus">VOLTAGE UNCALIBRATED // INTERFEROMETER UNLOCKED</div>
+            </div>
+          </div>
+
+          <!-- Subsystem Optical Attribution Matrix -->
+          <h3 class="science-section-title">SUBSYSTEM OPTICAL ATTRIBUTION MATRIX</h3>
+          <div class="science-attribution-list">
+            <div class="attribution-row" id="attrGyroRow">
+              <div class="attr-status-icon" id="attrGyroIcon">○</div>
+              <div class="attr-details">
+                <div class="attr-header">
+                  <span class="attr-component">RSU-02 RATE SENSOR GYROS (MECH DEPT)</span>
+                  <span class="attr-weight">ATTRIBUTION: -15.0 mas JITTER</span>
+                </div>
+                <div class="attr-desc">Damps inertial telemetry drift across Pitch/Yaw/Roll coordinate frame.</div>
+              </div>
+            </div>
+
+            <div class="attribution-row" id="attrSadmRow">
+              <div class="attr-status-icon" id="attrSadmIcon">○</div>
+              <div class="attr-details">
+                <div class="attr-header">
+                  <span class="attr-component">SADM SOLAR DRIVE BISTABLE LATCH (MECH DEPT)</span>
+                  <span class="attr-weight">ATTRIBUTION: -10.0 mas JITTER</span>
+                </div>
+                <div class="attr-desc">Eliminates day/night thermal transition boom oscillation and structural torque.</div>
+              </div>
+            </div>
+
+            <div class="attribution-row" id="attrDf224Row">
+              <div class="attr-status-icon" id="attrDf224Icon">○</div>
+              <div class="attr-details">
+                <div class="attr-header">
+                  <span class="attr-component">DF-224 CO-PROCESSOR / PCB (ELEC DEPT)</span>
+                  <span class="attr-weight">ATTRIBUTION: OPTICAL DECONVOLUTION</span>
+                </div>
+                <div class="attr-desc">Provides realtime wavefront telemetry computation and telemetry downlink buffering.</div>
+              </div>
+            </div>
+
+            <div class="attribution-row" id="attrFgsRow">
+              <div class="attr-status-icon" id="attrFgsIcon">○</div>
+              <div class="attr-details">
+                <div class="attr-header">
+                  <span class="attr-component">FINE GUIDANCE SENSOR VOLTAGE (ELEC DEPT)</span>
+                  <span class="attr-weight">ATTRIBUTION: INTERFEROMETER LOCK</span>
+                </div>
+                <div class="attr-desc">Precision 5.00V rail tunes Koesters prism PMTs for sub-arcsecond guide star tracking.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Overall Optical Resolution Summary Box -->
+          <div class="science-summary-box">
+            <div class="summary-metric">
+              <span class="summary-lbl">CURRENT RESOLUTION</span>
+              <span class="summary-val" id="scienceSummaryRes">0.720 arcsec</span>
+            </div>
+            <div class="summary-divider"></div>
+            <div class="summary-metric">
+              <span class="summary-lbl">DIFFRACTION LIMIT</span>
+              <span class="summary-val highlight">0.052 arcsec</span>
+            </div>
+            <div class="summary-divider"></div>
+            <div class="summary-metric">
+              <span class="summary-lbl">OVERALL CLEARANCE</span>
+              <span class="summary-val" id="scienceSummaryClearance">0.0%</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
