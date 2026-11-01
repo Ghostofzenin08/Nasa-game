@@ -46,6 +46,33 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (e) {}
   }
 
+  // Authentic NASA Quindar Signaling Tones (Apollo & Shuttle GSFC Manned Spacecraft Center Spec)
+  // Intro (PTT ON): 2525 Hz sine wave, 250 ms duration
+  // Outro (PTT OFF): 2475 Hz sine wave, 250 ms duration
+  function playQuindarTone(type = 'intro') {
+    if (isAudioMuted) return;
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const freq = (type === 'outro') ? 2475 : 2525;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.12, now + 0.005);
+      gain.gain.setValueAtTime(0.12, now + 0.24);
+      gain.gain.linearRampToValueAtTime(0.0001, now + 0.25);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.25);
+    } catch (e) {}
+  }
+
   function playCommsChirp() {
     playRadioBeep(1200, 0.06, 'triangle');
     setTimeout(() => playRadioBeep(1800, 0.08, 'sine'), 60);
@@ -192,7 +219,8 @@ document.addEventListener('DOMContentLoaded', () => {
     playPartFitted,
     playCheckoutStamp,
     playMissionAccomplished,
-    playSuccessChime
+    playSuccessChime,
+    playQuindarTone
   };
 
   // --- Center Pointer Calm Alert Notification ---
@@ -887,6 +915,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    playQuindarTone('intro');
     playCommsChirp();
     const text = commsDialogues[index];
     if (commsDialogueText) commsDialogueText.textContent = `"${text}"`;
@@ -909,16 +938,18 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function nextCommsStep() {
+    playQuindarTone('outro');
     playClick();
     commsStep++;
     if (commsStep < commsDialogues.length) {
-      displayCommsStep(commsStep);
+      setTimeout(() => displayCommsStep(commsStep), 280);
     } else {
       closeComms();
     }
   }
 
   function closeComms() {
+    playQuindarTone('outro');
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
@@ -973,7 +1004,8 @@ document.addEventListener('DOMContentLoaded', () => {
     laptop_elec: document.getElementById('modalLaptopMarketElec'),
     papers_elec: document.getElementById('modalResearchPapersElec'),
     workbench_elec: document.getElementById('modalElectronicsWorkbench'),
-    debrief_elec: document.getElementById('modalMissionAccomplishedElec')
+    debrief_elec: document.getElementById('modalMissionAccomplishedElec'),
+    science_camera: document.getElementById('modalScienceCamera')
   };
 
   let electronicsWorkbenchInstance = null;
@@ -1014,6 +1046,9 @@ document.addEventListener('DOMContentLoaded', () => {
       else if (modalKey === 'workbench_elec') {
         updateElecWorkbenchUI();
         initOrResizeElectronicsWorkbench3D();
+      }
+      else if (modalKey === 'science_camera') {
+        updateScienceCameraTelemetry();
       }
     }
   }
@@ -1081,6 +1116,11 @@ document.addEventListener('DOMContentLoaded', () => {
       openModal('workbench_elec');
     }
 
+    // --- North Wall Science Telemetry Display ---
+    else if (type === 'science_screen') {
+      openModal('science_camera');
+    }
+
     // --- Central Hubble Space Telescope ---
     else if (type === 'hubble') {
       if (gameState.activeDept === 'electronic') {
@@ -1113,7 +1153,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Close buttons on all modals
   ['btnCloseComputerModal', 'btnCloseLaptopModal', 'btnClosePapersModal', 'btnCloseWorkbenchModal', 'btnCloseDebriefModal',
-   'btnCloseComputerModalElec', 'btnCloseLaptopModalElec', 'btnClosePapersModalElec', 'btnCloseElectronicsWorkbenchModal', 'btnCloseDebriefModalElec'].forEach(id => {
+   'btnCloseComputerModalElec', 'btnCloseLaptopModalElec', 'btnClosePapersModalElec', 'btnCloseElectronicsWorkbenchModal', 'btnCloseDebriefModalElec', 'btnCloseScienceCameraModal'].forEach(id => {
     const btn = document.getElementById(id);
     if (btn) btn.addEventListener('click', closeAllModals);
   });
@@ -2727,6 +2767,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (facilityRoomInstance && facilityRoomInstance.updateMissionVisuals) {
       facilityRoomInstance.updateMissionVisuals(gameState);
     }
+    updateScienceCameraTelemetry();
   }
 
   const btnHudDeptElec = document.getElementById('btnHudDeptElec');
@@ -2930,6 +2971,266 @@ document.addEventListener('DOMContentLoaded', () => {
     if (facilityRoomInstance && facilityRoomInstance.updateMissionVisuals) {
       facilityRoomInstance.updateMissionVisuals(gameState);
     }
+  }
+
+  // =========================================================================
+  // OPTION A: OPTICAL SCIENCE CAMERA & WAVEFRONT TELEMETRY (WFPC2 / COSTAR)
+  // =========================================================================
+  function calculateOpticalTelemetry(state = gameState) {
+    const gyroDone = !!(state.subtask01Complete || (state.tasks && state.tasks.gyroAssembly));
+    const sadmDone = !!(state.subtask02Complete || (state.tasks && state.tasks.sadmAssembly));
+    const df224Done = !!(state.subtaskE01Complete || (state.electronicTasks && state.electronicTasks.subtaskE01));
+    const fgsDone = !!(state.subtaskE02Complete || (state.electronicTasks && state.electronicTasks.subtaskE02));
+    const allDone = gyroDone && sadmDone && df224Done && fgsDone;
+
+    // FWHM starts at 1.400" (Uncorrected 2.2µm primary mirror spherical aberration)
+    let fwhm = 1.400;
+    if (df224Done) fwhm -= 0.55;
+    if (gyroDone) fwhm -= 0.35;
+    if (sadmDone) fwhm -= 0.25;
+    if (fgsDone) fwhm -= 0.198;
+    fwhm = Math.max(0.052, fwhm);
+
+    // Strehl ratio starts at 0.12 (12%), targets 0.85 (85%)
+    let strehl = 0.12;
+    if (df224Done) strehl += 0.24;
+    if (gyroDone) strehl += 0.18;
+    if (sadmDone) strehl += 0.14;
+    if (fgsDone) strehl += 0.17;
+    strehl = Math.min(0.85, strehl);
+
+    // RMS Pointing Jitter starts at 35.4 mas, targets 3.2 mas
+    let jitter = 35.4;
+    if (gyroDone) jitter -= 15.0;
+    if (sadmDone) jitter -= 10.0;
+    if (fgsDone) jitter -= 7.2;
+    jitter = Math.max(3.2, jitter);
+
+    // Resolution metric: starts at 0.720", targets 0.052"
+    let resolution = 0.720;
+    if (gyroDone) resolution -= 0.18;
+    if (sadmDone) resolution -= 0.12;
+    if (df224Done) resolution -= 0.22;
+    if (fgsDone) resolution -= 0.148;
+    resolution = Math.max(0.052, resolution);
+
+    // FGS Interferometer status
+    let fgsStatus = 'HUNTING / COARSE';
+    let fgsPercent = 20;
+    if (fgsDone) {
+      fgsStatus = 'FINE LOCK // INTERFEROMETRIC';
+      fgsPercent = 100;
+    } else if (state.elecCheckedIn) {
+      fgsStatus = 'SEARCHING 5.0V REFERENCE';
+      fgsPercent = 45;
+    }
+
+    const completedCount = (gyroDone ? 1 : 0) + (sadmDone ? 1 : 0) + (df224Done ? 1 : 0) + (fgsDone ? 1 : 0);
+    const clearancePercent = Math.round((completedCount / 4) * 100);
+
+    return {
+      gyroDone,
+      sadmDone,
+      df224Done,
+      fgsDone,
+      allDone,
+      fwhm,
+      strehl,
+      jitter,
+      resolution,
+      fgsStatus,
+      fgsPercent,
+      clearancePercent
+    };
+  }
+
+  function updateScienceCameraTelemetry() {
+    const tele = calculateOpticalTelemetry(gameState);
+
+    // Update 3D North Wall screen display if facility instance is active
+    if (facilityRoomInstance && facilityRoomInstance.updateNorthWallScienceScreen) {
+      facilityRoomInstance.updateNorthWallScienceScreen(gameState);
+    }
+
+    // 1. Update HUD PiP Card
+    const hudDot = document.getElementById('scienceHudDot');
+    const hudStatus = document.getElementById('hudScienceStatusText');
+    const hudFwhm = document.getElementById('hudScienceFwhm');
+    const hudRes = document.getElementById('hudScienceRes');
+    const hudPreviewImg = document.getElementById('hudSciencePreviewImg');
+
+    if (hudFwhm) hudFwhm.textContent = `${tele.fwhm.toFixed(3)}"`;
+    if (hudRes) hudRes.textContent = `${tele.resolution.toFixed(3)}"`;
+
+    if (hudPreviewImg) {
+      const blurPx = Math.max(0, (tele.fwhm * 2.8)).toFixed(1);
+      const contrast = (1.0 + (tele.strehl * 0.25)).toFixed(2);
+      hudPreviewImg.style.filter = `blur(${blurPx}px) contrast(${contrast}) brightness(0.95)`;
+    }
+
+    if (hudDot && hudStatus) {
+      if (tele.allDone) {
+        hudDot.className = 'science-pulse-dot nominal';
+        hudStatus.className = 'science-cam-status-overlay nominal';
+        hudStatus.textContent = 'DIFFRACTION LIMITED';
+      } else if (tele.clearancePercent >= 50) {
+        hudDot.className = 'science-pulse-dot warning';
+        hudStatus.className = 'science-cam-status-overlay';
+        hudStatus.textContent = `CLEARANCE: ${tele.clearancePercent}%`;
+      } else {
+        hudDot.className = 'science-pulse-dot';
+        hudStatus.className = 'science-cam-status-overlay';
+        hudStatus.textContent = 'SPHERICAL ABERRATION';
+      }
+    }
+
+    // 2. Update Modal Gauges & Display
+    const modalImg = document.getElementById('modalScienceTelemetryImg');
+    const modalHalo = document.getElementById('modalAberrationHalo');
+    const gaugeFwhmVal = document.getElementById('gaugeFwhmVal');
+    const gaugeFwhmFill = document.getElementById('gaugeFwhmFill');
+    const gaugeStrehlVal = document.getElementById('gaugeStrehlVal');
+    const gaugeStrehlFill = document.getElementById('gaugeStrehlFill');
+    const gaugeJitterVal = document.getElementById('gaugeJitterVal');
+    const gaugeJitterFill = document.getElementById('gaugeJitterFill');
+    const gaugeFgsLockVal = document.getElementById('gaugeFgsLockVal');
+    const gaugeFgsLockFill = document.getElementById('gaugeFgsLockFill');
+    const channelStatus = document.getElementById('scienceChannelStatus');
+    const feedBanner = document.getElementById('scienceFeedBanner');
+    const feedBannerMsg = document.getElementById('scienceFeedBannerMsg');
+
+    if (modalImg) {
+      const modalBlur = Math.max(0, (tele.fwhm * 3.2)).toFixed(1);
+      const modalContrast = (1.0 + (tele.strehl * 0.3)).toFixed(2);
+      modalImg.style.filter = `blur(${modalBlur}px) contrast(${modalContrast}) brightness(0.95)`;
+    }
+
+    if (modalHalo) {
+      const haloOpacity = Math.max(0, (1 - (tele.strehl - 0.12) / 0.73)).toFixed(2);
+      modalHalo.style.opacity = haloOpacity;
+    }
+
+    if (gaugeFwhmVal) gaugeFwhmVal.textContent = `${tele.fwhm.toFixed(3)}"`;
+    if (gaugeFwhmFill) {
+      const pct = Math.min(100, Math.round(((1.400 - tele.fwhm) / (1.400 - 0.052)) * 85 + 15));
+      gaugeFwhmFill.style.width = `${pct}%`;
+      gaugeFwhmFill.className = tele.fwhm <= 0.06 ? 'gauge-bar-fill nominal' : (tele.fwhm <= 0.5 ? 'gauge-bar-fill warning' : 'gauge-bar-fill alert');
+    }
+
+    if (gaugeStrehlVal) gaugeStrehlVal.textContent = tele.strehl.toFixed(3);
+    if (gaugeStrehlFill) {
+      const pct = Math.round((tele.strehl / 0.85) * 100);
+      gaugeStrehlFill.style.width = `${pct}%`;
+      gaugeStrehlFill.className = tele.strehl >= 0.8 ? 'gauge-bar-fill nominal' : (tele.strehl >= 0.4 ? 'gauge-bar-fill warning' : 'gauge-bar-fill alert');
+    }
+
+    if (gaugeJitterVal) gaugeJitterVal.textContent = `${tele.jitter.toFixed(1)} mas`;
+    if (gaugeJitterFill) {
+      const pct = Math.min(100, Math.round(((35.4 - tele.jitter) / (35.4 - 3.2)) * 75 + 25));
+      gaugeJitterFill.style.width = `${pct}%`;
+      gaugeJitterFill.className = tele.jitter <= 4.0 ? 'gauge-bar-fill nominal' : (tele.jitter <= 15.0 ? 'gauge-bar-fill warning' : 'gauge-bar-fill alert');
+    }
+
+    if (gaugeFgsLockVal) {
+      gaugeFgsLockVal.textContent = tele.fgsStatus;
+      gaugeFgsLockVal.className = tele.fgsDone ? 'gauge-main-val nominal' : 'gauge-main-val highlight';
+    }
+    if (gaugeFgsLockFill) {
+      gaugeFgsLockFill.style.width = `${tele.fgsPercent}%`;
+      gaugeFgsLockFill.className = tele.fgsDone ? 'gauge-bar-fill nominal' : (tele.fgsPercent >= 40 ? 'gauge-bar-fill warning' : 'gauge-bar-fill alert');
+    }
+
+    if (channelStatus) {
+      if (tele.allDone) {
+        channelStatus.className = 'science-channel-pill nominal';
+        channelStatus.textContent = 'FEED STATUS: DIFFRACTION LIMITED (COSTAR / WFPC2 NOMINAL)';
+      } else {
+        channelStatus.className = 'science-channel-pill';
+        channelStatus.textContent = `FEED STATUS: UNCROSSED ABERRATED (${tele.clearancePercent}% RESTORED)`;
+      }
+    }
+
+    if (feedBanner && feedBannerMsg) {
+      if (tele.allDone) {
+        feedBanner.className = 'science-feed-banner nominal';
+        feedBannerMsg.textContent = 'ALL SUBSYSTEMS NOMINAL: FGS INTERFEROMETER LOCKED. 0.052 ARCSECOND DIFFRACTION-LIMITED CORE ACHIEVED.';
+      } else {
+        feedBanner.className = 'science-feed-banner';
+        feedBannerMsg.textContent = `OPTICAL PATH AFFECTED BY 2.2µm PRIMARY MIRROR SPHERICAL ABERRATION. SUBSYSTEM REPAIRS PENDING (${4 - ((tele.gyroDone?1:0)+(tele.sadmDone?1:0)+(tele.df224Done?1:0)+(tele.fgsDone?1:0))} REMAINING).`;
+      }
+    }
+
+    // 3. Attribution List Rows
+    updateAttributionRow('attrGyroRow', 'attrGyroIcon', tele.gyroDone);
+    updateAttributionRow('attrSadmRow', 'attrSadmIcon', tele.sadmDone);
+    updateAttributionRow('attrDf224Row', 'attrDf224Icon', tele.df224Done);
+    updateAttributionRow('attrFgsRow', 'attrFgsIcon', tele.fgsDone);
+
+    // 4. Overall Summary Box
+    const summaryRes = document.getElementById('scienceSummaryRes');
+    const summaryClearance = document.getElementById('scienceSummaryClearance');
+    if (summaryRes) summaryRes.textContent = `${tele.resolution.toFixed(3)} arcsec`;
+    if (summaryClearance) summaryClearance.textContent = `${tele.clearancePercent}%`;
+  }
+
+  function updateAttributionRow(rowId, iconId, isDone) {
+    const row = document.getElementById(rowId);
+    const icon = document.getElementById(iconId);
+    if (!row || !icon) return;
+    if (isDone) {
+      row.classList.add('done');
+      icon.textContent = '✓';
+    } else {
+      row.classList.remove('done');
+      icon.textContent = '○';
+    }
+  }
+
+  // Science Camera Modal Mode Toggle (Live vs Compare)
+  const btnScienceModeLive = document.getElementById('btnScienceModeLive');
+  const btnScienceModeCompare = document.getElementById('btnScienceModeCompare');
+  const scienceCompareSlider = document.getElementById('scienceCompareSlider');
+  const scienceRangeSlider = document.getElementById('scienceRangeSlider');
+  const scienceCompareAfterClip = document.getElementById('scienceCompareAfterClip');
+  const scienceDividerLine = document.getElementById('scienceDividerLine');
+
+  if (btnScienceModeLive && btnScienceModeCompare && scienceCompareSlider) {
+    btnScienceModeLive.addEventListener('click', () => {
+      playClick();
+      btnScienceModeLive.classList.add('active');
+      btnScienceModeCompare.classList.remove('active');
+      scienceCompareSlider.classList.add('hidden');
+    });
+
+    btnScienceModeCompare.addEventListener('click', () => {
+      playClick();
+      btnScienceModeCompare.classList.add('active');
+      btnScienceModeLive.classList.remove('active');
+      scienceCompareSlider.classList.remove('hidden');
+    });
+  }
+
+  if (scienceRangeSlider && scienceCompareAfterClip && scienceDividerLine) {
+    scienceRangeSlider.addEventListener('input', (e) => {
+      const val = e.target.value;
+      scienceCompareAfterClip.style.clipPath = `inset(0 0 0 ${val}%)`;
+      scienceDividerLine.style.left = `${val}%`;
+    });
+  }
+
+  // Open Science Camera modal from HUD PiP card
+  const btnOpenScienceModal = document.getElementById('btnOpenScienceModal');
+  if (btnOpenScienceModal) {
+    btnOpenScienceModal.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openModal('science_camera');
+    });
+  }
+  const hudScienceCamCard = document.getElementById('hudScienceCamCard');
+  if (hudScienceCamCard) {
+    hudScienceCamCard.addEventListener('click', () => {
+      openModal('science_camera');
+    });
   }
 
   // --- Keyboard Drop [R] and Slot Selection [1-5] ---
