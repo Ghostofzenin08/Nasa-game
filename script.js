@@ -459,10 +459,13 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // =========================================================================
-  // PHASE 1: GAME STATE & MECHANICAL DEPARTMENT ARCHITECTURE
+  // PHASE 1: GAME STATE & DUAL DEPARTMENT (ELECTRONIC & MECHANICAL) ARCHITECTURE
   // =========================================================================
   const gameState = {
     hasEnteredFacility: false,
+    activeDept: 'electronic', // Default to Electronic Department as per user request
+
+    // Mechanical Department State (Desk 01)
     isCheckedIn: false,
     operatorName: 'Engineer Apprentice',
     checkInTimestamp: null,
@@ -483,19 +486,49 @@ document.addEventListener('DOMContentLoaded', () => {
     damperInstalled: false,
     subtask01Complete: false,
     subtask02Complete: false,
-    commsDone: false
+    commsDone: false,
+
+    // Electronic Department State (Desk 02)
+    elecCheckedIn: false,
+    elecOperatorName: 'Electrical Apprentice',
+    elecCheckInTimestamp: null,
+    elecDurationInterval: null,
+    elecPurchased: {},
+    elecPlayerFrame: [],
+    elecSelectedSlot: 0,
+    elecPapersChecked: false,
+    elecInventory: {
+      wriststrap: false,
+      tweezers: false,
+      icextractor: false,
+      probes: false,
+      screwdriver: false,
+      ribbon: false,
+      pcb: false,
+      fgs: false
+    },
+    subtaskE01Complete: false,
+    subtaskE02Complete: false,
+    breakerMasterOn: false,
+    telemetryDiagRun: false,
+    staticShockIncidents: 0,
+    voltagePrecision: 100
   };
   window.getNasaGameState = () => gameState;
   window.hasPurchasedTool = (toolId) => {
-    return !!(gameState.purchased?.[toolId] || gameState.inventory?.[toolId] || (gameState.playerFrame && gameState.playerFrame.includes(toolId)));
+    return !!(gameState.purchased?.[toolId] || gameState.elecPurchased?.[toolId] || gameState.inventory?.[toolId] || gameState.elecInventory?.[toolId] || (gameState.playerFrame && gameState.playerFrame.includes(toolId)) || (gameState.elecPlayerFrame && gameState.elecPlayerFrame.includes(toolId)));
   };
 
   let lastSavedFacilityPlayer = null;
   let lastSavedWb3dState = null;
   let lastSavedSadmState = null;
+  let lastSavedElectronicsWbState = null;
 
   function resetGameState() {
     gameState.hasEnteredFacility = false;
+    gameState.activeDept = 'electronic';
+
+    // Reset Mechanical
     gameState.isCheckedIn = false;
     gameState.operatorName = 'Engineer Apprentice';
     gameState.checkInTimestamp = null;
@@ -520,6 +553,36 @@ document.addEventListener('DOMContentLoaded', () => {
     gameState.subtask01Complete = false;
     gameState.subtask02Complete = false;
     gameState.commsDone = false;
+
+    // Reset Electronic
+    gameState.elecCheckedIn = false;
+    gameState.elecOperatorName = 'Electrical Apprentice';
+    gameState.elecCheckInTimestamp = null;
+    if (gameState.elecDurationInterval) {
+      clearInterval(gameState.elecDurationInterval);
+      gameState.elecDurationInterval = null;
+    }
+    gameState.elecPurchased = {};
+    gameState.elecPlayerFrame = [];
+    gameState.elecSelectedSlot = 0;
+    gameState.elecPapersChecked = false;
+    gameState.elecInventory = {
+      wriststrap: false,
+      tweezers: false,
+      icextractor: false,
+      probes: false,
+      screwdriver: false,
+      ribbon: false,
+      pcb: false,
+      fgs: false
+    };
+    gameState.subtaskE01Complete = false;
+    gameState.subtaskE02Complete = false;
+    gameState.breakerMasterOn = false;
+    gameState.telemetryDiagRun = false;
+    gameState.staticShockIncidents = 0;
+    gameState.voltagePrecision = 100;
+
     lastSavedFacilityPlayer = null;
     lastSavedWb3dState = null;
     lastSavedSadmState = null;
@@ -530,6 +593,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (sadm3DInstance) {
       try { sadm3DInstance.destroy(); } catch (e) {}
       sadm3DInstance = null;
+    }
+    if (electronicsWorkbenchInstance) {
+      try { electronicsWorkbenchInstance.destroy(); } catch (e) {}
+      electronicsWorkbenchInstance = null;
     }
   }
 
@@ -559,12 +626,17 @@ document.addEventListener('DOMContentLoaded', () => {
       if (sadm3DInstance && sadm3DInstance.getState) {
         lastSavedSadmState = sadm3DInstance.getState();
       }
+      if (electronicsWorkbenchInstance && electronicsWorkbenchInstance.getState) {
+        lastSavedElectronicsWbState = electronicsWorkbenchInstance.getState();
+      }
 
       const savePayload = {
         version: 1,
         savedAt: Date.now(),
         gameState: {
           hasEnteredFacility: !!gameState.hasEnteredFacility,
+          activeDept: gameState.activeDept || 'electronic',
+          // Mechanical Department
           isCheckedIn: !!gameState.isCheckedIn,
           operatorName: gameState.operatorName || 'Engineer Apprentice',
           checkInTimestamp: gameState.checkInTimestamp ? gameState.checkInTimestamp.toISOString() : null,
@@ -577,11 +649,27 @@ document.addEventListener('DOMContentLoaded', () => {
           damperInstalled: !!gameState.damperInstalled,
           subtask01Complete: !!gameState.subtask01Complete,
           subtask02Complete: !!gameState.subtask02Complete,
-          commsDone: !!gameState.commsDone
+          commsDone: !!gameState.commsDone,
+          // Electronic Department
+          elecCheckedIn: !!gameState.elecCheckedIn,
+          elecOperatorName: gameState.elecOperatorName || 'Electrical Apprentice',
+          elecCheckInTimestamp: gameState.elecCheckInTimestamp ? gameState.elecCheckInTimestamp.toISOString() : null,
+          elecPurchased: gameState.elecPurchased || {},
+          elecPlayerFrame: gameState.elecPlayerFrame || [],
+          elecSelectedSlot: gameState.elecSelectedSlot || 0,
+          elecPapersChecked: !!gameState.elecPapersChecked,
+          elecInventory: gameState.elecInventory || {},
+          subtaskE01Complete: !!gameState.subtaskE01Complete,
+          subtaskE02Complete: !!gameState.subtaskE02Complete,
+          breakerMasterOn: !!gameState.breakerMasterOn,
+          telemetryDiagRun: !!gameState.telemetryDiagRun,
+          staticShockIncidents: gameState.staticShockIncidents || 0,
+          voltagePrecision: gameState.voltagePrecision || 100
         },
         facilityPlayer: currentFacilityPlayer,
         workbench3d: lastSavedWb3dState,
-        sadm3d: lastSavedSadmState
+        sadm3d: lastSavedSadmState,
+        electronicsWb3d: lastSavedElectronicsWbState
       };
 
       localStorage.setItem(SAVE_KEY, JSON.stringify(savePayload));
@@ -663,10 +751,30 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
 
+      if (gameState.elecCheckInTimestamp) {
+        gameState.elecCheckInTimestamp = new Date(gameState.elecCheckInTimestamp);
+        if (gameState.elecCheckedIn) {
+          if (gameState.elecDurationInterval) clearInterval(gameState.elecDurationInterval);
+          gameState.elecDurationInterval = setInterval(() => {
+            if (!gameState.elecCheckedIn || !gameState.elecCheckInTimestamp) return;
+            const diffMs = Date.now() - gameState.elecCheckInTimestamp.getTime();
+            const totalSec = Math.floor(diffMs / 1000);
+            const hh = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+            const mm = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+            const ss = String(totalSec % 60).padStart(2, '0');
+            const durElec = document.getElementById('sessionLogDurationElec');
+            if (durElec) {
+              durElec.innerHTML = `<span>Active Working Duration:</span> <span>${hh}:${mm}:${ss}</span>`;
+            }
+          }, 1000);
+        }
+      }
+
       // 2. Cache 3D states
       lastSavedFacilityPlayer = data.facilityPlayer || null;
       lastSavedWb3dState = data.workbench3d || null;
       lastSavedSadmState = data.sadm3d || null;
+      lastSavedElectronicsWbState = data.electronicsWb3d || null;
 
       // 3. Switch directly to Facility room
       showScreen('facility');
@@ -697,11 +805,15 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       // 6. Update all UI components
+      setDepartment(gameState.activeDept || 'electronic');
       updatePlayerFrameUI();
       updateMissionChecklistUI();
       updateSessionSheetUI();
+      updateSessionSheetElecUI();
       renderMarketplace();
+      renderMarketplaceElec();
       updateWorkbenchUI();
+      updateElecWorkbenchUI();
 
       // 7. Update HUD Tasks
       if (gameState.isCheckedIn) {
@@ -849,11 +961,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- Dynamic Facility Modals Manager ---
   const modals = {
+    // Mechanical Department (Desk 01)
     computer: document.getElementById('modalComputerSession'),
     laptop: document.getElementById('modalLaptopMarket'),
     papers: document.getElementById('modalResearchPapers'),
-    workbench: document.getElementById('modalWorkbench')
+    workbench: document.getElementById('modalWorkbench'),
+    debrief: document.getElementById('modalMissionAccomplished'),
+
+    // Electronic Department (Desk 02)
+    computer_elec: document.getElementById('modalComputerSessionElec'),
+    laptop_elec: document.getElementById('modalLaptopMarketElec'),
+    papers_elec: document.getElementById('modalResearchPapersElec'),
+    workbench_elec: document.getElementById('modalElectronicsWorkbench'),
+    debrief_elec: document.getElementById('modalMissionAccomplishedElec')
   };
+
+  let electronicsWorkbenchInstance = null;
 
   function openModal(modalKey) {
     playClick();
@@ -881,6 +1004,17 @@ document.addEventListener('DOMContentLoaded', () => {
           initOrResizeWorkbench3D();
         }
       }
+      else if (modalKey === 'computer_elec') updateSessionSheetElecUI();
+      else if (modalKey === 'laptop_elec') renderMarketplaceElec();
+      else if (modalKey === 'papers_elec') {
+        gameState.elecPapersChecked = true;
+        updateMissionChecklistUI();
+        autoSaveGame();
+      }
+      else if (modalKey === 'workbench_elec') {
+        updateElecWorkbenchUI();
+        initOrResizeElectronicsWorkbench3D();
+      }
     }
   }
 
@@ -898,11 +1032,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const detail = e.detail || {};
     const type = detail.type;
 
+    // --- Mechanical Department (Desk 01) ---
     if (type === 'computer') {
       openModal('computer');
     } else if (type === 'laptop') {
       if (!gameState.isCheckedIn) {
-        showCenterCalmAlert("GSFC CLEARANCE REQUIRED", "Check in at the Computer Terminal first to authorize mechanical department access.", "🛡️");
+        showCenterCalmAlert("GSFC CLEARANCE REQUIRED", "Check in at the Desk 01 Computer Terminal first to authorize mechanical department access.", "🛡️");
         return;
       }
       openModal('laptop');
@@ -910,21 +1045,66 @@ document.addEventListener('DOMContentLoaded', () => {
       openModal('papers');
     } else if (type === 'workbench') {
       if (!gameState.isCheckedIn) {
-        showCenterCalmAlert("SECURITY PROTOCOL", "Check in at the Computer Terminal first to unlock the mechanical assembly station.", "🛡️");
+        showCenterCalmAlert("SECURITY PROTOCOL", "Check in at the Desk 01 Computer Terminal first to unlock the mechanical assembly station.", "🛡️");
         return;
       }
       openModal('workbench');
     } else if (type === 'coffee') {
       showToast('Hot Coffee. Essential fuel for NASA aerospace apprentices. (NIO)', '☕');
-    } else if (type === 'hubble') {
-      if (!gameState.isCheckedIn) {
-        showCenterCalmAlert("EXAMINATION NOTICE", "Check in at the Computer Terminal first to view authorized maintenance diagnostics.", "🔭");
-      } else if (!gameState.subtask01Complete) {
-        showCenterCalmAlert("HST DIAGNOSTICS", "Bay 2 Gyro Recess requires RSU-02 replacement. Proceed to Workbench on Desk 01.", "🔭");
-      } else if (!gameState.subtask02Complete) {
-        showCenterCalmAlert("HST DIAGNOSTICS", "Solar Array Drive hinge slipping. Service SADM latch & damper on Desk 01.", "☀️");
+    }
+
+    // --- Electronic Department (Desk 02) ---
+    else if (type === 'computer_elec') {
+      openModal('computer_elec');
+    } else if (type === 'laptop_elec') {
+      if (!gameState.elecCheckedIn) {
+        showCenterCalmAlert("GSFC CLEARANCE REQUIRED", "Check into the Desk 02 Computer Terminal first under Electrical Apprentice role.", "🛡️");
+        return;
+      }
+      openModal('laptop_elec');
+    } else if (type === 'papers_elec') {
+      openModal('papers_elec');
+    } else if (type === 'coffee_elec') {
+      showToast('Hot Coffee. Essential fuel for NASA aerospace apprentices. (NIO)', '☕');
+    } else if (type === 'workbench_elec') {
+      if (!gameState.elecCheckedIn) {
+        showCenterCalmAlert("SECURITY PROTOCOL", "Check into the Desk 02 Computer Terminal first to unlock the electronics workbench.", "🛡️");
+        return;
+      }
+      // Requisition check: Must purchase required instruments from Marketplace
+      const requiredTools = ['wriststrap', 'tweezers', 'icextractor', 'probes', 'screwdriver', 'pcb', 'ribbon'];
+      const missing = requiredTools.filter(t => !window.hasPurchasedTool(t));
+      if (missing.length > 0) {
+        showCenterCalmAlert("REQUISITION PENDING", "Procure electronic instruments (Wrist strap, tweezers, PCB, probes) from the Marketplace Laptop first.", "⚠️");
+        return;
+      }
+      openModal('workbench_elec');
+    }
+
+    // --- Central Hubble Space Telescope ---
+    else if (type === 'hubble') {
+      if (gameState.activeDept === 'electronic') {
+        if (!gameState.elecCheckedIn) {
+          showCenterCalmAlert("EXAMINATION NOTICE", "Check in at Desk 02 Computer Terminal to view authorized electrical telemetry diagnostics.", "🔭");
+        } else if (!gameState.subtaskE01Complete) {
+          showCenterCalmAlert("HST DIAGNOSTICS", "DF-224 Science Computer requires flight PCB hot-swap and ribbon lock. Proceed to Desk 02.", "⚡");
+        } else if (!gameState.subtaskE02Complete) {
+          showCenterCalmAlert("HST DIAGNOSTICS", "Fine Guidance Sensor (FGS) under-voltage (3.2V) and wave jitter. Calibrate at Desk 02 Workbench.", "📡");
+        } else if (!gameState.breakerMasterOn && (!electronicsWorkbenchInstance || !electronicsWorkbenchInstance.breakerMasterOn)) {
+          showCenterCalmAlert("HST DIAGNOSTICS", "All electronic repairs verified! Energize Master Circuit Breaker on Desk 02.", "⚡");
+        } else {
+          showToast("Hubble Space Telescope: Electronic and digital avionics fully nominal! Sign telemetry diagnostic at Desk 02.", "✅");
+        }
       } else {
-        showToast('Hubble Space Telescope: All mechanical assemblies certified and operational! Proceed to Check-Out.', '✅');
+        if (!gameState.isCheckedIn) {
+          showCenterCalmAlert("EXAMINATION NOTICE", "Check in at the Desk 01 Computer Terminal first to view authorized maintenance diagnostics.", "🔭");
+        } else if (!gameState.subtask01Complete) {
+          showCenterCalmAlert("HST DIAGNOSTICS", "Bay 2 Gyro Recess requires RSU-02 replacement. Proceed to Workbench on Desk 01.", "🔭");
+        } else if (!gameState.subtask02Complete) {
+          showCenterCalmAlert("HST DIAGNOSTICS", "Solar Array Drive hinge slipping. Service SADM latch & damper on Desk 01.", "☀️");
+        } else {
+          showToast('Hubble Space Telescope: All mechanical assemblies certified and operational! Proceed to Check-Out.', '✅');
+        }
       }
     } else if (type === 'console') {
       showToast('Mission Computer Terminal Online: Systems nominal.', '💻');
@@ -932,7 +1112,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Close buttons on all modals
-  ['btnCloseComputerModal', 'btnCloseLaptopModal', 'btnClosePapersModal', 'btnCloseWorkbenchModal', 'btnCloseDebriefModal'].forEach(id => {
+  ['btnCloseComputerModal', 'btnCloseLaptopModal', 'btnClosePapersModal', 'btnCloseWorkbenchModal', 'btnCloseDebriefModal',
+   'btnCloseComputerModalElec', 'btnCloseLaptopModalElec', 'btnClosePapersModalElec', 'btnCloseElectronicsWorkbenchModal', 'btnCloseDebriefModalElec'].forEach(id => {
     const btn = document.getElementById(id);
     if (btn) btn.addEventListener('click', closeAllModals);
   });
@@ -948,6 +1129,24 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   if (btnDebriefMainMenu) {
     btnDebriefMainMenu.addEventListener('click', () => {
+      playClick();
+      closeAllModals();
+      showScreen('menu');
+      updateContinueButtonState();
+    });
+  }
+
+  const btnDebriefExploreElec = document.getElementById('btnDebriefExploreElec');
+  const btnDebriefMainMenuElec = document.getElementById('btnDebriefMainMenuElec');
+  if (btnDebriefExploreElec) {
+    btnDebriefExploreElec.addEventListener('click', () => {
+      playClick();
+      closeAllModals();
+      showToast('Electronic Department qualification certified! Feel free to explore the cleanroom.', '🚀');
+    });
+  }
+  if (btnDebriefMainMenuElec) {
+    btnDebriefMainMenuElec.addEventListener('click', () => {
       playClick();
       closeAllModals();
       showScreen('menu');
@@ -1133,6 +1332,218 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // =========================================================================
+  // 1B. DESK 02: ELECTRONIC DEPARTMENT COMPUTER CHECK-IN & SESSION SHEET
+  // =========================================================================
+  const sessionSheetClockElec = document.getElementById('sessionSheetClockElec');
+  const inputOperatorNameElec = document.getElementById('inputOperatorNameElec');
+  const btnPerformCheckInElec = document.getElementById('btnPerformCheckInElec');
+  const btnPerformCheckOutElec = document.getElementById('btnPerformCheckOutElec');
+  const sessionStatusBannerElec = document.getElementById('sessionStatusBannerElec');
+  const sessionStatusLabelElec = document.getElementById('sessionStatusLabelElec');
+  const sessionLogCheckinTimeElec = document.getElementById('sessionLogCheckinTimeElec');
+  const sessionLogDurationElec = document.getElementById('sessionLogDurationElec');
+  const btnRunTelemetryDiag = document.getElementById('btnRunTelemetryDiag');
+  const diagValE01 = document.getElementById('diagValE01');
+  const diagBarE01 = document.getElementById('diagBarE01');
+  const diagValE02 = document.getElementById('diagValE02');
+  const diagBarE02 = document.getElementById('diagBarE02');
+
+  function updateSessionClockElec() {
+    if (!sessionSheetClockElec) return;
+    const now = new Date();
+    sessionSheetClockElec.value = now.toUTCString().replace('GMT', 'UTC');
+  }
+  setInterval(updateSessionClockElec, 1000);
+  updateSessionClockElec();
+
+  function updateSessionSheetElecUI() {
+    if (inputOperatorNameElec) inputOperatorNameElec.value = gameState.elecOperatorName;
+
+    if (gameState.elecCheckedIn) {
+      if (sessionStatusBannerElec) {
+        sessionStatusBannerElec.classList.add('checked');
+        const dot = sessionStatusBannerElec.querySelector('.status-indicator-dot');
+        if (dot) {
+          dot.classList.remove('not-checked');
+          dot.classList.add('checked');
+        }
+      }
+      if (sessionStatusLabelElec) sessionStatusLabelElec.textContent = 'STATUS: CHECKED IN (ACTIVE WORK SHIFT)';
+      if (btnPerformCheckInElec) {
+        btnPerformCheckInElec.disabled = true;
+        btnPerformCheckInElec.classList.add('disabled');
+      }
+    } else {
+      if (sessionStatusBannerElec) {
+        sessionStatusBannerElec.classList.remove('checked');
+        const dot = sessionStatusBannerElec.querySelector('.status-indicator-dot');
+        if (dot) {
+          dot.classList.remove('checked');
+          dot.classList.add('not-checked');
+        }
+      }
+      if (sessionStatusLabelElec) sessionStatusLabelElec.textContent = 'STATUS: NOT CHECKED IN (PENDING AUTHORIZATION)';
+      if (btnPerformCheckInElec) {
+        btnPerformCheckInElec.disabled = false;
+        btnPerformCheckInElec.classList.remove('disabled');
+      }
+    }
+
+    // Telemetry Diagnostic Button Readiness
+    const breakerOn = gameState.breakerMasterOn || (electronicsWorkbenchInstance && electronicsWorkbenchInstance.breakerMasterOn);
+    const bothComplete = gameState.subtaskE01Complete && gameState.subtaskE02Complete;
+
+    if (btnRunTelemetryDiag) {
+      if (bothComplete && breakerOn && !gameState.telemetryDiagRun) {
+        btnRunTelemetryDiag.disabled = false;
+        btnRunTelemetryDiag.classList.remove('disabled');
+        btnRunTelemetryDiag.classList.add('ready-pulse');
+      } else if (gameState.telemetryDiagRun) {
+        btnRunTelemetryDiag.disabled = true;
+        btnRunTelemetryDiag.classList.remove('disabled', 'ready-pulse');
+        btnRunTelemetryDiag.classList.add('completed');
+        btnRunTelemetryDiag.innerHTML = '<span>TELEMETRY DIAGNOSTIC PASSED [100% NOMINAL]</span>';
+      } else {
+        btnRunTelemetryDiag.disabled = true;
+        btnRunTelemetryDiag.classList.add('disabled');
+        btnRunTelemetryDiag.classList.remove('ready-pulse', 'completed');
+      }
+    }
+
+    // Checkout button readiness
+    if (btnPerformCheckOutElec) {
+      const canCheckOut = gameState.elecCheckedIn && bothComplete && breakerOn && gameState.telemetryDiagRun;
+      btnPerformCheckOutElec.disabled = !canCheckOut;
+      btnPerformCheckOutElec.classList.toggle('disabled', !canCheckOut);
+    }
+  }
+
+  if (btnPerformCheckInElec) {
+    btnPerformCheckInElec.addEventListener('click', () => {
+      playClick();
+      playSuccessChime();
+
+      gameState.elecCheckedIn = true;
+      if (inputOperatorNameElec && inputOperatorNameElec.value.trim()) {
+        gameState.elecOperatorName = inputOperatorNameElec.value.trim();
+      }
+      gameState.elecCheckInTimestamp = new Date();
+
+      if (sessionLogCheckinTimeElec) {
+        sessionLogCheckinTimeElec.innerHTML = `<span>Check-in Timestamp:</span> <span>${gameState.elecCheckInTimestamp.toLocaleTimeString()} UTC</span>`;
+      }
+
+      if (gameState.elecDurationInterval) clearInterval(gameState.elecDurationInterval);
+      gameState.elecDurationInterval = setInterval(() => {
+        if (!gameState.elecCheckedIn || !gameState.elecCheckInTimestamp) return;
+        const diffMs = Date.now() - gameState.elecCheckInTimestamp.getTime();
+        const totalSec = Math.floor(diffMs / 1000);
+        const hh = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+        const mm = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+        const ss = String(totalSec % 60).padStart(2, '0');
+        if (sessionLogDurationElec) {
+          sessionLogDurationElec.innerHTML = `<span>Active Working Duration:</span> <span>${hh}:${mm}:${ss}</span>`;
+        }
+      }, 1000);
+
+      updateSessionSheetElecUI();
+      updateMissionChecklistUI();
+      showToast(`Welcome ${gameState.elecOperatorName}. Electronic Department control authorized!`, '⚡');
+      autoSaveGame();
+    });
+  }
+
+  if (btnRunTelemetryDiag) {
+    btnRunTelemetryDiag.addEventListener('click', () => {
+      if (btnRunTelemetryDiag.disabled) return;
+      playClick();
+      playRadioBeep(600, 0.15, 'sawtooth');
+
+      btnRunTelemetryDiag.disabled = true;
+      if (diagValE01) diagValE01.textContent = 'RUNNING TELEMETRY SWEEP...';
+      if (diagValE02) diagValE02.textContent = 'SYNCHRONIZING CLOCKS...';
+
+      let progress = 0;
+      const diagTimer = setInterval(() => {
+        progress += 10;
+        if (diagBarE01) diagBarE01.style.width = `${progress}%`;
+        if (diagBarE02) diagBarE02.style.width = `${Math.min(100, Math.floor(progress * 1.05))}%`;
+        playRadioBeep(800 + progress * 5, 0.04, 'sine');
+
+        if (progress >= 100) {
+          clearInterval(diagTimer);
+          gameState.telemetryDiagRun = true;
+          if (diagValE01) {
+            diagValE01.textContent = 'CORE MEMORY: NOMINAL (100%)';
+            diagValE01.style.color = '#10b981';
+          }
+          if (diagValE02) {
+            diagValE02.textContent = 'VOLTAGE & WAVE: SYNCHRONIZED (100%)';
+            diagValE02.style.color = '#10b981';
+          }
+          playSuccessChime();
+          showToast('Telemetry diagnostic complete: All electronic subsystems NOMINAL!', '🚀');
+          updateSessionSheetElecUI();
+          updateMissionChecklistUI();
+          autoSaveGame();
+        }
+      }, 180);
+    });
+  }
+
+  if (btnPerformCheckOutElec) {
+    btnPerformCheckOutElec.addEventListener('click', () => {
+      if (!gameState.elecCheckedIn) return;
+      if (!gameState.subtaskE01Complete || !gameState.subtaskE02Complete) {
+        showCenterCalmAlert("TASKS INCOMPLETE", "Complete both [SUB-TSK-E-01] and [SUB-TSK-E-02] before check-out.", "⚠️");
+        return;
+      }
+      const breakerOn = gameState.breakerMasterOn || (electronicsWorkbenchInstance && electronicsWorkbenchInstance.breakerMasterOn);
+      if (!breakerOn) {
+        showCenterCalmAlert("BREAKER DE-ENERGIZED", "Energize Master Circuit Breaker on Desk 02 before checking out.", "⚡");
+        return;
+      }
+      if (!gameState.telemetryDiagRun) {
+        showCenterCalmAlert("DIAGNOSTIC REQUIRED", "Click [RUN SUBSYSTEM TELEMETRY DIAGNOSTIC] before checking out.", "📋");
+        return;
+      }
+
+      playClick();
+      playCheckoutStamp();
+      gameState.elecCheckedIn = false;
+      if (gameState.elecDurationInterval) clearInterval(gameState.elecDurationInterval);
+      closeAllModals();
+      showMissionAccomplishedDebriefElec();
+      autoSaveGame();
+    });
+  }
+
+  function showMissionAccomplishedDebriefElec() {
+    playMissionAccomplished();
+    const modal = document.getElementById('modalMissionAccomplishedElec');
+    const opEl = document.getElementById('debriefOperatorNameElec');
+    const durEl = document.getElementById('debriefDurationElec');
+    const shocksEl = document.getElementById('debriefShocksElec');
+    const precEl = document.getElementById('debriefPrecisionElec');
+
+    if (opEl) opEl.textContent = gameState.elecOperatorName;
+    if (durEl && sessionLogDurationElec) {
+      durEl.textContent = sessionLogDurationElec.querySelector('span:last-child')?.textContent || '00:07:35';
+    }
+    const shocks = gameState.staticShockIncidents || 0;
+    const grade = shocks === 0 ? 'GRADE A (PERFECT)' : (shocks <= 1 ? 'GRADE B (ACCEPTABLE)' : 'GRADE C (NEEDS WORK)');
+    if (shocksEl) {
+      shocksEl.textContent = `${shocks} (${grade})`;
+      shocksEl.className = `debrief-stat-val ${shocks === 0 ? 'status-green' : 'highlight'}`;
+    }
+    if (precEl) {
+      precEl.textContent = `${(gameState.voltagePrecision || 100).toFixed(1)}% (5.00V)`;
+    }
+
+    if (modal) modal.classList.remove('hidden');
+  }
+
+  // =========================================================================
   // 2. LAPTOP MARKETPLACE & THE PLAYER'S FRAME (MAX 5 INSTRUMENTS)
   // =========================================================================
   const marketRemainingBudget = document.getElementById('marketRemainingBudget');
@@ -1205,6 +1616,90 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   ];
 
+  // --- Electronic Department (Desk 02) Flight Procurement Catalog ---
+  const marketCatalogElec = [
+    {
+      id: 'wriststrap',
+      name: 'Anti-Static ESD Grounding Wrist Strap',
+      shortName: 'ESD Wrist Strap',
+      keyLabel: '1',
+      category: 'tool',
+      price: 1500,
+      image: 'assets/images/tool_wriststrap.svg',
+      desc: 'Conductive wrist band with coiled wire and bench clamp. Prevents catastrophic electrostatic shock.'
+    },
+    {
+      id: 'tweezers',
+      name: 'Precision Wire Tweezers (Anti-Static)',
+      shortName: 'Precision Tweezers',
+      keyLabel: '2',
+      category: 'tool',
+      price: 1200,
+      image: 'assets/images/tool_tweezers.svg',
+      desc: 'Fine-point curved stainless tweezers for unlatching delicate gold ribbon cable locking tabs.'
+    },
+    {
+      id: 'icextractor',
+      name: 'Anti-Static IC Extractor / Board Puller',
+      shortName: 'IC Extractor',
+      keyLabel: '3',
+      category: 'tool',
+      price: 2800,
+      image: 'assets/images/tool_icextractor.svg',
+      desc: 'Insulated spring steel gripper designed to lift damaged circuit boards squarely without bending socket pins.'
+    },
+    {
+      id: 'probes',
+      name: 'Digital Multimeter Test Probes (Red/Black)',
+      shortName: 'DMM Probes',
+      keyLabel: '4',
+      category: 'tool',
+      price: 3500,
+      image: 'assets/images/tool_probes.svg',
+      desc: 'Pointed aerospace test leads for measuring precision voltage nodes across sensor test points.'
+    },
+    {
+      id: 'screwdriver',
+      name: 'Non-Conductive Ceramic Tuning Screwdriver',
+      shortName: 'Tuning Tool',
+      keyLabel: '5',
+      category: 'tool',
+      price: 1800,
+      image: 'assets/images/tool_screwdriver.svg',
+      desc: 'Polymer/ceramic trimmer tool that adjusts delicate potentiometers without introducing capacitive distortion.'
+    },
+    {
+      id: 'ribbon',
+      name: 'Kapton Gold Aerospace Data Ribbon Cable',
+      shortName: 'Kapton Ribbon',
+      keyLabel: 'R',
+      category: 'part',
+      price: 8500,
+      image: 'assets/images/part_ribbon.svg',
+      desc: 'Radiation-hardened high-speed data bus connecting DF-224 computer to telemetry processing units.'
+    },
+    {
+      id: 'pcb',
+      name: 'DF-224 Flight Computer Replacement PCB',
+      shortName: 'Flight PCB',
+      keyLabel: 'P',
+      category: 'part',
+      price: 32000,
+      image: 'assets/images/part_pcb.svg',
+      desc: 'Certified spaceflight printed circuit board assembly featuring gold-plated bus connectors and ceramic QFPs.'
+    },
+    {
+      id: 'fgs',
+      name: 'Fine Guidance Sensor Optical Electronic Box',
+      shortName: 'FGS Sensor Box',
+      keyLabel: 'F',
+      category: 'part',
+      price: 45000,
+      image: 'assets/images/part_fgs.svg',
+      desc: 'Precision interferometer guidance module housing voltage regulation nodes and signal telemetry channels.'
+    }
+  ];
+
   // --- THE PLAYER'S FRAME CONTROLLER ---
   function updatePlayerFrameUI() {
     if (hudTopBudget) {
@@ -1216,17 +1711,27 @@ document.addEventListener('DOMContentLoaded', () => {
     if (marketRemainingBudget) {
       marketRemainingBudget.textContent = `$${gameState.budget.toLocaleString()}`;
     }
+    const marketRemainingBudgetElec = document.getElementById('marketRemainingBudgetElec');
+    if (marketRemainingBudgetElec) {
+      marketRemainingBudgetElec.textContent = `$${gameState.budget.toLocaleString()}`;
+    }
 
     if (!playerFrameSlots) return;
     playerFrameSlots.innerHTML = '';
 
-    // Only render the equipped instruments (no empty boxes, no glow)
-    gameState.playerFrame.forEach((itemId, i) => {
-      const item = marketCatalog.find(c => c.id === itemId);
+    const isElec = gameState.activeDept === 'electronic';
+    const activeFrame = isElec ? (gameState.elecPlayerFrame || []) : (gameState.playerFrame || []);
+    const activeCatalog = isElec ? marketCatalogElec : marketCatalog;
+
+    activeFrame.forEach((itemId, i) => {
+      const item = activeCatalog.find(c => c.id === itemId);
       if (!item) return;
 
       const slotEl = document.createElement('div');
       slotEl.className = 'frame-slot-item';
+      if ((isElec && gameState.elecSelectedSlot === i) || (!isElec && gameState.selectedSlot === i)) {
+        slotEl.classList.add('selected');
+      }
       slotEl.setAttribute('data-slot', i);
       slotEl.setAttribute('data-id', item.id);
       slotEl.title = `${item.name} (Click or press [R] to drop)`;
@@ -1238,20 +1743,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // Click on tool drops it
       slotEl.addEventListener('click', () => {
-        gameState.selectedSlot = i;
-        dropInstrument(item.id);
+        if (isElec) {
+          gameState.elecSelectedSlot = i;
+          dropInstrumentElec(item.id);
+        } else {
+          gameState.selectedSlot = i;
+          dropInstrument(item.id);
+        }
       });
 
       playerFrameSlots.appendChild(slotEl);
     });
 
     // Sync inventory map for workbench compatibility
-    marketCatalog.forEach(it => {
-      gameState.inventory[it.id] = gameState.playerFrame.includes(it.id);
-    });
+    if (isElec) {
+      marketCatalogElec.forEach(it => {
+        gameState.elecInventory[it.id] = (gameState.elecPlayerFrame || []).includes(it.id);
+      });
+    } else {
+      marketCatalog.forEach(it => {
+        gameState.inventory[it.id] = (gameState.playerFrame || []).includes(it.id);
+      });
+    }
   }
 
-  // --- DROP INSTRUMENT ACTION ---
+  // --- DROP INSTRUMENT ACTION (MECH) ---
   function dropInstrument(itemId) {
     const idx = gameState.playerFrame.indexOf(itemId);
     if (idx === -1) return;
@@ -1277,7 +1793,32 @@ document.addEventListener('DOMContentLoaded', () => {
     autoSaveGame();
   }
 
-  // --- EQUIP INSTRUMENT ACTION (FROM MARKET) ---
+  // --- DROP INSTRUMENT ACTION (ELEC) ---
+  function dropInstrumentElec(itemId) {
+    if (!gameState.elecPlayerFrame) gameState.elecPlayerFrame = [];
+    const idx = gameState.elecPlayerFrame.indexOf(itemId);
+    if (idx === -1) return;
+
+    const item = marketCatalogElec.find(c => c.id === itemId);
+    const itemName = item ? item.shortName : itemId;
+
+    gameState.elecPlayerFrame.splice(idx, 1);
+    gameState.elecInventory[itemId] = false;
+
+    if (gameState.elecSelectedSlot >= gameState.elecPlayerFrame.length) {
+      gameState.elecSelectedSlot = Math.max(0, gameState.elecPlayerFrame.length - 1);
+    }
+
+    playRadioBeep(520, 0.12, 'sine');
+    showToast(`Dropped ${itemName}. Available to EQUIP in Market.`, '📦');
+
+    updatePlayerFrameUI();
+    renderMarketplaceElec();
+    updateElecWorkbenchUI();
+    autoSaveGame();
+  }
+
+  // --- EQUIP INSTRUMENT ACTION (FROM MECH MARKET) ---
   function equipInstrument(itemId) {
     if (gameState.playerFrame.length >= 5) {
       alert("Inventory frame full (maximum 5 instruments). Press [R] to drop an instrument first!");
@@ -1301,7 +1842,32 @@ document.addEventListener('DOMContentLoaded', () => {
     autoSaveGame();
   }
 
-  // --- BUY MARKET ITEM ACTION ---
+  // --- EQUIP INSTRUMENT ACTION (FROM ELEC MARKET) ---
+  function equipInstrumentElec(itemId) {
+    if (!gameState.elecPlayerFrame) gameState.elecPlayerFrame = [];
+    if (gameState.elecPlayerFrame.length >= 5) {
+      alert("Inventory frame full (maximum 5 instruments). Press [R] to drop an instrument first!");
+      return;
+    }
+
+    if (!gameState.elecPlayerFrame.includes(itemId)) {
+      gameState.elecPlayerFrame.push(itemId);
+      gameState.elecInventory[itemId] = true;
+    }
+
+    const item = marketCatalogElec.find(c => c.id === itemId);
+    const itemName = item ? item.shortName : itemId;
+
+    playSuccessChime();
+    showToast(`Equipped ${itemName} to frame.`, '🎒');
+
+    updatePlayerFrameUI();
+    renderMarketplaceElec();
+    updateElecWorkbenchUI();
+    autoSaveGame();
+  }
+
+  // --- BUY MARKET ITEM ACTION (MECH) ---
   function buyMarketItem(item) {
     if (gameState.budget < item.price) {
       alert(`Requisition Denied: Insufficient budget for ${item.name}. Remaining: $${gameState.budget.toLocaleString()}`);
@@ -1329,7 +1895,35 @@ document.addEventListener('DOMContentLoaded', () => {
     autoSaveGame();
   }
 
-  // --- RENDER MARKETPLACE ---
+  // --- BUY MARKET ITEM ACTION (ELEC) ---
+  function buyMarketItemElec(item) {
+    if (gameState.budget < item.price) {
+      alert(`Requisition Denied: Insufficient budget for ${item.name}. Remaining: $${gameState.budget.toLocaleString()}`);
+      return;
+    }
+
+    playClick();
+    playRadioBeep(980, 0.1, 'sine');
+
+    gameState.budget -= item.price;
+    gameState.elecPurchased[item.id] = true;
+
+    if (!gameState.elecPlayerFrame) gameState.elecPlayerFrame = [];
+    if (gameState.elecPlayerFrame.length < 5) {
+      gameState.elecPlayerFrame.push(item.id);
+      gameState.elecInventory[item.id] = true;
+      showToast(`Acquired & equipped: ${item.shortName} to frame.`, '📦');
+    } else {
+      showToast(`Acquired: ${item.shortName}. Frame is full (5/5) — use [R] to drop a tool to equip it.`, '⚠️');
+    }
+
+    renderMarketplaceElec();
+    updatePlayerFrameUI();
+    updateElecWorkbenchUI();
+    autoSaveGame();
+  }
+
+  // --- RENDER MARKETPLACE (MECH) ---
   function renderMarketplace() {
     if (marketRemainingBudget) {
       marketRemainingBudget.textContent = `$${gameState.budget.toLocaleString()}`;
@@ -1405,11 +1999,82 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // --- RENDER MARKETPLACE (ELEC) ---
+  const marketItemsGridElec = document.getElementById('marketItemsGridElec');
+  function renderMarketplaceElec() {
+    const marketRemainingBudgetElec = document.getElementById('marketRemainingBudgetElec');
+    if (marketRemainingBudgetElec) {
+      marketRemainingBudgetElec.textContent = `$${gameState.budget.toLocaleString()}`;
+    }
+
+    if (!marketItemsGridElec) return;
+    marketItemsGridElec.innerHTML = '';
+
+    marketCatalogElec.forEach((item) => {
+      const isPurchased = !!gameState.elecPurchased[item.id];
+      const isEquipped = (gameState.elecPlayerFrame || []).includes(item.id);
+
+      const card = document.createElement('div');
+      card.className = 'market-item-card';
+
+      let buttonHtml = '';
+      if (!isPurchased) {
+        buttonHtml = `
+          <button class="btn-buy-item" data-action="buy" data-id="${item.id}">
+            REQUISITION [-$${item.price.toLocaleString()}]
+          </button>
+        `;
+      } else if (isEquipped) {
+        buttonHtml = `
+          <div class="market-equipped-group">
+            <span class="market-equipped-tag">EQUIPPED (IN FRAME)</span>
+            <button class="btn-drop-market" data-action="drop" data-id="${item.id}" title="Drop this tool [R]">
+              DROP [R]
+            </button>
+          </div>
+        `;
+      } else {
+        buttonHtml = `
+          <button class="btn-buy-item btn-equip-item" data-action="equip" data-id="${item.id}">
+            EQUIP TO FRAME
+          </button>
+        `;
+      }
+
+      card.innerHTML = `
+        <div style="display: flex; gap: 14px; align-items: center;">
+          <img src="${item.image}" alt="${item.name}" style="width: 48px; height: 64px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));">
+          <div>
+            <div class="item-badge-row">
+              <span class="item-category-tag ${item.category}">${item.category.toUpperCase()}</span>
+              <span class="item-price">${isPurchased ? 'OWNED' : `$${item.price.toLocaleString()}`}</span>
+            </div>
+            <h4 class="item-name">${item.name}</h4>
+            <p class="item-desc">${item.desc}</p>
+          </div>
+        </div>
+        ${buttonHtml}
+      `;
+
+      const btnBuy = card.querySelector('[data-action="buy"]');
+      if (btnBuy) btnBuy.addEventListener('click', () => buyMarketItemElec(item));
+
+      const btnEquip = card.querySelector('[data-action="equip"]');
+      if (btnEquip) btnEquip.addEventListener('click', () => equipInstrumentElec(item.id));
+
+      const btnDrop = card.querySelector('[data-action="drop"]');
+      if (btnDrop) btnDrop.addEventListener('click', () => dropInstrumentElec(item.id));
+
+      marketItemsGridElec.appendChild(card);
+    });
+  }
+
   // =========================================================================
   // 3. RESEARCH & ASSEMBLY PAPERS (Technical Memorandum)
   // =========================================================================
-  const paperTabs = document.querySelectorAll('.paper-tab');
-  const paperPages = document.querySelectorAll('.paper-page');
+  // Desk 01 (Mechanical Department)
+  const paperTabs = document.querySelectorAll('#modalResearchPapers .paper-tab');
+  const paperPages = document.querySelectorAll('#modalResearchPapers .paper-page');
 
   paperTabs.forEach((tab) => {
     tab.addEventListener('click', () => {
@@ -1421,6 +2086,31 @@ document.addEventListener('DOMContentLoaded', () => {
       const targetId = tab.getAttribute('data-tab');
       const targetPage = document.getElementById(targetId);
       if (targetPage) targetPage.classList.add('active');
+
+      gameState.papersChecked = true;
+      updateMissionChecklistUI();
+      autoSaveGame();
+    });
+  });
+
+  // Desk 02 (Electronic Department)
+  const paperTabsElec = document.querySelectorAll('#modalResearchPapersElec .paper-tab');
+  const paperPagesElec = document.querySelectorAll('#modalResearchPapersElec .paper-page');
+
+  paperTabsElec.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      playClick();
+      paperTabsElec.forEach(t => t.classList.remove('active'));
+      paperPagesElec.forEach(p => p.classList.remove('active'));
+
+      tab.classList.add('active');
+      const targetId = tab.getAttribute('data-tab');
+      const targetPage = document.getElementById(targetId);
+      if (targetPage) targetPage.classList.add('active');
+
+      gameState.elecPapersChecked = true;
+      updateMissionChecklistUI();
+      autoSaveGame();
     });
   });
 
@@ -1659,6 +2349,153 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // =========================================================================
+  // 4B. ELECTRONICS WORKBENCH INTERACTION & 3D CALIBRATION (DESK 02)
+  // =========================================================================
+  function initOrResizeElectronicsWorkbench3D() {
+    const container = document.getElementById('wb3dCanvasContainerElec');
+    if (!container) return;
+
+    if (!electronicsWorkbenchInstance && window.ElectronicsWorkbench3D) {
+      electronicsWorkbenchInstance = new window.ElectronicsWorkbench3D('wb3dCanvasContainerElec', {
+        initialTask: 'subtask01',
+        onCompleteTask01: () => {
+          gameState.subtaskE01Complete = true;
+          updateMissionChecklistUI();
+          updateElecWorkbenchUI();
+          showToast('SUBTASK E-01 COMPLETE: DF-224 Flight PCB Seated & Ribbon Locked!', '⚡');
+          autoSaveGame();
+        },
+        onCompleteTask02: () => {
+          gameState.subtaskE02Complete = true;
+          updateMissionChecklistUI();
+          updateElecWorkbenchUI();
+          showToast('SUBTASK E-02 COMPLETE: FGS Voltage Tuned to 5.0V & Waveform Locked!', '📡');
+          autoSaveGame();
+        },
+        onBreakerOn: () => {
+          gameState.breakerMasterOn = true;
+          updateMissionChecklistUI();
+          updateSessionSheetElecUI();
+          showToast('MASTER CIRCUIT BREAKER ENERGIZED: Return to Computer for Telemetry Check-Out!', '⚡');
+          autoSaveGame();
+        },
+        onShock: (incidents) => {
+          gameState.staticShockIncidents = incidents;
+          autoSaveGame();
+        }
+      });
+      if (lastSavedElectronicsWbState && electronicsWorkbenchInstance.restoreState) {
+        electronicsWorkbenchInstance.restoreState(lastSavedElectronicsWbState);
+      }
+    } else if (electronicsWorkbenchInstance) {
+      if (lastSavedElectronicsWbState && electronicsWorkbenchInstance.restoreState) {
+        electronicsWorkbenchInstance.restoreState(lastSavedElectronicsWbState);
+      }
+      setTimeout(() => electronicsWorkbenchInstance.onResize(), 60);
+    }
+  }
+
+  // Workbench Navigation Tabs for Desk 02
+  const tabSubtaskE01 = document.getElementById('tabSubtaskE01');
+  const tabSubtaskE02 = document.getElementById('tabSubtaskE02');
+
+  if (tabSubtaskE01 && tabSubtaskE02) {
+    tabSubtaskE01.addEventListener('click', () => {
+      playClick();
+      tabSubtaskE01.classList.add('active');
+      tabSubtaskE02.classList.remove('active');
+      if (electronicsWorkbenchInstance) {
+        electronicsWorkbenchInstance.setTaskView('subtask01');
+      }
+    });
+
+    tabSubtaskE02.addEventListener('click', () => {
+      playClick();
+      if (!gameState.subtaskE01Complete) {
+        showCenterCalmAlert("SEQUENCE PROTOCOL", "Complete Subtask [SUB-TSK-E-01] (DF-224 Computer Repair) before FGS Sensor Calibration.", "⚠️");
+        return;
+      }
+      tabSubtaskE02.classList.add('active');
+      tabSubtaskE01.classList.remove('active');
+      if (electronicsWorkbenchInstance) {
+        electronicsWorkbenchInstance.setTaskView('subtask02');
+      }
+    });
+  }
+
+  const wbElecOverallDot = document.getElementById('wbElecOverallDot');
+  const elecPartStatus = document.getElementById('elecPartStatus');
+  const reqWristStrap = document.getElementById('reqWristStrap');
+  const reqTweezers = document.getElementById('reqTweezers');
+  const reqIcExtractor = document.getElementById('reqIcExtractor');
+  const reqProbes = document.getElementById('reqProbes');
+  const reqScrewdriver = document.getElementById('reqScrewdriver');
+  const reqPcbPart = document.getElementById('reqPcbPart');
+  const reqRibbonPart = document.getElementById('reqRibbonPart');
+
+  function updateElecWorkbenchUI() {
+    const hasWrist = window.hasPurchasedTool('wriststrap');
+    const hasTweezers = window.hasPurchasedTool('tweezers');
+    const hasExtractor = window.hasPurchasedTool('icextractor');
+    const hasProbes = window.hasPurchasedTool('probes');
+    const hasScrewdriver = window.hasPurchasedTool('screwdriver');
+    const hasPcb = window.hasPurchasedTool('pcb');
+    const hasRibbon = window.hasPurchasedTool('ribbon');
+
+    if (reqWristStrap) reqWristStrap.classList.toggle('ready', hasWrist);
+    if (reqTweezers) reqTweezers.classList.toggle('ready', hasTweezers);
+    if (reqIcExtractor) reqIcExtractor.classList.toggle('ready', hasExtractor);
+    if (reqProbes) reqProbes.classList.toggle('ready', hasProbes);
+    if (reqScrewdriver) reqScrewdriver.classList.toggle('ready', hasScrewdriver);
+    if (reqPcbPart) reqPcbPart.classList.toggle('ready', hasPcb);
+    if (reqRibbonPart) reqRibbonPart.classList.toggle('ready', hasRibbon);
+
+    if (elecPartStatus) {
+      if (gameState.subtaskE01Complete && gameState.subtaskE02Complete) {
+        const breakerOn = gameState.breakerMasterOn || (electronicsWorkbenchInstance && electronicsWorkbenchInstance.breakerMasterOn);
+        if (breakerOn) {
+          elecPartStatus.textContent = 'ALL REPAIRS VERIFIED & ENERGIZED [PROCEED TO CHECK-OUT]';
+          elecPartStatus.style.color = '#10b981';
+          if (wbElecOverallDot) wbElecOverallDot.style.background = '#10b981';
+        } else {
+          elecPartStatus.textContent = 'HARDWARE NOMINAL: ENERGIZE MASTER CIRCUIT BREAKER';
+          elecPartStatus.style.color = '#f59e0b';
+          if (wbElecOverallDot) wbElecOverallDot.style.background = '#f59e0b';
+        }
+      } else if (gameState.subtaskE01Complete) {
+        elecPartStatus.textContent = '[SUB-TSK-E-02] FGS SENSOR CALIBRATION ACTIVE';
+        elecPartStatus.style.color = '#38bdf8';
+        if (wbElecOverallDot) wbElecOverallDot.style.background = '#38bdf8';
+      } else {
+        elecPartStatus.textContent = '[SUB-TSK-E-01] DF-224 COMPUTER REPAIR ACTIVE';
+        elecPartStatus.style.color = '#38bdf8';
+        if (wbElecOverallDot) wbElecOverallDot.style.background = '#38bdf8';
+      }
+    }
+  }
+
+  const btnWbElecRestart = document.getElementById('btnWbElecRestart');
+  const btnWbElecQuit = document.getElementById('btnWbElecQuit');
+  if (btnWbElecRestart) {
+    btnWbElecRestart.addEventListener('click', (e) => {
+      e.stopPropagation();
+      playClick();
+      showConfirmation(
+        'RESTART MISSION FROM SCRATCH? All saved progress, inventory, and telemetry will be reset. Budget restores to $150,000.00.',
+        () => {
+          performFullMissionRestart();
+        }
+      );
+    });
+  }
+  if (btnWbElecQuit) {
+    btnWbElecQuit.addEventListener('click', (e) => {
+      e.stopPropagation();
+      performQuitToMenu();
+    });
+  }
+
   // --- Mission Checklist Syncer ---
   const chkCheckIn = document.getElementById('chkCheckIn');
   const chkCheckInIcon = document.getElementById('chkCheckInIcon');
@@ -1709,6 +2546,10 @@ document.addEventListener('DOMContentLoaded', () => {
       try { sadm3DInstance.destroy(); } catch (e) {}
       sadm3DInstance = null;
     }
+    if (electronicsWorkbenchInstance) {
+      try { electronicsWorkbenchInstance.destroy(); } catch (e) {}
+      electronicsWorkbenchInstance = null;
+    }
 
     // 4. Reset Facility 3D room player coordinates and telemetry visuals
     if (facilityRoomInstance) {
@@ -1734,12 +2575,18 @@ document.addEventListener('DOMContentLoaded', () => {
     if (hudTopBudget) hudTopBudget.textContent = '150000.00';
     const marketRemainingBudget = document.getElementById('marketRemainingBudget');
     if (marketRemainingBudget) marketRemainingBudget.textContent = '$150,000';
+    const marketRemainingBudgetElec = document.getElementById('marketRemainingBudgetElec');
+    if (marketRemainingBudgetElec) marketRemainingBudgetElec.textContent = '$150,000';
 
+    setDepartment('electronic');
     updatePlayerFrameUI();
     updateMissionChecklistUI();
     updateSessionSheetUI();
+    updateSessionSheetElecUI();
     renderMarketplace();
+    renderMarketplaceElec();
     updateWorkbenchUI();
+    updateElecWorkbenchUI();
     updateContinueButtonState();
 
     // Reset comms dialogue sequencer
@@ -1754,7 +2601,7 @@ document.addEventListener('DOMContentLoaded', () => {
       mainTaskStatusBadge.classList.add('pending');
     }
     if (mainTaskHint) {
-      mainTaskHint.textContent = 'Walk to Desk 01 and check in on the Computer to begin.';
+      mainTaskHint.textContent = 'Walk to Desk 02 and check in on the Computer to begin.';
     }
     if (subtaskCard01) {
       subtaskCard01.classList.remove('active', 'done');
@@ -1852,7 +2699,115 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // --- Department Switcher Controller ---
+  function setDepartment(dept) {
+    gameState.activeDept = dept;
+    const isElec = dept === 'electronic';
+
+    // HUD department switcher pills
+    const btnHudElec = document.getElementById('btnHudDeptElec');
+    const btnHudMech = document.getElementById('btnHudDeptMech');
+    if (btnHudElec) btnHudElec.classList.toggle('active', isElec);
+    if (btnHudMech) btnHudMech.classList.toggle('active', !isElec);
+
+    // Objective screen chips
+    const chipElec = document.getElementById('chipDeptElec');
+    const chipMech = document.getElementById('chipDeptMech');
+    if (chipElec) chipElec.classList.toggle('active', isElec);
+    if (chipMech) chipMech.classList.toggle('active', !isElec);
+
+    // Switch active checklist in HUD
+    const chkListElec = document.getElementById('hudChecklistElec');
+    const chkListMech = document.getElementById('hudChecklistMech');
+    if (chkListElec) chkListElec.classList.toggle('hidden', !isElec);
+    if (chkListMech) chkListMech.classList.toggle('hidden', isElec);
+
+    updateMissionChecklistUI();
+    updatePlayerFrameUI();
+    if (facilityRoomInstance && facilityRoomInstance.updateMissionVisuals) {
+      facilityRoomInstance.updateMissionVisuals(gameState);
+    }
+  }
+
+  const btnHudDeptElec = document.getElementById('btnHudDeptElec');
+  const btnHudDeptMech = document.getElementById('btnHudDeptMech');
+  const chipDeptElec = document.getElementById('chipDeptElec');
+  const chipDeptMech = document.getElementById('chipDeptMech');
+
+  if (btnHudDeptElec) btnHudDeptElec.addEventListener('click', () => { playClick(); setDepartment('electronic'); });
+  if (btnHudDeptMech) btnHudDeptMech.addEventListener('click', () => { playClick(); setDepartment('mechanical'); });
+  if (chipDeptElec) chipDeptElec.addEventListener('click', () => { playClick(); setDepartment('electronic'); });
+  if (chipDeptMech) chipDeptMech.addEventListener('click', () => { playClick(); setDepartment('mechanical'); });
+
+  // --- Mission Checklist Syncer ---
+  const chkCheckInElec = document.getElementById('chkCheckInElec');
+  const chkCheckInElecIcon = document.getElementById('chkCheckInElecIcon');
+  const chkPapersElec = document.getElementById('chkPapersElec');
+  const chkPapersElecIcon = document.getElementById('chkPapersElecIcon');
+  const chkSubtaskE01 = document.getElementById('chkSubtaskE01');
+  const chkSubtaskE01Icon = document.getElementById('chkSubtaskE01Icon');
+  const chkSubtaskE02 = document.getElementById('chkSubtaskE02');
+  const chkSubtaskE02Icon = document.getElementById('chkSubtaskE02Icon');
+  const chkDiagElec = document.getElementById('chkDiagElec');
+  const chkDiagElecIcon = document.getElementById('chkDiagElecIcon');
+
   function updateMissionChecklistUI() {
+    // 1. Electronic Department Checklist
+    if (chkCheckInElec && chkCheckInElecIcon) {
+      if (gameState.elecCheckedIn) {
+        chkCheckInElecIcon.textContent = '✓';
+        chkCheckInElec.classList.add('done');
+      } else {
+        chkCheckInElecIcon.textContent = '○';
+        chkCheckInElec.classList.remove('done');
+      }
+    }
+
+    if (chkPapersElec && chkPapersElecIcon) {
+      if (gameState.elecPapersChecked) {
+        chkPapersElecIcon.textContent = '✓';
+        chkPapersElec.classList.add('done');
+      } else {
+        chkPapersElecIcon.textContent = '○';
+        chkPapersElec.classList.remove('done');
+      }
+    }
+
+    if (chkSubtaskE01 && chkSubtaskE01Icon) {
+      if (gameState.subtaskE01Complete) {
+        chkSubtaskE01Icon.textContent = '✓';
+        chkSubtaskE01.classList.add('done');
+      } else {
+        chkSubtaskE01Icon.textContent = '○';
+        chkSubtaskE01.classList.remove('done');
+      }
+    }
+
+    if (chkSubtaskE02 && chkSubtaskE02Icon) {
+      if (gameState.subtaskE02Complete) {
+        chkSubtaskE02Icon.textContent = '✓';
+        chkSubtaskE02.classList.add('done');
+      } else {
+        chkSubtaskE02Icon.textContent = '○';
+        chkSubtaskE02.classList.remove('done');
+      }
+    }
+
+    if (chkDiagElec && chkDiagElecIcon) {
+      const breakerOn = gameState.breakerMasterOn || (electronicsWorkbenchInstance && electronicsWorkbenchInstance.breakerMasterOn);
+      if (gameState.telemetryDiagRun) {
+        chkDiagElecIcon.textContent = '✓';
+        chkDiagElec.classList.add('done');
+      } else if (gameState.subtaskE01Complete && gameState.subtaskE02Complete && breakerOn) {
+        chkDiagElecIcon.textContent = '⚡';
+        chkDiagElec.classList.remove('done');
+      } else {
+        chkDiagElecIcon.textContent = '○';
+        chkDiagElec.classList.remove('done');
+      }
+    }
+
+    // 2. Mechanical Department Checklist
     if (chkCheckInIcon && chkCheckIn) {
       if (gameState.isCheckedIn) {
         chkCheckInIcon.textContent = '✓';
@@ -1893,26 +2848,82 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // When both subtasks are finished, update the top HUD to reflect Mandatory Check-Out
+    // 3. Header Texts based on active department
     const mainTaskEl = document.getElementById('hudMainTaskText');
     const subTaskEl = document.getElementById('hudSubTaskText');
-    if (gameState.subtask01Complete && gameState.subtask02Complete) {
-      if (mainTaskEl) {
-        mainTaskEl.textContent = "ALL REPAIRS VERIFIED: MANDATORY SHIFT CHECK-OUT";
-        mainTaskEl.style.color = "#10b981";
-      }
-      if (subTaskEl) {
-        subTaskEl.textContent = "Return to Computer Terminal to sign out and log mission shift";
-        subTaskEl.style.color = "#38bdf8";
+
+    if (gameState.activeDept === 'electronic') {
+      const breakerOn = gameState.breakerMasterOn || (electronicsWorkbenchInstance && electronicsWorkbenchInstance.breakerMasterOn);
+      if (gameState.telemetryDiagRun) {
+        if (mainTaskEl) {
+          mainTaskEl.textContent = "ELECTRONIC SYSTEM FULLY CERTIFIED & OPERATIONAL";
+          mainTaskEl.style.color = "#10b981";
+        }
+        if (subTaskEl) {
+          subTaskEl.textContent = "All telemetry streams nominal. Check out logged.";
+          subTaskEl.style.color = "#38bdf8";
+        }
+      } else if (gameState.subtaskE01Complete && gameState.subtaskE02Complete && breakerOn) {
+        if (mainTaskEl) {
+          mainTaskEl.textContent = "MANDATORY SHIFT CHECK-OUT: RUN TELEMETRY DIAGNOSTIC";
+          mainTaskEl.style.color = "#38bdf8";
+        }
+        if (subTaskEl) {
+          subTaskEl.textContent = "Return to Desk 02 Computer Terminal to run diagnostics & check out";
+          subTaskEl.style.color = "#e0f2fe";
+        }
+      } else if (gameState.subtaskE01Complete && gameState.subtaskE02Complete) {
+        if (mainTaskEl) {
+          mainTaskEl.textContent = "AVIONICS VERIFIED: ENERGIZE MASTER CIRCUIT BREAKER";
+          mainTaskEl.style.color = "#f59e0b";
+        }
+        if (subTaskEl) {
+          subTaskEl.textContent = "Workbench Desk 02: Flip safety cover & toggle breaker to [ON]";
+          subTaskEl.style.color = "#e0f2fe";
+        }
+      } else if (gameState.elecCheckedIn) {
+        if (mainTaskEl) {
+          mainTaskEl.textContent = "[MAIN TASK]: Take control of the Electronic Department";
+          mainTaskEl.style.color = "#38bdf8";
+        }
+        if (subTaskEl) {
+          if (!gameState.subtaskE01Complete) {
+            subTaskEl.textContent = "[SUB-TSK-E-01] DF-224 Main Computer Repair (PCB Hot-Swap)";
+          } else {
+            subTaskEl.textContent = "[SUB-TSK-E-02] Fine Guidance Sensor (FGS) Calibration";
+          }
+          subTaskEl.style.color = "";
+        }
+      } else {
+        if (mainTaskEl) {
+          mainTaskEl.textContent = "[MAIN TASK]: Take control of the Electronic Department";
+          mainTaskEl.style.color = "";
+        }
+        if (subTaskEl) {
+          subTaskEl.textContent = "Walk to Desk 02 (West Wall) and check in at Computer Terminal";
+          subTaskEl.style.color = "";
+        }
       }
     } else {
-      if (mainTaskEl) {
-        mainTaskEl.textContent = "Take controlled of mechanical department";
-        mainTaskEl.style.color = "";
-      }
-      if (subTaskEl) {
-        subTaskEl.textContent = "Fixed-head star tracker & rate gyro assembly";
-        subTaskEl.style.color = "";
+      // Mechanical Department
+      if (gameState.subtask01Complete && gameState.subtask02Complete) {
+        if (mainTaskEl) {
+          mainTaskEl.textContent = "ALL REPAIRS VERIFIED: MANDATORY SHIFT CHECK-OUT";
+          mainTaskEl.style.color = "#10b981";
+        }
+        if (subTaskEl) {
+          subTaskEl.textContent = "Return to Computer Terminal to sign out and log mission shift";
+          subTaskEl.style.color = "#38bdf8";
+        }
+      } else {
+        if (mainTaskEl) {
+          mainTaskEl.textContent = "Take controlled of mechanical department";
+          mainTaskEl.style.color = "";
+        }
+        if (subTaskEl) {
+          subTaskEl.textContent = "Fixed-head star tracker & rate gyro assembly";
+          subTaskEl.style.color = "";
+        }
       }
     }
 
@@ -1931,11 +2942,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // [R] Key to DROP active/selected instrument from frame
     if (code === 'KeyR' || key === 'r' || key === 'R') {
-      if (gameState.playerFrame.length > 0) {
-        const targetId = gameState.playerFrame[gameState.selectedSlot] || gameState.playerFrame[0];
-        if (targetId) {
-          e.preventDefault();
-          dropInstrument(targetId);
+      if (gameState.activeDept === 'electronic') {
+        if (gameState.elecPlayerFrame && gameState.elecPlayerFrame.length > 0) {
+          const targetId = gameState.elecPlayerFrame[gameState.elecSelectedSlot] || gameState.elecPlayerFrame[0];
+          if (targetId) {
+            e.preventDefault();
+            dropInstrumentElec(targetId);
+          }
+        }
+      } else {
+        if (gameState.playerFrame && gameState.playerFrame.length > 0) {
+          const targetId = gameState.playerFrame[gameState.selectedSlot] || gameState.playerFrame[0];
+          if (targetId) {
+            e.preventDefault();
+            dropInstrument(targetId);
+          }
         }
       }
     }
@@ -1943,19 +2964,36 @@ document.addEventListener('DOMContentLoaded', () => {
     // Keys 1 to 5 to select hotbar slot
     if (['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].includes(code) || ['1', '2', '3', '4', '5'].includes(key)) {
       const slotNum = parseInt(key) - 1;
-      if (slotNum >= 0 && slotNum < gameState.playerFrame.length) {
-        gameState.selectedSlot = slotNum;
-        updatePlayerFrameUI();
+      if (gameState.activeDept === 'electronic') {
+        if (slotNum >= 0 && slotNum < (gameState.elecPlayerFrame || []).length) {
+          gameState.elecSelectedSlot = slotNum;
+          updatePlayerFrameUI();
+        }
+      } else {
+        if (slotNum >= 0 && slotNum < (gameState.playerFrame || []).length) {
+          gameState.selectedSlot = slotNum;
+          updatePlayerFrameUI();
+        }
       }
     }
 
     // Key [U] to inspect/use
     if (code === 'KeyU' || key === 'u' || key === 'U') {
-      if (gameState.playerFrame.length > 0) {
-        const activeId = gameState.playerFrame[gameState.selectedSlot];
-        const activeItem = marketCatalog.find(c => c.id === activeId);
-        if (activeItem) {
-          showToast(`Active Instrument: ${activeItem.name}. Ready for assembly at Workbench.`, '🔧');
+      if (gameState.activeDept === 'electronic') {
+        if (gameState.elecPlayerFrame && gameState.elecPlayerFrame.length > 0) {
+          const activeId = gameState.elecPlayerFrame[gameState.elecSelectedSlot];
+          const activeItem = marketCatalogElec.find(c => c.id === activeId);
+          if (activeItem) {
+            showToast(`Active Instrument: ${activeItem.name}. Ready for electronics servicing on Desk 02.`, '⚡');
+          }
+        }
+      } else {
+        if (gameState.playerFrame && gameState.playerFrame.length > 0) {
+          const activeId = gameState.playerFrame[gameState.selectedSlot];
+          const activeItem = marketCatalog.find(c => c.id === activeId);
+          if (activeItem) {
+            showToast(`Active Instrument: ${activeItem.name}. Ready for assembly at Workbench.`, '🔧');
+          }
         }
       }
     }
