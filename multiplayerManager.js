@@ -118,6 +118,15 @@ class MultiplayerManager {
     });
 
     this.socket.on('chat_received', (data) => {
+      if (data && typeof data.text === 'string' && data.text.startsWith('{"__nasa_sync__":true')) {
+        try {
+          const syncPacket = JSON.parse(data.text);
+          if (this.onSyncEvent) {
+            this.onSyncEvent(syncPacket.type, syncPacket.payload, syncPacket.sender, syncPacket.socketId);
+          }
+          return;
+        } catch (e) {}
+      }
       if (this.onChatReceived) this.onChatReceived(data);
     });
   }
@@ -212,6 +221,50 @@ class MultiplayerManager {
   sendChat(text) {
     if (!this.socket || !this.isConnected || !this.isInRoom) return;
     this.socket.emit('send_chat', { text });
+  }
+
+  // Broadcast real-time state synchronization packet across room
+  broadcastSync(type, payload) {
+    if (!this.socket || !this.isConnected || !this.isInRoom) return;
+    const packet = {
+      __nasa_sync__: true,
+      type,
+      payload,
+      sender: this.localPlayerName,
+      socketId: this.socket.id,
+      timestamp: Date.now()
+    };
+    this.sendChat(JSON.stringify(packet));
+  }
+
+  // Sync Shared Mission Budget
+  syncBudget(newBudget, item, dept) {
+    this.broadcastSync('SYNC_BUDGET', {
+      budget: newBudget,
+      itemId: item ? item.id : null,
+      itemName: item ? item.name : null,
+      itemPrice: item ? item.price : 0,
+      dept: dept || 'mechanical'
+    });
+  }
+
+  // Sync Station Check-In Lock
+  syncStationLock(dept, inUse) {
+    this.sendStationInteract(dept, inUse);
+    this.broadcastSync('SYNC_STATION_LOCK', {
+      dept: dept,
+      inUse: !!inUse,
+      playerName: this.localPlayerName
+    });
+  }
+
+  // Sync Task Completion
+  syncTaskCompletion(taskId, dept) {
+    this.broadcastSync('SYNC_TASK_COMPLETED', {
+      taskId,
+      dept,
+      playerName: this.localPlayerName
+    });
   }
 
   // Leave Room

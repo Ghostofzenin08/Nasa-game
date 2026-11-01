@@ -322,6 +322,7 @@ class FacilityFPSRoom {
     this.createCenterBlackSlabWithCradle();
     this.loadHubbleTelescopeStandingOnTable();
     this.createHubbleElectronicsHighlight();
+    this.createMechanicalObjectiveHighlight();
 
     // --- 8. NORTH WALL GSFC SCIENCE TELEMETRY VIDEO WALL ---
     this.createNorthWallScienceTelemetryScreen();
@@ -2349,17 +2350,23 @@ class FacilityFPSRoom {
       // Animate Hubble Electronics Diagnostic Highlight pulse
       if (this.hubbleElecHighlight) {
         const pulse = 0.5 + Math.sin(time * 0.003) * 0.35;
-        this.hubbleElecHighlight.traverse((child) => {
+        if (this.updateMechanicalObjectiveHighlight) {
+        this.updateMechanicalObjectiveHighlight(time, delta);
+      }
+      this.hubbleElecHighlight.traverse((child) => {
           if (child.isMesh && child.material && child.material.wireframe) {
             child.material.opacity = pulse;
           }
         });
       }
 
-      // Smoothly interpolate remote players & billboard nameplates
+      // Smoothly interpolate remote players & billboard nameplates & animate 3D bones
       if (this.remotePlayers && this.remotePlayers.size > 0) {
         for (const [sId, rData] of this.remotePlayers.entries()) {
           if (rData.mesh && rData.targetPos) {
+            const prevX = rData.mesh.position.x;
+            const prevZ = rData.mesh.position.z;
+
             rData.mesh.position.lerp(rData.targetPos, 0.22);
             let diffYaw = rData.targetYaw - rData.mesh.rotation.y;
             diffYaw = Math.atan2(Math.sin(diffYaw), Math.cos(diffYaw));
@@ -2367,6 +2374,41 @@ class FacilityFPSRoom {
 
             if (rData.nameplate) {
               rData.nameplate.quaternion.copy(this.camera.quaternion);
+            }
+
+            // Remote Character Walking Animation
+            const speed = Math.hypot(rData.mesh.position.x - prevX, rData.mesh.position.z - prevZ);
+            const isMoving = speed > 0.001 || rData.isMoving;
+
+            if (rData.bones && isMoving) {
+              rData.walkCycle = (rData.walkCycle || 0) + delta * 9.5;
+              const phase = Math.sin(rData.walkCycle);
+              const stride = 0.42;
+              const b = rData.bones;
+              const inits = rData.initialBoneRot || {};
+
+              if (b.leftUpLeg) b.leftUpLeg.rotation.x = (inits['LeftUpLeg']?.x || 0) + phase * stride;
+              if (b.rightUpLeg) b.rightUpLeg.rotation.x = (inits['RightUpLeg']?.x || 0) - phase * stride;
+              if (b.leftLeg) b.leftLeg.rotation.x = (inits['LeftLeg']?.x || 0) + Math.max(0, -phase) * 0.55;
+              if (b.rightLeg) b.rightLeg.rotation.x = (inits['RightLeg']?.x || 0) + Math.max(0, phase) * 0.55;
+              if (b.leftArm) b.leftArm.rotation.x = (inits['LeftArm']?.x || 0) - phase * 0.28;
+              if (b.rightArm) b.rightArm.rotation.x = (inits['RightArm']?.x || 0) + phase * 0.28;
+            } else if (rData.bones) {
+              const damp = 0.18;
+              const b = rData.bones;
+              const inits = rData.initialBoneRot || {};
+              if (b.leftUpLeg) b.leftUpLeg.rotation.x += ((inits['LeftUpLeg']?.x || 0) - b.leftUpLeg.rotation.x) * damp;
+              if (b.rightUpLeg) b.rightUpLeg.rotation.x += ((inits['RightUpLeg']?.x || 0) - b.rightUpLeg.rotation.x) * damp;
+              if (b.leftLeg) b.leftLeg.rotation.x += ((inits['LeftLeg']?.x || 0) - b.leftLeg.rotation.x) * damp;
+              if (b.rightLeg) b.rightLeg.rotation.x += ((inits['RightLeg']?.x || 0) - b.rightLeg.rotation.x) * damp;
+              if (b.leftArm) b.leftArm.rotation.x += ((inits['LeftArm']?.x || 0) - b.leftArm.rotation.x) * damp;
+              if (b.rightArm) b.rightArm.rotation.x += ((inits['RightArm']?.x || 0) - b.rightArm.rotation.x) * damp;
+            }
+
+            // Head aim pitch
+            if (rData.bones && rData.bones.head && typeof rData.targetPitch === 'number') {
+              const initHeadX = rData.initialBoneRot?.['Head'] ? rData.initialBoneRot['Head'].x : 0;
+              rData.bones.head.rotation.x = initHeadX - rData.targetPitch * 0.75;
             }
           }
         }
@@ -2899,26 +2941,277 @@ class FacilityFPSRoom {
     };
   }
 
+  // --- Mechanical Department Step-By-Step Objective Waypoint & Beacon ---
+  createMechanicalObjectiveHighlight() {
+    if (this.mechObjectiveGroup) return;
+
+    const group = new THREE.Group();
+    group.position.set(4.8, 1.15, -0.2); // Start at Desk 01 Terminal
+
+    // Pulsing cyan-gold ring beacon
+    const ringGeo = new THREE.RingGeometry(0.35, 0.45, 32);
+    ringGeo.rotateX(-Math.PI / 2);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.85
+    });
+    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+    ringMesh.position.y = 0.02;
+    group.add(ringMesh);
+
+    // Glowing waypoint diamond beacon
+    const diamondGeo = new THREE.OctahedronGeometry(0.12);
+    const diamondMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.95
+    });
+    const diamondMesh = new THREE.Mesh(diamondGeo, diamondMat);
+    diamondMesh.position.y = 0.48;
+    group.add(diamondMesh);
+
+    // Floating billboard objective text tag
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 128;
+    this.mechTagCanvas = canvas;
+    this.mechTagCtx = canvas.getContext('2d');
+    this.mechTagTex = new THREE.CanvasTexture(canvas);
+
+    const tagMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.3, 0.32),
+      new THREE.MeshBasicMaterial({ map: this.mechTagTex, transparent: true })
+    );
+    tagMesh.position.y = 0.78;
+    group.add(tagMesh);
+
+    this.scene.add(group);
+    this.mechObjectiveGroup = group;
+    this.mechDiamondMesh = diamondMesh;
+    this.mechRingMesh = ringMesh;
+    this.mechTagMesh = tagMesh;
+    this.lastMechStep = -1;
+  }
+
+  updateMechanicalObjectiveHighlight(time, delta) {
+    if (!this.mechObjectiveGroup) return;
+
+    const gs = window.getNasaGameState ? window.getNasaGameState() : null;
+    if (!gs) return;
+
+    // Determine current mechanical step
+    let step = 1;
+    let targetX = 4.8, targetY = 1.15, targetZ = -0.2; // Desk 01 Terminal
+    let label = '[STEP 1] CHECK IN HERE (TERMINAL)';
+    let sub = 'Press [E] to register Mechanical control';
+    let colorHex = '#38bdf8';
+    let ringColor = 0x38bdf8;
+
+    const hasTools = !!(gs.purchased?.['pgt'] || gs.inventory?.['pgt']);
+
+    if (!gs.isCheckedIn) {
+      step = 1;
+      targetX = 4.8; targetY = 1.15; targetZ = -0.2;
+      label = '[STEP 1] CHECK IN HERE';
+      sub = 'Press [E] at Desk 01 Computer Terminal';
+      colorHex = '#38bdf8';
+      ringColor = 0x38bdf8;
+    } else if (!hasTools) {
+      step = 2;
+      targetX = 4.8; targetY = 1.12; targetZ = -1.3;
+      label = '[STEP 2] PROCURE FLIGHT TOOLS';
+      sub = 'Press [E] at Desk 01 Laptop Marketplace';
+      colorHex = '#fbbf24';
+      ringColor = 0xfbbf24;
+    } else if (!gs.subtask01Complete || !gs.subtask02Complete) {
+      step = 3;
+      targetX = 0.0; targetY = 1.45; targetZ = 0.0;
+      label = '[STEP 3] SERVICE HUBBLE & SADM';
+      sub = 'Equip PGT & approach Hubble Table Cradle';
+      colorHex = '#f59e0b';
+      ringColor = 0xf59e0b;
+    } else {
+      step = 4;
+      targetX = 4.8; targetY = 1.15; targetZ = -0.2;
+      label = '[STEP 4] MISSION COMPLETE: CHECK OUT';
+      sub = 'Return to Desk 01 Terminal to archive logs';
+      colorHex = '#10b981';
+      ringColor = 0x10b981;
+    }
+
+    // Re-draw text badge on step transition
+    if (this.lastMechStep !== step) {
+      this.lastMechStep = step;
+      const ctx = this.mechTagCtx;
+      ctx.clearRect(0, 0, 512, 128);
+
+      ctx.fillStyle = 'rgba(10, 15, 30, 0.9)';
+      ctx.roundRect ? ctx.roundRect(10, 10, 492, 108, 14) : ctx.fillRect(10, 10, 492, 108);
+      ctx.fill();
+
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = colorHex;
+      ctx.stroke();
+
+      ctx.fillStyle = colorHex;
+      ctx.font = 'bold 30px "Tektur", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, 256, 52);
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '600 20px "Tektur", sans-serif';
+      ctx.fillText(sub, 256, 92);
+
+      this.mechTagTex.needsUpdate = true;
+      if (this.mechRingMesh) this.mechRingMesh.material.color.setHex(ringColor);
+      if (this.mechDiamondMesh) this.mechDiamondMesh.material.color.setHex(ringColor);
+    }
+
+    // Smoothly lerp beacon position
+    this.mechObjectiveGroup.position.x += (targetX - this.mechObjectiveGroup.position.x) * 0.1;
+    this.mechObjectiveGroup.position.y += (targetY - this.mechObjectiveGroup.position.y) * 0.1;
+    this.mechObjectiveGroup.position.z += (targetZ - this.mechObjectiveGroup.position.z) * 0.1;
+
+    // Pulse animation
+    const pulse = 0.75 + Math.sin(time * 0.005) * 0.25;
+    if (this.mechDiamondMesh) {
+      this.mechDiamondMesh.rotation.y += delta * 1.5;
+      this.mechDiamondMesh.rotation.x = Math.sin(time * 0.003) * 0.3;
+      this.mechDiamondMesh.scale.set(pulse, pulse, pulse);
+    }
+    if (this.mechTagMesh) {
+      this.mechTagMesh.quaternion.copy(this.camera.quaternion);
+    }
+  }
+
+  // --- Real 3D Humanoid Character Avatar for Remote Players ---
+  createRealisticRemoteAvatar(socketId, pData, rData, retries = 0) {
+    const gltfLoaderClass = window.THREE?.GLTFLoader || THREE.GLTFLoader;
+    if (typeof gltfLoaderClass === 'undefined' || (!window.AVATAR_GLB_DATA && retries < 80)) {
+      setTimeout(() => this.createRealisticRemoteAvatar(socketId, pData, rData, retries + 1), 100);
+      return;
+    }
+
+    // 1. Floating Billboard Nameplate
+    const nameCanvas = document.createElement('canvas');
+    nameCanvas.width = 512;
+    nameCanvas.height = 128;
+    const nctx = nameCanvas.getContext('2d');
+    nctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    nctx.roundRect ? nctx.roundRect(16, 16, 480, 96, 16) : nctx.fillRect(16, 16, 480, 96);
+    nctx.fill();
+    nctx.lineWidth = 4;
+    nctx.strokeStyle = '#38bdf8';
+    nctx.stroke();
+
+    nctx.fillStyle = '#94a3b8';
+    nctx.font = 'bold 20px "Tektur", monospace';
+    nctx.textAlign = 'center';
+    nctx.fillText('GSFC CLEANROOM ASTRONAUT', 256, 46);
+
+    nctx.fillStyle = '#38bdf8';
+    nctx.font = 'bold 36px "Tektur", monospace';
+    nctx.fillText(pData.name || 'Remote Astronaut', 256, 90);
+
+    const nameTex = new THREE.CanvasTexture(nameCanvas);
+    const nameGeo = new THREE.PlaneGeometry(0.92, 0.23);
+    const nameMat = new THREE.MeshBasicMaterial({ map: nameTex, transparent: true });
+    const nameMesh = new THREE.Mesh(nameGeo, nameMat);
+    nameMesh.position.set(0, 2.05, 0);
+
+    // 2. Decode in-memory Base64 GLB
+    const parseBase64Data = (dataUri) => {
+      try {
+        const base64Index = dataUri.indexOf('base64,');
+        if (base64Index === -1) return null;
+        const b64 = dataUri.substring(base64Index + 7);
+        const binStr = window.atob(b64);
+        const len = binStr.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
+        return bytes.buffer;
+      } catch (e) {
+        return null;
+      }
+    };
+
+    const loader = new gltfLoaderClass();
+    const onParsed = (gltf) => {
+      const model = gltf.scene;
+      model.scale.set(1.0, 1.0, 1.0);
+      const bones = {};
+      const inits = {};
+
+      model.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+          child.frustumCulled = false;
+        }
+        if (child.isBone) {
+          const name = child.name;
+          if (name === 'Head') bones.head = child;
+          else if (name === 'Neck') bones.neck = child;
+          else if (name === 'LeftUpLeg') bones.leftUpLeg = child;
+          else if (name === 'RightUpLeg') bones.rightUpLeg = child;
+          else if (name === 'LeftLeg') bones.leftLeg = child;
+          else if (name === 'RightLeg') bones.rightLeg = child;
+          else if (name === 'LeftArm') bones.leftArm = child;
+          else if (name === 'RightArm') bones.rightArm = child;
+          else if (name === 'Hips') bones.hips = child;
+          inits[name] = child.rotation.clone();
+        }
+      });
+
+      model.add(nameMesh);
+      model.position.set(pData.x || 0, 0, pData.z || 4.5);
+      model.rotation.y = (pData.yaw || 0) + Math.PI;
+
+      this.scene.add(model);
+      rData.mesh = model;
+      rData.bones = bones;
+      rData.initialBoneRot = inits;
+      rData.nameplate = nameMesh;
+      console.log(`[3D FACILITY] Spawned REAL 3D Character Avatar for ${pData.name} (${socketId})`);
+    };
+
+    if (window.AVATAR_GLB_DATA) {
+      const buf = parseBase64Data(window.AVATAR_GLB_DATA);
+      if (buf) {
+        loader.parse(buf, '', onParsed, (err) => {
+          console.warn('Failed parsing remote 3D avatar:', err);
+        });
+        return;
+      }
+    }
+
+    loader.load('3D-assets/nancy-wheeler/source/64de1345c603b299c004f2d6.glb', onParsed);
+  }
+
   addRemotePlayer(socketId, pData) {
     if (this.remotePlayers.has(socketId)) {
       this.removeRemotePlayer(socketId);
     }
 
-    const { avatarGroup, nameplate } = this.createWorkerAvatarMesh(pData.name);
-    avatarGroup.position.set(pData.x || 0, 0, pData.z || 4.5);
-    avatarGroup.rotation.y = pData.yaw || 0;
-
-    this.scene.add(avatarGroup);
-
-    this.remotePlayers.set(socketId, {
-      name: pData.name,
-      mesh: avatarGroup,
-      nameplate: nameplate,
+    const rData = {
+      name: pData.name || 'Remote Astronaut',
+      socketId: socketId,
+      mesh: null,
+      nameplate: null,
+      bones: null,
+      initialBoneRot: null,
       targetPos: new THREE.Vector3(pData.x || 0, 0, pData.z || 4.5),
-      targetYaw: pData.yaw || 0
-    });
+      targetYaw: pData.yaw || 0,
+      targetPitch: pData.pitch || 0,
+      walkCycle: 0,
+      isMoving: false
+    };
 
-    console.log(`[3D FACILITY] Spawned cleanroom engineer avatar for ${pData.name} (${socketId})`);
+    this.remotePlayers.set(socketId, rData);
+    this.createRealisticRemoteAvatar(socketId, pData, rData);
   }
 
   updateRemotePlayer(socketId, posData) {
@@ -2929,8 +3222,12 @@ class FacilityFPSRoom {
       rData.targetPos.set(posData.x, 0, posData.z);
     }
     if (typeof posData.yaw === 'number') {
-      rData.targetYaw = posData.yaw;
+      rData.targetYaw = posData.yaw + Math.PI;
     }
+    if (typeof posData.pitch === 'number') {
+      rData.targetPitch = posData.pitch;
+    }
+    rData.isMoving = !!posData.isMoving;
   }
 
   removeRemotePlayer(socketId) {
@@ -2955,12 +3252,17 @@ class FacilityFPSRoom {
   }
 
     // --- Load Local 3D Character Avatar (ReadyPlayerMe glTF Model) ---
-  loadLocalAvatarModel() {
+  loadLocalAvatarModel(retries = 0) {
     const gltfLoaderClass = window.THREE?.GLTFLoader || THREE.GLTFLoader;
     const dracoLoaderClass = window.THREE?.DRACOLoader || THREE.DRACOLoader;
 
     if (typeof gltfLoaderClass === 'undefined') {
-      setTimeout(() => this.loadLocalAvatarModel(), 80);
+      setTimeout(() => this.loadLocalAvatarModel(retries), 80);
+    }
+
+    // Wait for in-memory 3D avatar GLB data (up to 80 retries = 8s)
+    if (!window.AVATAR_GLB_DATA && retries < 80) {
+      setTimeout(() => this.loadLocalAvatarModel(retries + 1), 100);
       return;
     }
 

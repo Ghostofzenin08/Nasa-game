@@ -490,6 +490,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // =========================================================================
   // PHASE 1: GAME STATE & DUAL DEPARTMENT (ELECTRONIC & MECHANICAL) ARCHITECTURE
   // =========================================================================
+  // Station Concurrency Locks for Multiplayer (Requirement 2)
+  const stationLocks = {
+    mechanical_desk_01: null,
+    electronic_desk_02: null
+  };
+  window.stationLocks = stationLocks;
+
   const gameState = {
     hasEnteredFacility: false,
     activeDept: 'electronic', // Default to Electronic Department as per user request
@@ -1265,6 +1272,23 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateSessionSheetUI() {
     if (inputOperatorName) inputOperatorName.value = gameState.operatorName;
 
+    // Check-In Concurrency Lock Enforcement
+    const lock1 = stationLocks.mechanical_desk_01;
+    const isLocked1 = lock1 && lock1.lockedBy && lock1.lockedBy !== window.multiplayerManager?.socket?.id;
+    if (isLocked1) {
+      if (btnPerformCheckIn) {
+        btnPerformCheckIn.disabled = true;
+        btnPerformCheckIn.classList.add('disabled');
+        btnPerformCheckIn.textContent = `OCCUPIED BY ${(lock1.playerName || 'ENGINEER').toUpperCase()}`;
+      }
+      if (inputOperatorName) inputOperatorName.disabled = true;
+    } else if (!gameState.isCheckedIn && btnPerformCheckIn) {
+      btnPerformCheckIn.disabled = false;
+      btnPerformCheckIn.classList.remove('disabled');
+      btnPerformCheckIn.textContent = 'CHECK IN & LOG ARRIVAL';
+      if (inputOperatorName) inputOperatorName.disabled = false;
+    }
+
     if (gameState.isCheckedIn) {
       if (sessionStatusBanner) {
         sessionStatusBanner.classList.add('checked');
@@ -1334,6 +1358,10 @@ document.addEventListener('DOMContentLoaded', () => {
       }, 1000);
 
       updateSessionSheetUI();
+
+      // Broadcast station lock to peers
+      window.multiplayerManager?.syncStationLock('mechanical_desk_01', true);
+      stationLocks.mechanical_desk_01 = { lockedBy: window.multiplayerManager?.socket?.id, playerName: gameState.operatorName };
 
       // Switch department & sync frame to Mechanical
       setDepartment('mechanical');
@@ -1431,6 +1459,23 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateSessionSheetElecUI() {
     if (inputOperatorNameElec) inputOperatorNameElec.value = gameState.elecOperatorName;
 
+    // Check-In Concurrency Lock Enforcement
+    const lock2 = stationLocks.electronic_desk_02;
+    const isLocked2 = lock2 && lock2.lockedBy && lock2.lockedBy !== window.multiplayerManager?.socket?.id;
+    if (isLocked2) {
+      if (btnPerformCheckInElec) {
+        btnPerformCheckInElec.disabled = true;
+        btnPerformCheckInElec.classList.add('disabled');
+        btnPerformCheckInElec.textContent = `OCCUPIED BY ${(lock2.playerName || 'ENGINEER').toUpperCase()}`;
+      }
+      if (inputOperatorNameElec) inputOperatorNameElec.disabled = true;
+    } else if (!gameState.elecCheckedIn && btnPerformCheckInElec) {
+      btnPerformCheckInElec.disabled = false;
+      btnPerformCheckInElec.classList.remove('disabled');
+      btnPerformCheckInElec.textContent = 'CHECK IN & LOG ARRIVAL';
+      if (inputOperatorNameElec) inputOperatorNameElec.disabled = false;
+    }
+
     if (gameState.elecCheckedIn) {
       if (sessionStatusBannerElec) {
         sessionStatusBannerElec.classList.add('checked');
@@ -1518,6 +1563,10 @@ document.addEventListener('DOMContentLoaded', () => {
           sessionLogDurationElec.innerHTML = `<span>Active Working Duration:</span> <span>${hh}:${mm}:${ss}</span>`;
         }
       }, 1000);
+
+      // Broadcast station lock to peers
+      window.multiplayerManager?.syncStationLock('electronic_desk_02', true);
+      stationLocks.electronic_desk_02 = { lockedBy: window.multiplayerManager?.socket?.id, playerName: gameState.elecOperatorName };
 
       setDepartment('electronic');
       updateSessionSheetElecUI();
@@ -1973,6 +2022,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     gameState.budget -= item.price;
     gameState.purchased[item.id] = true;
+    if (window.multiplayerManager?.syncBudget) {
+      window.multiplayerManager.syncBudget(gameState.budget, item, 'mechanical');
+    }
 
     // Add to player frame if under capacity (5)
     if (gameState.playerFrame.length < 5) {
@@ -2002,6 +2054,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     gameState.budget -= item.price;
     gameState.elecPurchased[item.id] = true;
+    if (window.multiplayerManager?.syncBudget) {
+      window.multiplayerManager.syncBudget(gameState.budget, item, 'electronic');
+    }
 
     if (!gameState.elecPlayerFrame) gameState.elecPlayerFrame = [];
     if (gameState.elecPlayerFrame.length < 5) {
@@ -3488,6 +3543,44 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.multiplayerManager.onRoomStateChanged = (room) => {
       updateMultiplayerBadge(room);
+    };
+
+    // Real-Time Room State Synchronization Bus
+    window.multiplayerManager.onSyncEvent = (type, payload, sender, socketId) => {
+      console.log('[SYNC BUS RECEIVED]:', type, payload, 'from', sender);
+
+      // 1. Shared Mission Budget Sync (Requirement 3)
+      if (type === 'SYNC_BUDGET' && typeof payload.budget === 'number') {
+        gameState.budget = payload.budget;
+        updateBudgetDisplays();
+        if (renderMarketplace) renderMarketplace();
+        if (renderMarketplaceElec) renderMarketplaceElec();
+        showToast(`BUDGET UPDATE: ${sender} procured ${payload.itemName || 'item'} (-${(payload.itemPrice || 0).toLocaleString()})`, '💰');
+      }
+
+      // 2. Station Check-In Concurrency Lock (Requirement 2)
+      if (type === 'SYNC_STATION_LOCK') {
+        const dept = payload.dept;
+        stationLocks[dept] = payload.inUse ? { lockedBy: socketId, playerName: sender } : null;
+        updateSessionSheetUI();
+        updateSessionSheetElecUI();
+        const deptName = dept === 'mechanical_desk_01' ? 'Mechanical (Desk 01)' : 'Electronic (Desk 02)';
+        if (payload.inUse) {
+          showToast(`STATION IN-USE: ${sender} checked in to ${deptName}. Awaiting checkout.`, '🔒');
+        } else {
+          showToast(`STATION UNLOCKED: ${deptName} is now available for check-in!`, '🔓');
+        }
+      }
+
+      // 3. Task Completion Sync
+      if (type === 'SYNC_TASK_COMPLETED') {
+        if (payload.taskId === 'subtask01') gameState.subtask01Complete = true;
+        if (payload.taskId === 'subtask02') gameState.subtask02Complete = true;
+        if (payload.taskId === 'subtaskE01') gameState.subtaskE01Complete = true;
+        if (payload.taskId === 'subtaskE02') gameState.subtaskE02Complete = true;
+        updateMissionChecklistUI();
+        showToast(`MISSION PROGRESS: ${sender} completed ${payload.taskId.toUpperCase()}!`, '✅');
+      }
     };
   }
 
