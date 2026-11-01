@@ -91,6 +91,9 @@ class FacilityFPSRoom {
       papers: { x: 4.8, y: 0.93, z: 0.8, maxDist: 2.8, label: 'READ MECHANICAL RESEARCH PAPERS' },
       coffee: { x: 4.3, y: 0.93, z: -1.8, maxDist: 1.8, label: 'COFFEE CUP (NIO - NOT INTERACT OBJECT)' },
       workbench: { x: 4.8, y: 0.95, z: 1.8, maxDist: 2.8, label: 'ACCESS MECHANICAL WORKBENCH' },
+      dustbin: { x: 4.3, y: 0.5, z: -2.35, maxDist: 2.2, label: 'CLEANROOM SANITARY DISPOSAL (NIO)' },
+      instrument_rack: { x: 4.65, y: 1.1, z: 2.45, maxDist: 2.8, label: 'MECHANICAL INSTRUMENT RACK (NIO)' },
+      clock: { x: 4.96, y: 2.15, z: -0.2, maxDist: 3.5, label: 'EAST WALL MISSION CLOCK // UTC (NIO)' },
 
       // Desk 02 (West Wall - Electronic Department)
       computer_elec: { x: -4.8, y: 1.15, z: -0.2, maxDist: 2.8, label: 'CHECK IN / ACCESS ELECTRICAL SESSION SHEET' },
@@ -352,9 +355,23 @@ class FacilityFPSRoom {
   }
 
   createEastWallDigitalClock(posX, posY, posZ) {
+    const clockGroup = new THREE.Group();
+
+    // Matte black outer housing with subtle bevel (Clock.png)
+    const frameGeo = new THREE.BoxGeometry(0.04, 0.28, 1.48);
+    const frameMat = new THREE.MeshStandardMaterial({
+      color: 0x08080a,
+      roughness: 0.35,
+      metalness: 0.75
+    });
+    const frameMesh = new THREE.Mesh(frameGeo, frameMat);
+    frameMesh.position.set(0.02, 0, 0);
+    clockGroup.add(frameMesh);
+
+    // Canvas display plane
     const canvas = document.createElement('canvas');
     canvas.width = 1024;
-    canvas.height = 420;
+    canvas.height = 200;
     this.clockCanvas = canvas;
     this.clockCtx = canvas.getContext('2d');
 
@@ -367,22 +384,14 @@ class FacilityFPSRoom {
       map: this.clockTexture,
       transparent: true
     });
-
-    const displayGeo = new THREE.PlaneGeometry(3.6, 1.48);
+    const displayGeo = new THREE.PlaneGeometry(1.44, 0.25);
     const displayMesh = new THREE.Mesh(displayGeo, displayMat);
-    displayMesh.position.set(posX, posY, posZ);
+    displayMesh.position.set(0, 0, 0);
     displayMesh.rotation.y = -Math.PI / 2;
-    this.scene.add(displayMesh);
+    clockGroup.add(displayMesh);
 
-    const frameGeo = new THREE.BoxGeometry(0.04, 1.56, 3.68);
-    const frameMat = new THREE.MeshStandardMaterial({
-      color: 0x18181a,
-      roughness: 0.3,
-      metalness: 0.8
-    });
-    const frameMesh = new THREE.Mesh(frameGeo, frameMat);
-    frameMesh.position.set(posX + 0.02, posY, posZ);
-    this.scene.add(frameMesh);
+    clockGroup.position.set(posX, posY, posZ);
+    this.scene.add(clockGroup);
   }
 
   updateClockTexture() {
@@ -391,38 +400,68 @@ class FacilityFPSRoom {
     const W = this.clockCanvas.width;
     const H = this.clockCanvas.height;
 
+    // Pure black background matching Clock.png
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = '#0a0a0d';
+    ctx.fillStyle = '#050507';
     ctx.fillRect(0, 0, W, H);
 
-    ctx.strokeStyle = '#014baa';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(18, 18, W - 36, H - 36);
+    // Rounded glowing red outer border matching Clock.png
+    ctx.strokeStyle = '#ff1a2b';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(18, 14, W - 36, H - 28, 20);
+    } else {
+      ctx.strokeRect(18, 14, W - 36, H - 28);
+    }
+    ctx.stroke();
 
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(34, 34, W - 68, H - 68);
+    // Subtle neon glow halo
+    ctx.strokeStyle = 'rgba(255, 26, 43, 0.25)';
+    ctx.lineWidth = 14;
+    ctx.stroke();
 
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-    ctx.font = '500 24px "Tektur", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('FACILITY MISSION CLOCK // UTC', W / 2, 75);
-
+    // Live Time: HH MM SS
     const now = new Date();
     const hrs = String(now.getHours()).padStart(2, '0');
     const min = String(now.getMinutes()).padStart(2, '0');
     const sec = String(now.getSeconds()).padStart(2, '0');
-    const timeString = `${hrs} : ${min} : ${sec}`;
 
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '700 105px "Tektur", monospace';
+    ctx.fillStyle = '#ff1e2e';
+    ctx.shadowColor = '#ff0033';
+    ctx.shadowBlur = 10;
+    ctx.font = '700 92px "Tektur", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(timeString, W / 2, H / 2 + 18);
 
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
-    ctx.font = '400 20px "Tektur", sans-serif';
-    ctx.fillText('HRS      :      MIN      :      SEC', W / 2, H - 55);
+    // Helper to draw two-digit group with slashed zero matching Clock.png
+    const drawDigitGroup = (digits, centerX, centerY) => {
+      ctx.fillText(digits, centerX, centerY);
+      const charW = 54;
+      const d0 = digits[0];
+      const d1 = digits[1];
+      ctx.strokeStyle = '#ff1e2e';
+      ctx.lineWidth = 5;
+      if (d0 === '0') {
+        ctx.beginPath();
+        ctx.moveTo(centerX - charW * 0.9, centerY + 28);
+        ctx.lineTo(centerX - charW * 0.1, centerY - 28);
+        ctx.stroke();
+      }
+      if (d1 === '0') {
+        ctx.beginPath();
+        ctx.moveTo(centerX + charW * 0.1, centerY + 28);
+        ctx.lineTo(centerX + charW * 0.9, centerY - 28);
+        ctx.stroke();
+      }
+    };
+
+    // 3 evenly distributed pairs matching Clock.png
+    drawDigitGroup(hrs, 220, H / 2);
+    drawDigitGroup(min, 512, H / 2);
+    drawDigitGroup(sec, 804, H / 2);
+
+    ctx.shadowBlur = 0;
 
     if (this.clockTexture) {
       this.clockTexture.needsUpdate = true;
@@ -778,53 +817,149 @@ class FacilityFPSRoom {
     this.scene.add(trayMesh);
 
     const deskY = height + 0.04;
+
+    // --- 8 PROCEDURAL 3D VECTOR OBJECTS (MATCHING REFERENCE IMAGES) ---
+    // 1. Modern CNC Laptop (Laptop-mordern.jpeg) - Marketplace
     this.create3DLaptop(4.8, deskY, -1.3);
+
+    // 2. High Quality Computer Station (high-quality-comuter.jpeg) - Check-in
     this.create3DComputerStation(4.8, deskY, -0.2);
+
+    // 3. Technical Research Papers Folder (Papers.jpeg) - Assembly Directives
     this.create3DResearchPapers(4.8, deskY, 0.8);
+
+    // 4. To-Go Paper Coffee Cup with Kraft Sleeve & Lid (Coffee-paper.jpeg)
     this.create3DCoffeeCup(4.3, deskY, -1.8);
+
+    // 5. Technical Blue ESD Blueprint Mat (Work-bech-mat.jpeg) - Workbench Zone
     this.create3DWorkbenchZone(4.8, deskY, 1.8);
+
+    // 6. Digital Cleanroom Wall Clock (Clock.png) - Mounted above Computer Station
+    this.createEastWallDigitalClock(4.96, 2.15, -0.2);
+
+    // 7. Modern Cleanroom Dust Bin with Pictogram (Dust-bin.jpeg) - Floor by South edge
+    this.create3DDustBin(4.3, 0.0, -2.35);
+
+    // 8. 4-Tier Open Instrument Rack Shelf (Instrument rack.jpeg) - Floor by North edge
+    this.create3DInstrumentRack(4.65, 0.0, 2.45);
   }
 
+  // --- 1. MODERN CNC LAPTOP (Laptop-mordern.jpeg) ---
   create3DLaptop(x, y, z) {
     const laptopGroup = new THREE.Group();
-    const metalMat = new THREE.MeshStandardMaterial({ color: 0x2a2d36, metalness: 0.85, roughness: 0.25 });
+    const metalMat = new THREE.MeshStandardMaterial({
+      color: 0xd1d5db, // Modern silver CNC aluminum matching Laptop-mordern.jpeg
+      metalness: 0.85,
+      roughness: 0.22
+    });
 
-    const baseMesh = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.015, 0.28), metalMat);
-    baseMesh.position.y = 0.008;
+    // Tapered CNC Aluminum Base Chassis (wedge profile)
+    const baseMesh = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.014, 0.26), metalMat);
+    baseMesh.position.y = 0.007;
     laptopGroup.add(baseMesh);
 
-    const kbMesh = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.002, 0.14), new THREE.MeshStandardMaterial({ color: 0x111215, roughness: 0.6 }));
-    kbMesh.position.set(0, 0.016, -0.02);
+    // Large glass trackpad (dark grey glass matching image)
+    const padMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.12, 0.002, 0.075),
+      new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.15, metalness: 0.3 })
+    );
+    padMesh.position.set(0, 0.015, 0.07);
+    laptopGroup.add(padMesh);
+
+    // Keyboard well deck with chiclet key matrix (Laptop-mordern.jpeg)
+    const kbMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.33, 0.003, 0.13),
+      new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.6 })
+    );
+    kbMesh.position.set(0, 0.015, -0.035);
     laptopGroup.add(kbMesh);
 
+    // Display Lid hinged open
     const lidGroup = new THREE.Group();
-    lidGroup.position.set(0, 0.016, -0.14);
+    lidGroup.position.set(0, 0.014, -0.13);
 
-    const lidBack = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.26, 0.01), metalMat);
+    const lidBack = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.26, 0.008), metalMat);
     lidBack.position.set(0, 0.13, 0);
     lidGroup.add(lidBack);
 
+    // Bezel border frame (thin uniform black bezel with top webcam notch)
+    const bezelMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.378, 0.258, 0.002),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
+    );
+    bezelMesh.position.set(0, 0.13, 0.004);
+    lidGroup.add(bezelMesh);
+
+    // High-resolution Canvas display with sky-blue glossy reflection streaks (Laptop-mordern.jpeg)
     const screenCanvas = document.createElement('canvas');
-    screenCanvas.width = 512;
-    screenCanvas.height = 350;
+    screenCanvas.width = 1024;
+    screenCanvas.height = 700;
     const sctx = screenCanvas.getContext('2d');
-    sctx.fillStyle = '#061325';
-    sctx.fillRect(0, 0, 512, 350);
-    sctx.fillStyle = '#34d399';
-    sctx.font = '700 32px "Tektur", sans-serif';
-    sctx.fillText('NASA LOGISTICS', 30, 60);
+
+    // Base dark blueish-teal background
+    sctx.fillStyle = '#1e293b';
+    sctx.fillRect(0, 0, 1024, 700);
+
+    // Sky-blue glossy reflection diagonal bars matching Laptop-mordern.jpeg
+    const grad = sctx.createLinearGradient(0, 0, 1024, 700);
+    grad.addColorStop(0, '#0f172a');
+    grad.addColorStop(0.3, '#1e3a5f');
+    grad.addColorStop(0.5, '#38bdf8');
+    grad.addColorStop(0.65, '#0f172a');
+    sctx.fillStyle = grad;
+    sctx.fillRect(0, 0, 1024, 700);
+
+    // Prominent gloss streak ribbons across screen (matching image)
+    sctx.fillStyle = 'rgba(186, 230, 253, 0.35)';
+    sctx.beginPath();
+    sctx.moveTo(280, 0);
+    sctx.lineTo(440, 0);
+    sctx.lineTo(240, 700);
+    sctx.lineTo(80, 700);
+    sctx.closePath();
+    sctx.fill();
+
+    sctx.fillStyle = 'rgba(186, 230, 253, 0.20)';
+    sctx.beginPath();
+    sctx.moveTo(480, 0);
+    sctx.lineTo(580, 0);
+    sctx.lineTo(380, 700);
+    sctx.lineTo(280, 700);
+    sctx.closePath();
+    sctx.fill();
+
+    // High-tech NASA Marketplace UI Overlay
+    sctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+    sctx.fillRect(40, 40, 1024 - 80, 700 - 80);
+
+    sctx.fillStyle = '#38bdf8';
+    sctx.font = '700 52px "Tektur", sans-serif';
+    sctx.fillText('NASA LOGISTICS PORTAL', 80, 130);
+
     sctx.fillStyle = '#ffffff';
-    sctx.font = '500 24px "Tektur", sans-serif';
-    sctx.fillText('MARKETPLACE PORTAL', 30, 100);
+    sctx.font = '500 36px "Tektur", sans-serif';
+    sctx.fillText('GSFC AEROSPACE MARKETPLACE', 80, 195);
+
     sctx.fillStyle = '#fbbf24';
-    sctx.font = '600 28px "Tektur", monospace';
-    sctx.fillText('BUDGET: $150,000', 30, 160);
-    sctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
-    sctx.font = '400 20px "Tektur", sans-serif';
-    sctx.fillText('PRESS [E] TO BUY INSTRUMENTS', 30, 240);
+    sctx.font = '700 48px "Tektur", monospace';
+    sctx.fillText('BUDGET: $150,000.00', 80, 310);
+
+    sctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+    sctx.font = '400 30px "Tektur", sans-serif';
+    sctx.fillText('STATUS: PGT Wrench & Alignment Hardware In Stock', 80, 410);
+
+    sctx.fillStyle = '#10b981';
+    sctx.fillRect(80, 500, 864, 110);
+    sctx.fillStyle = '#0f172a';
+    sctx.font = '700 44px "Tektur", sans-serif';
+    sctx.textAlign = 'center';
+    sctx.fillText('PRESS [E] TO PURCHASE TOOLS', 512, 572);
 
     const screenTex = new THREE.CanvasTexture(screenCanvas);
-    const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.23), new THREE.MeshBasicMaterial({ map: screenTex }));
+    const screenMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.35, 0.23),
+      new THREE.MeshBasicMaterial({ map: screenTex })
+    );
     screenMesh.position.set(0, 0.13, 0.006);
     lidGroup.add(screenMesh);
 
@@ -836,135 +971,632 @@ class FacilityFPSRoom {
     this.scene.add(laptopGroup);
   }
 
+  // --- 2. HIGH-QUALITY COMPUTER STATION (high-quality-comuter.jpeg) ---
   create3DComputerStation(x, y, z) {
     const compGroup = new THREE.Group();
-    const standMat = new THREE.MeshStandardMaterial({ color: 0x333640, metalness: 0.8, roughness: 0.2 });
+    const darkMat = new THREE.MeshStandardMaterial({
+      color: 0x14161b, // Sleek black polymer matching high-quality-comuter.jpeg
+      metalness: 0.65,
+      roughness: 0.35
+    });
 
-    const baseMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.02, 16), standMat);
-    baseMesh.position.y = 0.01;
+    // Curved / Beveled Rectangular Pedestal Base (high-quality-comuter.jpeg)
+    const baseMesh = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.016, 0.18), darkMat);
+    baseMesh.position.y = 0.008;
     compGroup.add(baseMesh);
 
-    const armMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.28, 12), standMat);
-    armMesh.position.set(0, 0.15, -0.06);
-    armMesh.rotation.x = 0.1;
-    compGroup.add(armMesh);
+    // Cylindrical Neck Column Stand (high-quality-comuter.jpeg)
+    const neckMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.026, 0.032, 0.26, 20),
+      darkMat
+    );
+    neckMesh.position.set(0, 0.14, -0.02);
+    compGroup.add(neckMesh);
 
-    const monW = 0.65;
-    const monH = 0.40;
-    const frameMesh = new THREE.Mesh(new THREE.BoxGeometry(monW, monH, 0.03), new THREE.MeshStandardMaterial({ color: 0x14161c, roughness: 0.3 }));
-    frameMesh.position.set(0, 0.30, 0);
-    compGroup.add(frameMesh);
+    // Pivot mount bracket behind monitor
+    const pivotMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.04), darkMat);
+    pivotMesh.position.set(0, 0.27, -0.01);
+    compGroup.add(pivotMesh);
 
+    // Widescreen Monitor Housing with Ultra-Thin Bezels (high-quality-comuter.jpeg)
+    const monW = 0.72;
+    const monH = 0.44;
+    const monFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(monW, monH, 0.024),
+      new THREE.MeshStandardMaterial({ color: 0x0c0e12, roughness: 0.25, metalness: 0.8 })
+    );
+    monFrame.position.set(0, 0.32, 0.01);
+    compGroup.add(monFrame);
+
+    // High-Resolution Display Screen Canvas (1024 x 640)
     const dispCanvas = document.createElement('canvas');
-    dispCanvas.width = 800;
-    dispCanvas.height = 500;
+    dispCanvas.width = 1024;
+    dispCanvas.height = 640;
     const dctx = dispCanvas.getContext('2d');
-    dctx.fillStyle = '#0a0d14';
-    dctx.fillRect(0, 0, 800, 500);
+
+    // Deep tech cleanroom background
+    dctx.fillStyle = '#080a10';
+    dctx.fillRect(0, 0, 1024, 640);
+
+    // NASA Blue Top Banner
     dctx.fillStyle = '#014baa';
-    dctx.fillRect(0, 0, 800, 70);
+    dctx.fillRect(0, 0, 1024, 90);
     dctx.fillStyle = '#ffffff';
-    dctx.font = '700 28px "Tektur", sans-serif';
-    dctx.fillText('GSFC // ATTENDANCE & CHECK-IN', 30, 46);
+    dctx.font = '700 36px "Tektur", sans-serif';
+    dctx.fillText('GSFC // MECHANICAL SHIFT CHECK-IN', 40, 58);
 
+    // Shift Status Badge
     dctx.fillStyle = '#fbbf24';
-    dctx.font = '700 32px "Tektur", sans-serif';
-    dctx.fillText('STATUS: NOT CHECKED IN', 30, 150);
+    dctx.font = '700 38px "Tektur", sans-serif';
+    dctx.fillText('STATUS: PENDING CHECK-IN', 40, 180);
 
-    dctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-    dctx.font = '500 24px "Tektur", sans-serif';
-    dctx.fillText('POSITION: Apprentice (Mechanical Dept)', 30, 210);
-    dctx.fillText('TASK: Take Control of Mechanical Bay', 30, 260);
+    dctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    dctx.font = '500 30px "Tektur", sans-serif';
+    dctx.fillText('STATION: Desk 01 (Mechanical Integration Bay)', 40, 250);
+    dctx.fillText('ASSIGNMENT: Rate Gyroscope RSU-02 & SADM Servicing', 40, 310);
 
+    // Green Prominent Action Button
     dctx.fillStyle = '#10b981';
-    dctx.fillRect(30, 340, 740, 80);
-    dctx.fillStyle = '#0c0d11';
-    dctx.font = '700 34px "Tektur", sans-serif';
+    dctx.fillRect(40, 420, 944, 110);
+    dctx.fillStyle = '#07090e';
+    dctx.font = '700 42px "Tektur", sans-serif';
     dctx.textAlign = 'center';
-    dctx.fillText('PRESS [E] TO CHECK IN NOW', 400, 392);
+    dctx.fillText('PRESS [E] TO CHECK IN / OPEN SESSION SHEET', 512, 490);
 
     const dispTex = new THREE.CanvasTexture(dispCanvas);
-    const dispMesh = new THREE.Mesh(new THREE.PlaneGeometry(monW - 0.03, monH - 0.03), new THREE.MeshBasicMaterial({ map: dispTex }));
-    dispMesh.position.set(0, 0.30, 0.016);
+    const dispMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(monW - 0.02, monH - 0.02),
+      new THREE.MeshBasicMaterial({ map: dispTex })
+    );
+    dispMesh.position.set(0, 0.32, 0.023);
     compGroup.add(dispMesh);
 
-    const kbMesh = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.015, 0.16), new THREE.MeshStandardMaterial({ color: 0x161820, roughness: 0.5 }));
-    kbMesh.position.set(0, 0.008, 0.22);
+    // Matching Peripherals: Slim Mechanical Keyboard & Optical Mouse
+    const kbMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.44, 0.014, 0.15),
+      new THREE.MeshStandardMaterial({ color: 0x161820, roughness: 0.5, metalness: 0.4 })
+    );
+    kbMesh.position.set(0, 0.007, 0.22);
     compGroup.add(kbMesh);
+
+    // Precision Optical Mouse beside keyboard
+    const mouseMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.065, 0.022, 0.11),
+      new THREE.MeshStandardMaterial({ color: 0x1a1c24, roughness: 0.3, metalness: 0.5 })
+    );
+    mouseMesh.position.set(0.30, 0.011, 0.22);
+    compGroup.add(mouseMesh);
 
     compGroup.position.set(x, y, z);
     compGroup.rotation.y = -Math.PI / 2;
     this.scene.add(compGroup);
   }
 
+  // --- 3. TECHNICAL DIRECTIVE RESEARCH PAPERS (Papers.jpeg) ---
   create3DResearchPapers(x, y, z) {
     const papersGroup = new THREE.Group();
-    const binderMesh = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.05, 0.42), new THREE.MeshStandardMaterial({ color: 0x014baa, roughness: 0.5 }));
-    binderMesh.position.set(0, 0.025, 0);
-    papersGroup.add(binderMesh);
 
+    // Mustard yellow / amber tabbed backing folder (Papers.jpeg)
+    const folderMat = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b, // Golden yellow folder matching image
+      roughness: 0.6,
+      metalness: 0.1
+    });
+    const folderBase = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.008, 0.44), folderMat);
+    folderBase.position.y = 0.004;
+    papersGroup.add(folderBase);
+
+    // Right-side index tab extending out (matching Papers.jpeg)
+    const indexTab = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.008, 0.11), folderMat);
+    indexTab.position.set(0.18, 0.004, -0.05);
+    papersGroup.add(indexTab);
+
+    // Offset secondary white paper sheet underneath
+    const sheetUnder = new THREE.Mesh(
+      new THREE.BoxGeometry(0.31, 0.002, 0.39),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 })
+    );
+    sheetUnder.position.set(-0.008, 0.009, 0.008);
+    sheetUnder.rotation.y = 0.02;
+    papersGroup.add(sheetUnder);
+
+    // Top technical directive document with text, signature & circular blue seal (Papers.jpeg)
     const pCanvas = document.createElement('canvas');
-    pCanvas.width = 512;
-    pCanvas.height = 640;
+    pCanvas.width = 1024;
+    pCanvas.height = 1360;
     const pctx = pCanvas.getContext('2d');
-    pctx.fillStyle = '#f8f8fa';
-    pctx.fillRect(0, 0, 512, 640);
-    pctx.fillStyle = '#014baa';
-    pctx.fillRect(20, 20, 472, 60);
-    pctx.fillStyle = '#ffffff';
-    pctx.font = '700 24px "Tektur", sans-serif';
-    pctx.fillText('NASA TECHNICAL MEMO', 40, 58);
-    pctx.fillStyle = '#111113';
-    pctx.font = '700 20px "Tektur", sans-serif';
-    pctx.fillText('HST-SM1 MECHANICAL ASSEMBLY', 30, 120);
 
-    const paperMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.30, 0.38), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(pCanvas) }));
-    paperMesh.rotation.x = -Math.PI / 2;
-    paperMesh.position.set(0, 0.052, 0);
-    papersGroup.add(paperMesh);
+    // Clean white paper background
+    pctx.fillStyle = '#ffffff';
+    pctx.fillRect(0, 0, 1024, 1360);
+
+    // Subtle technical margin border
+    pctx.strokeStyle = '#e2e8f0';
+    pctx.lineWidth = 4;
+    pctx.strokeRect(40, 40, 1024 - 80, 1360 - 80);
+
+    // Header banner
+    pctx.fillStyle = '#014baa';
+    pctx.fillRect(60, 60, 1024 - 120, 75);
+    pctx.fillStyle = '#ffffff';
+    pctx.font = '700 36px "Tektur", sans-serif';
+    pctx.fillText('NASA GSFC // SERVICING MISSION SM-1', 90, 112);
+
+    // Subheader
+    pctx.fillStyle = '#0f172a';
+    pctx.font = '700 28px "Tektur", sans-serif';
+    pctx.fillText('DIRECTIVE: MECHANICAL BAY ALIGNMENT & TORQUE', 80, 195);
+
+    // 4 Distinct Paragraphs of Technical Text Lines matching Papers.jpeg
+    const drawParagraphLines = (startY, lineCount) => {
+      pctx.fillStyle = '#64748b';
+      for (let i = 0; i < lineCount; i++) {
+        const lineW = (i === lineCount - 1) ? 520 : 860;
+        pctx.fillRect(80, startY + i * 36, lineW, 14);
+      }
+    };
+
+    drawParagraphLines(240, 4);
+    drawParagraphLines(420, 5);
+    drawParagraphLines(640, 4);
+    drawParagraphLines(820, 3);
+
+    // Bottom Left: Authentic dark ink cursive signature (Papers.jpeg)
+    pctx.strokeStyle = '#1e293b';
+    pctx.lineWidth = 5;
+    pctx.lineCap = 'round';
+    pctx.beginPath();
+    pctx.moveTo(110, 1180);
+    pctx.bezierCurveTo(130, 1130, 160, 1130, 180, 1175);
+    pctx.bezierCurveTo(200, 1220, 220, 1150, 250, 1160);
+    pctx.bezierCurveTo(270, 1170, 300, 1140, 340, 1155);
+    pctx.stroke();
+
+    pctx.fillStyle = '#475569';
+    pctx.font = '500 20px "Tektur", sans-serif';
+    pctx.fillText('Lead Systems Dir. // Goddard Cleanroom', 90, 1225);
+
+    // Bottom Right: Concentric double-ring Blue Inspection Stamp (Papers.jpeg)
+    const stampX = 810;
+    const stampY = 1140;
+    pctx.strokeStyle = '#0284c7';
+    pctx.lineWidth = 7;
+    pctx.beginPath();
+    pctx.arc(stampX, stampY, 95, 0, Math.PI * 2);
+    pctx.stroke();
+
+    pctx.lineWidth = 3;
+    pctx.beginPath();
+    pctx.arc(stampX, stampY, 82, 0, Math.PI * 2);
+    pctx.stroke();
+
+    pctx.lineWidth = 4;
+    pctx.beginPath();
+    pctx.arc(stampX, stampY, 55, 0, Math.PI * 2);
+    pctx.stroke();
+
+    pctx.fillStyle = '#0284c7';
+    pctx.font = '700 18px "Tektur", sans-serif';
+    pctx.textAlign = 'center';
+    pctx.fillText('NASA GSFC', stampX, stampY - 10);
+    pctx.fillText('FLIGHT READY', stampX, stampY + 14);
+
+    const paperTex = new THREE.CanvasTexture(pCanvas);
+    const topSheet = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.30, 0.40),
+      new THREE.MeshBasicMaterial({ map: paperTex })
+    );
+    topSheet.rotation.x = -Math.PI / 2;
+    topSheet.position.set(0, 0.012, 0);
+    papersGroup.add(topSheet);
 
     papersGroup.position.set(x, y, z);
-    papersGroup.rotation.y = -Math.PI / 2 + 0.15;
+    papersGroup.rotation.y = -Math.PI / 2 + 0.12;
     this.scene.add(papersGroup);
   }
 
+  // --- 4. TO-GO PAPER COFFEE CUP (Coffee-paper.jpeg) ---
   create3DCoffeeCup(x, y, z) {
-    const mugGroup = new THREE.Group();
-    const ceramicMat = new THREE.MeshStandardMaterial({ color: 0xf0f0f4, roughness: 0.15, metalness: 0.05 });
-    const bodyMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.10, 16), ceramicMat);
-    bodyMesh.position.y = 0.05;
-    mugGroup.add(bodyMesh);
+    const cupGroup = new THREE.Group();
 
-    const handleMesh = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.007, 8, 16, Math.PI * 1.2), ceramicMat);
-    handleMesh.position.set(0.045, 0.05, 0);
-    handleMesh.rotation.y = Math.PI / 2;
-    mugGroup.add(handleMesh);
+    // Bottom rolled white rim collar (Coffee-paper.jpeg)
+    const baseCollar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.033, 0.033, 0.012, 24),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 })
+    );
+    baseCollar.position.y = 0.006;
+    cupGroup.add(baseCollar);
 
-    const liquidMesh = new THREE.Mesh(new THREE.CircleGeometry(0.04, 16), new THREE.MeshBasicMaterial({ color: 0x2b1d0c }));
-    liquidMesh.rotation.x = -Math.PI / 2;
-    liquidMesh.position.set(0, 0.095, 0);
-    mugGroup.add(liquidMesh);
+    // Tapered kraft cardboard sleeve cup body (Coffee-paper.jpeg)
+    const bodyGeo = new THREE.CylinderGeometry(0.045, 0.033, 0.115, 24);
+    const kraftMat = new THREE.MeshStandardMaterial({
+      color: 0xba8958, // Kraft brown cardboard matching image
+      roughness: 0.85,
+      metalness: 0.05
+    });
+    const bodyMesh = new THREE.Mesh(bodyGeo, kraftMat);
+    bodyMesh.position.y = 0.068;
+    cupGroup.add(bodyMesh);
 
-    mugGroup.position.set(x, y, z);
-    this.scene.add(mugGroup);
+    // Molded black plastic drinking sip lid (Coffee-paper.jpeg)
+    const lidMat = new THREE.MeshStandardMaterial({
+      color: 0x181a1f,
+      roughness: 0.35,
+      metalness: 0.2
+    });
+
+    // Lower snap rim on cup mouth
+    const lidRim = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.046, 0.012, 24), lidMat);
+    lidRim.position.y = 0.128;
+    cupGroup.add(lidRim);
+
+    // Raised contoured sipping dome
+    const lidDome = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.046, 0.014, 24), lidMat);
+    lidDome.position.y = 0.138;
+    cupGroup.add(lidDome);
+
+    // Raised oval drinking aperture notch on edge
+    const sipSpout = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.006, 0.012), lidMat);
+    sipSpout.position.set(0.032, 0.146, 0);
+    cupGroup.add(sipSpout);
+
+    cupGroup.position.set(x, y, z);
+    this.scene.add(cupGroup);
   }
 
+  // --- 5. TECHNICAL BLUE ESD BLUEPRINT WORK MAT (Work-bech-mat.jpeg) ---
   create3DWorkbenchZone(x, y, z) {
     const wbGroup = new THREE.Group();
-    const matMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.2), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.8, metalness: 0.1 }));
+
+    // Technical Precision Blue ESD Mat Canvas Texture (Work-bech-mat.jpeg)
+    const mCanvas = document.createElement('canvas');
+    mCanvas.width = 1024;
+    mCanvas.height = 1536;
+    const mctx = mCanvas.getContext('2d');
+
+    // Deep precision blue background
+    mctx.fillStyle = '#1e40af'; // Vibrant blue matching Work-bech-mat.jpeg
+    mctx.fillRect(0, 0, 1024, 1536);
+
+    // Minor millimeter grid lines (thin white/cyan)
+    mctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+    mctx.lineWidth = 1.5;
+    for (let gx = 0; gx <= 1024; gx += 24) {
+      mctx.beginPath();
+      mctx.moveTo(gx, 0);
+      mctx.lineTo(gx, 1536);
+      mctx.stroke();
+    }
+    for (let gy = 0; gy <= 1536; gy += 24) {
+      mctx.beginPath();
+      mctx.moveTo(0, gy);
+      mctx.lineTo(1024, gy);
+      mctx.stroke();
+    }
+
+    // Major 5cm division grid lines
+    mctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    mctx.lineWidth = 3.5;
+    for (let mx = 0; mx <= 1024; mx += 120) {
+      mctx.beginPath();
+      mctx.moveTo(mx, 0);
+      mctx.lineTo(mx, 1536);
+      mctx.stroke();
+    }
+    for (let my = 0; my <= 1536; my += 120) {
+      mctx.beginPath();
+      mctx.moveTo(0, my);
+      mctx.lineTo(1024, my);
+      mctx.stroke();
+    }
+
+    // Outer border with calibration ticks
+    mctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    mctx.lineWidth = 6;
+    mctx.strokeRect(18, 18, 1024 - 36, 1536 - 36);
+
+    // ESD static-dissipative certification text in corner
+    mctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+    mctx.font = '700 24px "Tektur", sans-serif';
+    mctx.fillText('NASA GSFC // ESD WORK SURFACE // MIL-STD-1686', 45, 65);
+    mctx.font = '500 20px "Tektur", sans-serif';
+    mctx.fillText('SURFACE RESISTANCE: 10^6 - 10^9 OHMS', 45, 95);
+
+    const matTex = new THREE.CanvasTexture(mCanvas);
+    const matMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.85, 1.30),
+      new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.75, metalness: 0.1 })
+    );
     matMesh.rotation.x = -Math.PI / 2;
     matMesh.position.set(0, 0.005, 0);
     wbGroup.add(matMesh);
 
-    const trayMat = new THREE.MeshStandardMaterial({ color: 0x1f2430, metalness: 0.6, roughness: 0.3 });
-    const trayMesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.55), trayMat);
-    trayMesh.position.set(0, 0.025, 0);
+    // Chrome ESD Grounding Snap Stud in corner
+    const studMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.95, roughness: 0.15 });
+    const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.012, 16), studMat);
+    stud.position.set(-0.36, 0.01, -0.58);
+    wbGroup.add(stud);
+
+    // Coiled grounding cable attached to stud
+    const coil = new THREE.Mesh(
+      new THREE.TorusGeometry(0.024, 0.006, 8, 16),
+      new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.5 })
+    );
+    coil.position.set(-0.36, 0.015, -0.54);
+    coil.rotation.x = Math.PI / 2;
+    wbGroup.add(coil);
+
+    // Molded antistatic parts organizer tray adjacent to mat
+    const trayMat = new THREE.MeshStandardMaterial({ color: 0x1b1f28, metalness: 0.7, roughness: 0.3 });
+    const trayMesh = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.035, 0.46), trayMat);
+    trayMesh.position.set(0.32, 0.02, 0.0);
     wbGroup.add(trayMesh);
+
+    // Internal recessed tray bins
+    const binInner = new THREE.Mesh(
+      new THREE.BoxGeometry(0.22, 0.015, 0.42),
+      new THREE.MeshBasicMaterial({ color: 0x0f1117 })
+    );
+    binInner.position.set(0.32, 0.03, 0.0);
+    wbGroup.add(binInner);
 
     wbGroup.position.set(x, y, z);
     wbGroup.rotation.y = -Math.PI / 2;
     this.scene.add(wbGroup);
     this.desk01WorkbenchGroup = wbGroup;
+  }
+
+  // --- 7. CLEANROOM DISPOSAL DUST BIN (Dust-bin.jpeg) ---
+  create3DDustBin(x, y, z) {
+    const binGroup = new THREE.Group();
+    const binMat = new THREE.MeshStandardMaterial({
+      color: 0x22242a,
+      roughness: 0.45,
+      metalness: 0.55
+    });
+
+    // 1. Recessed base plinth on floor
+    const plinthGeo = new THREE.BoxGeometry(0.32, 0.09, 0.32);
+    const plinthMat = new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.6, metalness: 0.3 });
+    const plinth = new THREE.Mesh(plinthGeo, plinthMat);
+    plinth.position.y = 0.045;
+    binGroup.add(plinth);
+
+    // 2. Main rectangular prism body
+    const bodyGeo = new THREE.BoxGeometry(0.36, 0.68, 0.36);
+    const body = new THREE.Mesh(bodyGeo, binMat);
+    body.position.y = 0.09 + 0.34;
+    body.castShadow = true;
+    body.receiveShadow = true;
+    binGroup.add(body);
+
+    // 3. Forward-slanted top lid (slanted ~12 degrees toward the aisle)
+    const lidGroup = new THREE.Group();
+    lidGroup.position.set(0, 0.77, 0);
+    lidGroup.rotation.z = 0.20; // Slanted towards the walkway
+
+    const lidMesh = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.04, 0.37), binMat);
+    lidGroup.add(lidMesh);
+
+    // Top drop chute opening (dark hole for trash disposal)
+    const chuteMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.20, 0.005, 0.16),
+      new THREE.MeshBasicMaterial({ color: 0x0a0b0e })
+    );
+    chuteMesh.position.y = 0.021;
+    lidGroup.add(chuteMesh);
+
+    binGroup.add(lidGroup);
+
+    // 4. Front decal with Cleanroom Waste Pictogram & Top Lock (Dust-bin.jpeg)
+    const decalCanvas = document.createElement('canvas');
+    decalCanvas.width = 512;
+    decalCanvas.height = 768;
+    const dctx = decalCanvas.getContext('2d');
+
+    // Background matching bin body
+    dctx.fillStyle = '#22242a';
+    dctx.fillRect(0, 0, 512, 768);
+
+    // Top Lock screw / keyhole
+    dctx.fillStyle = '#94a3b8';
+    dctx.beginPath();
+    dctx.arc(256, 75, 14, 0, Math.PI * 2);
+    dctx.fill();
+    dctx.fillStyle = '#0f172a';
+    dctx.fillRect(254, 66, 4, 18);
+
+    // White circle outline for disposal pictogram
+    dctx.strokeStyle = '#ffffff';
+    dctx.lineWidth = 14;
+    dctx.beginPath();
+    dctx.arc(256, 260, 120, 0, Math.PI * 2);
+    dctx.stroke();
+
+    // Person silhouette throwing trash into basket
+    dctx.fillStyle = '#ffffff';
+    // Head
+    dctx.beginPath();
+    dctx.arc(285, 195, 18, 0, Math.PI * 2);
+    dctx.fill();
+
+    // Torso & legs
+    dctx.beginPath();
+    dctx.moveTo(270, 222);
+    dctx.lineTo(295, 222);
+    dctx.lineTo(312, 310);
+    dctx.lineTo(294, 310);
+    dctx.lineTo(282, 265);
+    dctx.lineTo(270, 310);
+    dctx.lineTo(252, 310);
+    dctx.closePath();
+    dctx.fill();
+
+    // Arm reaching forward
+    dctx.lineWidth = 12;
+    dctx.lineCap = 'round';
+    dctx.beginPath();
+    dctx.moveTo(275, 230);
+    dctx.lineTo(235, 225);
+    dctx.lineTo(220, 238);
+    dctx.stroke();
+
+    // Paper piece falling
+    dctx.fillRect(212, 246, 16, 12);
+
+    // Trash basket silhouette with cross-hatch
+    dctx.lineWidth = 6;
+    dctx.beginPath();
+    dctx.moveTo(195, 260);
+    dctx.lineTo(238, 260);
+    dctx.lineTo(230, 312);
+    dctx.lineTo(203, 312);
+    dctx.closePath();
+    dctx.stroke();
+    // Grid lines inside basket
+    dctx.lineWidth = 3;
+    for (let bx = 205; bx <= 228; bx += 7) {
+      dctx.beginPath();
+      dctx.moveTo(bx, 260);
+      dctx.lineTo(bx - 2, 312);
+      dctx.stroke();
+    }
+
+    // Subtle label at bottom
+    dctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+    dctx.font = '600 24px "Tektur", sans-serif';
+    dctx.textAlign = 'center';
+    dctx.fillText('GSFC CLEANROOM DISPOSAL', 256, 520);
+    dctx.fillText('REF NO. MS-BIN-01', 256, 555);
+
+    const decalTex = new THREE.CanvasTexture(decalCanvas);
+    const decalPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.35, 0.52),
+      new THREE.MeshBasicMaterial({ map: decalTex })
+    );
+    // Face towards the walkway (East/West axis - faces -X)
+    decalPlane.position.set(-0.181, 0.44, 0);
+    decalPlane.rotation.y = -Math.PI / 2;
+    binGroup.add(decalPlane);
+
+    binGroup.position.set(x, y, z);
+    this.scene.add(binGroup);
+  }
+
+  // --- 8. 4-TIER INSTRUMENT RACK SHELF (Instrument rack.jpeg) ---
+  create3DInstrumentRack(x, y, z) {
+    const rackGroup = new THREE.Group();
+    const frameMat = new THREE.MeshStandardMaterial({
+      color: 0x181a20,
+      metalness: 0.85,
+      roughness: 0.25
+    });
+    const woodMat = new THREE.MeshStandardMaterial({
+      color: 0x935b36, // Warm wood matching Instrument rack.jpeg
+      roughness: 0.65,
+      metalness: 0.1
+    });
+
+    const H = 1.82;
+    const W = 0.82;
+    const D = 0.36;
+
+    // 4 vertical corner steel posts
+    const postGeo = new THREE.BoxGeometry(0.035, H, 0.035);
+    const postPositions = [
+      [-W / 2 + 0.02, H / 2, -D / 2 + 0.02],
+      [W / 2 - 0.02, H / 2, -D / 2 + 0.02],
+      [-W / 2 + 0.02, H / 2, D / 2 - 0.02],
+      [W / 2 - 0.02, H / 2, D / 2 - 0.02]
+    ];
+    postPositions.forEach((pos) => {
+      const post = new THREE.Mesh(postGeo, frameMat);
+      post.position.set(pos[0], pos[1], pos[2]);
+      post.castShadow = true;
+      rackGroup.add(post);
+    });
+
+    // Top loop frames connecting the posts
+    const topBarGeo = new THREE.BoxGeometry(0.035, 0.035, D);
+    [-W / 2 + 0.02, W / 2 - 0.02].forEach((px) => {
+      const topBar = new THREE.Mesh(topBarGeo, frameMat);
+      topBar.position.set(px, H - 0.018, 0);
+      rackGroup.add(topBar);
+    });
+
+    // 4 Wooden Shelves with Raised Rear Lip (matching Instrument rack.jpeg)
+    const shelfHeights = [0.22, 0.62, 1.05, 1.48];
+    shelfHeights.forEach((shY, sIdx) => {
+      // Main horizontal shelf board
+      const board = new THREE.Mesh(new THREE.BoxGeometry(W - 0.01, 0.025, D - 0.02), woodMat);
+      board.position.set(0, shY, 0);
+      board.castShadow = true;
+      board.receiveShadow = true;
+      rackGroup.add(board);
+
+      // Raised rear wooden lip / backboard matching Instrument rack.jpeg
+      const lip = new THREE.Mesh(new THREE.BoxGeometry(W - 0.02, 0.09, 0.018), woodMat);
+      lip.position.set(0, shY + 0.045, -D / 2 + 0.02);
+      rackGroup.add(lip);
+
+      // Add realistic cleanroom equipment onto each shelf
+      if (sIdx === 0) {
+        // Shelf 1 (Bottom): Heavy Telemetry Power Converter
+        const psu = new THREE.Mesh(
+          new THREE.BoxGeometry(0.38, 0.16, 0.28),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.3 })
+        );
+        psu.position.set(-0.12, shY + 0.09, 0.02);
+        rackGroup.add(psu);
+
+        // Power LED
+        const psuLed = new THREE.PointLight(0x10b981, 0.4, 0.8);
+        psuLed.position.set(-0.12, shY + 0.14, 0.16);
+        rackGroup.add(psuLed);
+      } else if (sIdx === 1) {
+        // Shelf 2: Pelican Aerospace Flight Tool Cases (Safety Yellow + Navy Blue)
+        const case1 = new THREE.Mesh(
+          new THREE.BoxGeometry(0.32, 0.16, 0.24),
+          new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.5, metalness: 0.3 })
+        );
+        case1.position.set(-0.16, shY + 0.09, 0.02);
+        rackGroup.add(case1);
+
+        const case2 = new THREE.Mesh(
+          new THREE.BoxGeometry(0.24, 0.14, 0.22),
+          new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.5, metalness: 0.3 })
+        );
+        case2.position.set(0.18, shY + 0.08, 0.01);
+        rackGroup.add(case2);
+      } else if (sIdx === 2) {
+        // Shelf 3: Cleanroom Digital Frequency Diagnostic Oscilloscope
+        const osc = new THREE.Mesh(
+          new THREE.BoxGeometry(0.34, 0.18, 0.22),
+          new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 })
+        );
+        osc.position.set(0.0, shY + 0.10, 0.01);
+        rackGroup.add(osc);
+
+        const oscScreen = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.20, 0.12),
+          new THREE.MeshBasicMaterial({ color: 0x00f0ff })
+        );
+        oscScreen.position.set(0.0, shY + 0.10, 0.122);
+        rackGroup.add(oscScreen);
+      } else if (sIdx === 3) {
+        // Shelf 4 (Top): Spooled Alignment Telemetry Cables
+        const spool = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.09, 0.09, 0.12, 18),
+          new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.6, roughness: 0.4 })
+        );
+        spool.position.set(-0.16, shY + 0.07, 0.01);
+        rackGroup.add(spool);
+      }
+    });
+
+    rackGroup.position.set(x, y, z);
+    rackGroup.rotation.y = -Math.PI / 2; // Face towards the cleanroom aisle
+    this.scene.add(rackGroup);
   }
 
   // --- Center Black Slab & Physical Cleanroom Mounting Cradle ---
@@ -1558,6 +2190,13 @@ class FacilityFPSRoom {
       this.lastTime = time;
 
       this.updatePhysics(delta);
+
+      // Update Digital Wall Clock every second (Clock.png)
+      const currentSec = Math.floor(time / 1000);
+      if (currentSec !== this.lastClockSec) {
+        this.lastClockSec = currentSec;
+        this.updateClockTexture();
+      }
 
       // Animate Hubble Electronics Diagnostic Highlight pulse
       if (this.hubbleElecHighlight) {
