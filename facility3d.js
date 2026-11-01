@@ -2954,7 +2954,7 @@ class FacilityFPSRoom {
     this.remotePlayers.clear();
   }
 
-  // --- Load Local 3D Character Avatar (ReadyPlayerMe glTF Model) ---
+    // --- Load Local 3D Character Avatar (ReadyPlayerMe glTF Model) ---
   loadLocalAvatarModel() {
     const gltfLoaderClass = window.THREE?.GLTFLoader || THREE.GLTFLoader;
     const dracoLoaderClass = window.THREE?.DRACOLoader || THREE.DRACOLoader;
@@ -2974,65 +2974,127 @@ class FacilityFPSRoom {
       loader.setDRACOLoader(dracoLoader);
     }
 
-    const primaryUrl = '3D-assets/free-avatar-for-iclone/source/Asfandyar.glb';
-    const fallbackUrl = '3D-assets/nancy-wheeler/source/64de1345c603b299c004f2d6.glb';
-
     const onModelSuccess = (gltf) => {
-      const model = gltf.scene;
-      model.scale.set(1.0, 1.0, 1.0);
+      try {
+        const model = gltf.scene;
+        model.scale.set(1.0, 1.0, 1.0);
 
-      model.traverse((child) => {
-        if (child.isMesh) {
-          child.castShadow = true;
-          child.receiveShadow = true;
-          if (child.material) {
-            child.material.roughness = Math.max(0.3, child.material.roughness || 0.5);
+        model.traverse((child) => {
+          if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+            child.frustumCulled = false; // Prevent skinned mesh culling
+            if (child.material) {
+              if (Array.isArray(child.material)) {
+                child.material.forEach((m) => {
+                  if (m) m.roughness = Math.max(0.3, m.roughness || 0.5);
+                });
+              } else {
+                child.material.roughness = Math.max(0.3, child.material.roughness || 0.5);
+              }
+            }
           }
-        }
-        if (child.isBone) {
-          const name = child.name;
-          if (name === 'Head') this.avatarBones.head = child;
-          else if (name === 'Neck') this.avatarBones.neck = child;
-          else if (name === 'LeftUpLeg') this.avatarBones.leftUpLeg = child;
-          else if (name === 'RightUpLeg') this.avatarBones.rightUpLeg = child;
-          else if (name === 'LeftLeg') this.avatarBones.leftLeg = child;
-          else if (name === 'RightLeg') this.avatarBones.rightLeg = child;
-          else if (name === 'LeftArm') this.avatarBones.leftArm = child;
-          else if (name === 'RightArm') this.avatarBones.rightArm = child;
-          else if (name === 'Spine' || name === 'Spine1') this.avatarBones.spine = child;
-          else if (name === 'Hips') {
-            this.avatarBones.hips = child;
-            this.baseHipsY = child.position.y;
+          if (child.isBone) {
+            const name = child.name;
+            if (name === 'Head') this.avatarBones.head = child;
+            else if (name === 'Neck') this.avatarBones.neck = child;
+            else if (name === 'LeftUpLeg') this.avatarBones.leftUpLeg = child;
+            else if (name === 'RightUpLeg') this.avatarBones.rightUpLeg = child;
+            else if (name === 'LeftLeg') this.avatarBones.leftLeg = child;
+            else if (name === 'RightLeg') this.avatarBones.rightLeg = child;
+            else if (name === 'LeftArm') this.avatarBones.leftArm = child;
+            else if (name === 'RightArm') this.avatarBones.rightArm = child;
+            else if (name === 'Spine' || name === 'Spine1') this.avatarBones.spine = child;
+            else if (name === 'Hips') {
+              this.avatarBones.hips = child;
+              this.baseHipsY = child.position.y;
+            }
+            this.initialBoneRot[name] = child.rotation.clone();
           }
-          this.initialBoneRot[name] = child.rotation.clone();
-        }
-      });
+        });
 
-      this.localAvatar = model;
-      this.localAvatar.position.set(this.player.pos.x, 0, this.player.pos.z);
-      this.localAvatar.rotation.y = this.player.yaw + Math.PI;
-      this.scene.add(this.localAvatar);
-      console.log('[3D FACILITY] 3D Character Avatar loaded successfully!');
-      this.updateCameraViewButtonUI();
+        // Remove old or procedural avatar if present
+        if (this.localAvatar && this.scene) {
+          this.scene.remove(this.localAvatar);
+        }
+
+        this.localAvatar = model;
+        this.localAvatar.position.set(this.player.pos.x, 0, this.player.pos.z);
+        this.localAvatar.rotation.y = this.player.yaw + Math.PI;
+        this.scene.add(this.localAvatar);
+        console.log('[3D FACILITY] 3D Character Avatar loaded successfully!');
+        this.updateCameraViewButtonUI();
+      } catch (err) {
+        console.error('[3D FACILITY] onModelSuccess error:', err);
+      }
     };
 
-    loader.load(
-      primaryUrl,
-      onModelSuccess,
-      undefined,
-      (err1) => {
-        console.warn('[3D FACILITY] Could not load Asfandyar.glb, trying Nancy Wheeler:', err1);
-        loader.load(
-          fallbackUrl,
-          onModelSuccess,
-          undefined,
-          (err2) => {
-            console.warn('[3D FACILITY] Falling back to procedural engineer avatar:', err2);
-            this.spawnProceduralLocalAvatar();
+    // Helper: decode base64 data to ArrayBuffer
+    const parseBase64Data = (dataUri) => {
+      try {
+        const base64Index = dataUri.indexOf('base64,');
+        if (base64Index === -1) return null;
+        const b64 = dataUri.substring(base64Index + 7);
+        const binStr = window.atob(b64);
+        const len = binStr.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          bytes[i] = binStr.charCodeAt(i);
+        }
+        return bytes.buffer;
+      } catch (e) {
+        console.warn('[3D FACILITY] Base64 decode failed:', e);
+        return null;
+      }
+    };
+
+    // Strategy 1: Instant in-memory Base64 (0ms latency, works on both Firebase and Vercel)
+    if (window.AVATAR_GLB_DATA) {
+      const buffer = parseBase64Data(window.AVATAR_GLB_DATA);
+      if (buffer) {
+        loader.parse(
+          buffer,
+          '',
+          (gltf) => onModelSuccess(gltf),
+          (parseErr) => {
+            console.warn('[3D FACILITY] Base64 avatar parse failed, falling back to network URLs:', parseErr);
+            this.loadAvatarFromNetwork(loader, onModelSuccess);
           }
         );
+        return;
       }
-    );
+    }
+
+    // Strategy 2: Load via network file URLs
+    this.loadAvatarFromNetwork(loader, onModelSuccess);
+  }
+
+  loadAvatarFromNetwork(loader, onModelSuccess) {
+    const urls = [
+      '3D-assets/nancy-wheeler/source/64de1345c603b299c004f2d6.glb',
+      '3D-assets/free-avatar-for-iclone/source/Asfandyar.glb'
+    ];
+
+    const tryLoad = (idx) => {
+      if (idx >= urls.length) {
+        console.warn('[3D FACILITY] All avatar URLs failed, using procedural fallback.');
+        if (!this.localAvatar) {
+          this.spawnProceduralLocalAvatar();
+        }
+        return;
+      }
+      loader.load(
+        urls[idx],
+        (gltf) => onModelSuccess(gltf),
+        undefined,
+        (err) => {
+          console.warn('[3D FACILITY] Failed loading ' + urls[idx] + ':', err);
+          tryLoad(idx + 1);
+        }
+      );
+    };
+
+    tryLoad(0);
   }
 
   spawnProceduralLocalAvatar() {
