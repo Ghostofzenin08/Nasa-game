@@ -379,6 +379,7 @@ document.addEventListener('DOMContentLoaded', () => {
         gameState.hasEnteredFacility = true;
         if (!facilityRoomInstance && window.FacilityFPSRoom) {
           facilityRoomInstance = new window.FacilityFPSRoom('facility3dCanvasContainer');
+          window.facilityRoomInstance = facilityRoomInstance;
         }
         if (facilityRoomInstance) {
           facilityRoomInstance.start();
@@ -1306,6 +1307,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
       updateSessionSheetUI();
 
+      // Switch department & sync frame to Mechanical
+      setDepartment('mechanical');
+
       // Update Main Task: "Take control of mechanical department" -> COMPLETE!
       if (hudMainTaskCard) hudMainTaskCard.classList.add('completed');
       if (mainTaskStatusBadge) {
@@ -1450,11 +1454,12 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // Checkout button readiness
+    // Checkout button readiness (keep clickable so informative alert fires if prerequisites remain)
     if (btnPerformCheckOutElec) {
       const canCheckOut = gameState.elecCheckedIn && bothComplete && breakerOn && gameState.telemetryDiagRun;
-      btnPerformCheckOutElec.disabled = !canCheckOut;
-      btnPerformCheckOutElec.classList.toggle('disabled', !canCheckOut);
+      btnPerformCheckOutElec.disabled = false;
+      btnPerformCheckOutElec.classList.toggle('ready-pulse', canCheckOut);
+      btnPerformCheckOutElec.classList.toggle('pending-look', !canCheckOut);
     }
   }
 
@@ -1486,6 +1491,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }, 1000);
 
+      setDepartment('electronic');
       updateSessionSheetElecUI();
       updateMissionChecklistUI();
       showToast(`Welcome ${gameState.elecOperatorName}. Electronic Department control authorized!`, '⚡');
@@ -1533,22 +1539,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (btnPerformCheckOutElec) {
     btnPerformCheckOutElec.addEventListener('click', () => {
-      if (!gameState.elecCheckedIn) return;
+      playClick();
+      if (!gameState.elecCheckedIn) {
+        showCenterCalmAlert("NOT CHECKED IN", "Click [CHECK IN & AUTHORIZE TERMINAL] to initiate your shift first.", "ℹ️");
+        return;
+      }
       if (!gameState.subtaskE01Complete || !gameState.subtaskE02Complete) {
-        showCenterCalmAlert("TASKS INCOMPLETE", "Complete both [SUB-TSK-E-01] and [SUB-TSK-E-02] before check-out.", "⚠️");
+        showCenterCalmAlert("TASKS INCOMPLETE", "Complete both [SUB-TSK-E-01] (DF-224 Computer Repair) and [SUB-TSK-E-02] (FGS Calibration) before check-out.", "⚠️");
         return;
       }
       const breakerOn = gameState.breakerMasterOn || (electronicsWorkbenchInstance && electronicsWorkbenchInstance.breakerMasterOn);
       if (!breakerOn) {
-        showCenterCalmAlert("BREAKER DE-ENERGIZED", "Energize Master Circuit Breaker on Desk 02 before checking out.", "⚡");
+        showCenterCalmAlert("BREAKER DE-ENERGIZED", "Desk 02 Workbench: Flip safety cover and energize Master Circuit Breaker switch [ON].", "⚡");
         return;
       }
       if (!gameState.telemetryDiagRun) {
-        showCenterCalmAlert("DIAGNOSTIC REQUIRED", "Click [RUN SUBSYSTEM TELEMETRY DIAGNOSTIC] before checking out.", "📋");
+        showCenterCalmAlert("DIAGNOSTIC REQUIRED", "Click the pulsing blue button [RUN SUBSYSTEM TELEMETRY DIAGNOSTIC] to finalize checkout.", "📋");
         return;
       }
 
-      playClick();
       playCheckoutStamp();
       gameState.elecCheckedIn = false;
       if (gameState.elecDurationInterval) clearInterval(gameState.elecDurationInterval);
@@ -1762,6 +1771,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const isElec = gameState.activeDept === 'electronic';
     const activeFrame = isElec ? (gameState.elecPlayerFrame || []) : (gameState.playerFrame || []);
     const activeCatalog = isElec ? marketCatalogElec : marketCatalog;
+
+    if (activeFrame.length === 0) {
+      const notice = document.createElement('div');
+      notice.className = 'frame-empty-notice';
+      notice.textContent = isElec ? 'ELEC FRAME: VISIT LAPTOP TO EQUIP TOOLS' : 'MECH FRAME: VISIT LAPTOP TO EQUIP TOOLS';
+      playerFrameSlots.appendChild(notice);
+    }
 
     activeFrame.forEach((itemId, i) => {
       const item = activeCatalog.find(c => c.id === itemId);
@@ -2256,6 +2272,11 @@ document.addEventListener('DOMContentLoaded', () => {
       wbViewSubtask02.classList.remove('hidden');
       wbViewSubtask01.classList.add('hidden');
       initOrResizeSadm3D();
+      setTimeout(() => {
+        if (sadm3DInstance && typeof sadm3DInstance.onResize === 'function') {
+          sadm3DInstance.onResize();
+        }
+      }, 60);
     });
   }
 
@@ -2671,6 +2692,16 @@ document.addEventListener('DOMContentLoaded', () => {
     // Close any open modals
     closeAllModals();
 
+    // Disconnect from multiplayer session if active
+    if (window.multiplayerManager && window.multiplayerManager.isInRoom) {
+      window.multiplayerManager.leaveRoom();
+      if (facilityRoomInstance && typeof facilityRoomInstance.clearRemotePlayers === 'function') {
+        facilityRoomInstance.clearRemotePlayers();
+      }
+      const mpBadge = document.getElementById('hudMultiplayerBadge');
+      if (mpBadge) mpBadge.classList.add('hidden');
+    }
+
     // Navigate to menu
     showScreen('menu');
     updateContinueButtonState();
@@ -2761,6 +2792,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const chkListMech = document.getElementById('hudChecklistMech');
     if (chkListElec) chkListElec.classList.toggle('hidden', !isElec);
     if (chkListMech) chkListMech.classList.toggle('hidden', isElec);
+
+    // Update HUD active department title
+    const activeDeptTitle = document.getElementById('hudActiveDeptTitle');
+    if (activeDeptTitle) {
+      activeDeptTitle.textContent = isElec ? 'DEPARTMENT: ELECTRONIC [DESK 02]' : 'DEPARTMENT: MECHANICAL [DESK 01]';
+    }
 
     updateMissionChecklistUI();
     updatePlayerFrameUI();
@@ -3309,15 +3346,140 @@ document.addEventListener('DOMContentLoaded', () => {
   if (btnOpenPrivateRoom) btnOpenPrivateRoom.addEventListener('click', () => showScreen('proom'));
   if (btnRoomBack) btnRoomBack.addEventListener('click', () => showScreen('menu'));
 
-  function handleJoinRoom() {
+  // --- Multiplayer HUD & Notification Wiring ---
+  const joinGamePasscode = document.getElementById('joinGamePasscode');
+  const joinRoomError = document.getElementById('joinRoomError');
+  const btnLaunchPrivateRoom = document.getElementById('btnLaunchPrivateRoom');
+  const createRoomError = document.getElementById('createRoomError');
+  const hudMultiplayerBadge = document.getElementById('hudMultiplayerBadge');
+  const hudMpRoomText = document.getElementById('hudMpRoomText');
+  const hudMpCountText = document.getElementById('hudMpCountText');
+
+  function getActivePlayerName() {
+    return (settingPlayerName && settingPlayerName.value.trim()) || ('Engineer_' + Math.floor(100 + Math.random() * 900));
+  }
+
+  function updateMultiplayerBadge(room) {
+    if (!hudMultiplayerBadge) return;
+    if (room && room.roomId) {
+      hudMultiplayerBadge.classList.remove('hidden');
+      if (hudMpRoomText) hudMpRoomText.textContent = `ROOM: ${room.roomId}`;
+      const count = room.playersCount || (room.players ? room.players.length : 1);
+      if (hudMpCountText) hudMpCountText.textContent = `[${count}/${room.maxPlayers || 4}]`;
+    } else {
+      hudMultiplayerBadge.classList.add('hidden');
+    }
+  }
+
+  // Register Multiplayer Relay Event Handlers
+  if (window.multiplayerManager) {
+    window.multiplayerManager.onPlayerJoined = (data) => {
+      console.log('[MULTIPLAYER] Remote engineer arrived:', data.name);
+      if (facilityRoomInstance && typeof facilityRoomInstance.addRemotePlayer === 'function') {
+        facilityRoomInstance.addRemotePlayer(data.socketId, data);
+      }
+      if (window.multiplayerManager.currentRoom) {
+        window.multiplayerManager.currentRoom.playersCount = (window.multiplayerManager.currentRoom.playersCount || 1) + 1;
+        updateMultiplayerBadge(window.multiplayerManager.currentRoom);
+      }
+      showToast(`ENGINEER ARRIVED: ${data.name} entered cleanroom.`, '👨‍🚀');
+    };
+
+    window.multiplayerManager.onPlayerMoved = (data) => {
+      if (facilityRoomInstance && typeof facilityRoomInstance.updateRemotePlayer === 'function') {
+        facilityRoomInstance.updateRemotePlayer(data.socketId, data);
+      }
+    };
+
+    window.multiplayerManager.onPlayerLeft = (data) => {
+      console.log('[MULTIPLAYER] Remote engineer departed:', data.name);
+      if (facilityRoomInstance && typeof facilityRoomInstance.removeRemotePlayer === 'function') {
+        facilityRoomInstance.removeRemotePlayer(data.socketId);
+      }
+      if (window.multiplayerManager.currentRoom) {
+        window.multiplayerManager.currentRoom.playersCount = data.remainingCount || Math.max(1, (window.multiplayerManager.currentRoom.playersCount || 2) - 1);
+        updateMultiplayerBadge(window.multiplayerManager.currentRoom);
+      }
+      showToast(`ENGINEER DEPARTED: ${data.name} exited.`, '🚪');
+    };
+
+    window.multiplayerManager.onRoomStateChanged = (room) => {
+      updateMultiplayerBadge(room);
+    };
+  }
+
+  // Join Existing Private Room
+  async function handleJoinRoom() {
     playClick();
-    const val = (joinGameInput.value || '').trim();
-    if (!val) {
-      alert('Please enter a valid Room IP or Passcode.');
+    if (joinRoomError) {
+      joinRoomError.textContent = '';
+      joinRoomError.classList.add('hidden');
+    }
+
+    const inputVal = (joinGameInput.value || '').trim();
+    const passcodeVal = (joinGamePasscode ? joinGamePasscode.value : '').trim();
+
+    if (!inputVal) {
+      if (joinRoomError) {
+        joinRoomError.textContent = 'Please enter Room Code (e.g. ARTEMIS-3).';
+        joinRoomError.classList.remove('hidden');
+      } else {
+        alert('Please enter Room Code (e.g. ARTEMIS-3).');
+      }
       joinGameInput.focus();
       return;
     }
-    alert(`Connecting to Room: ${val}...`);
+
+    if (joinGameSubmitBtn) joinGameSubmitBtn.disabled = true;
+
+    // Server connects automatically to Render relay in background
+    let targetServer = 'https://nasa-game.onrender.com';
+    let targetRoomId = inputVal.toUpperCase().trim();
+
+    if (inputVal.includes('://') || inputVal.includes('.onrender.com') || inputVal.includes('.app')) {
+      targetServer = inputVal;
+      targetRoomId = 'ARTEMIS-3';
+    }
+
+    try {
+      const pName = getActivePlayerName();
+      showToast(`Connecting to room ${targetRoomId}...`, '📡');
+
+      const room = await window.multiplayerManager.joinRoom({
+        serverUrl: targetServer,
+        roomId: targetRoomId,
+        passcode: passcodeVal,
+        playerName: pName
+      });
+
+      console.log('[MULTIPLAYER] Room joined successfully:', room);
+      updateMultiplayerBadge(room);
+      showToast(`CONNECTED: Joined cleanroom session ${room.roomId}`, '🚀');
+
+      showScreen('facility');
+
+      // Spawn all existing players already in the room
+      setTimeout(() => {
+        if (facilityRoomInstance && room.players) {
+          room.players.forEach((p) => {
+            if (p.socketId !== window.multiplayerManager.socket?.id) {
+              facilityRoomInstance.addRemotePlayer(p.socketId, p);
+            }
+          });
+        }
+      }, 350);
+    } catch (err) {
+      console.warn('[MULTIPLAYER] Join error:', err);
+      const msg = err.message || 'Cannot join room. Check Room Code and Passcode.';
+      if (joinRoomError) {
+        joinRoomError.textContent = msg;
+        joinRoomError.classList.remove('hidden');
+      } else {
+        alert(`Join Error: ${msg}`);
+      }
+    } finally {
+      if (joinGameSubmitBtn) joinGameSubmitBtn.disabled = false;
+    }
   }
 
   if (joinGameSubmitBtn) joinGameSubmitBtn.addEventListener('click', handleJoinRoom);
@@ -3326,11 +3488,67 @@ document.addEventListener('DOMContentLoaded', () => {
       if (e.key === 'Enter') handleJoinRoom();
     });
   }
+  if (joinGamePasscode) {
+    joinGamePasscode.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleJoinRoom();
+    });
+  }
+
+  // Launch New Private Room
+  async function handleLaunchPrivateRoom() {
+    playClick();
+    if (createRoomError) {
+      createRoomError.textContent = '';
+      createRoomError.classList.add('hidden');
+    }
+
+    const roomCodeVal = (roomCodeField ? roomCodeField.value : '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+    const pass = (passcodeField ? passcodeField.value : '').trim();
+    const pName = getActivePlayerName();
+
+    // Use clean Room Code directly (no confusing duplicate prefixes)
+    const generatedId = roomCodeVal || ('ARTEMIS-' + Math.floor(100 + Math.random() * 900));
+    const sUrl = 'https://nasa-game.onrender.com';
+
+    if (btnLaunchPrivateRoom) btnLaunchPrivateRoom.disabled = true;
+
+    try {
+      showToast(`Launching cleanroom session [${generatedId}]...`, '🛰️');
+      const room = await window.multiplayerManager.createRoom({
+        serverUrl: sUrl,
+        roomId: generatedId,
+        passcode: pass,
+        maxPlayers: playerCount,
+        playerName: pName
+      });
+
+      console.log('[MULTIPLAYER] Created private room:', room);
+      updateMultiplayerBadge(room);
+      showToast(`ROOM READY: Code [${room.roomId}]${pass ? ' | Pass: ' + pass : ''}`, '✨');
+
+      showScreen('facility');
+    } catch (err) {
+      console.warn('[MULTIPLAYER] Launch room error:', err);
+      const msg = `${err.message || 'Failed to start room. Check connection.'}`;
+      if (createRoomError) {
+        createRoomError.textContent = msg;
+        createRoomError.classList.remove('hidden');
+      } else {
+        alert(msg);
+      }
+    } finally {
+      if (btnLaunchPrivateRoom) btnLaunchPrivateRoom.disabled = false;
+    }
+  }
+
+  if (btnLaunchPrivateRoom) {
+    btnLaunchPrivateRoom.addEventListener('click', handleLaunchPrivateRoom);
+  }
 
   // --- Private Room Screen (Node 378:72) ---
   const btnPRoomBack = document.getElementById('btnPRoomBack');
-  const ipAddressField = document.getElementById('ipAddressField');
-  const btnRefreshIp = document.getElementById('btnRefreshIp');
+  const roomCodeField = document.getElementById('roomCodeField');
+  const btnRefreshRoomCode = document.getElementById('btnRefreshRoomCode');
   const passcodeField = document.getElementById('passcodeField');
   const btnRefreshPasscode = document.getElementById('btnRefreshPasscode');
   const btnPlayerDec = document.getElementById('btnPlayerDec');
@@ -3340,37 +3558,41 @@ document.addEventListener('DOMContentLoaded', () => {
   let playerCount = 4;
   if (btnPRoomBack) btnPRoomBack.addEventListener('click', () => showScreen('room'));
 
-  const sampleIps = [
-    '192.168.1.104:7777',
-    '192.168.0.42:8080',
-    '10.0.4.15:9000',
-    '172.16.2.88:7777',
-    '192.168.10.12:6543'
+  const sampleRoomCodes = [
+    'ARTEMIS-3',
+    'APOLLO-11',
+    'GSFC-01',
+    'HUBBLE-HST',
+    'VOYAGER-1',
+    'HORIZON-X',
+    'ORION-07',
+    'PERSEVERANCE',
+    'CURIOSITY'
   ];
 
-  if (btnRefreshIp && ipAddressField) {
-    btnRefreshIp.addEventListener('click', () => {
+  if (btnRefreshRoomCode && roomCodeField) {
+    btnRefreshRoomCode.addEventListener('click', () => {
       playClick();
-      const current = ipAddressField.value;
-      const filtered = sampleIps.filter(ip => ip !== current);
-      const nextIp = filtered[Math.floor(Math.random() * filtered.length)];
-      ipAddressField.value = nextIp;
+      const current = roomCodeField.value.trim().toUpperCase();
+      const filtered = sampleRoomCodes.filter(c => c !== current);
+      const nextCode = filtered[Math.floor(Math.random() * filtered.length)];
+      roomCodeField.value = nextCode;
     });
   }
 
   const samplePasscodes = [
+    '1234',
     'NASA-2026',
-    'APOLLO-XI',
-    'ARTEMIS-3',
-    'HUBBLE-HST',
-    'VOYAGER-1',
-    'HORIZON-X'
+    '0000',
+    '2026',
+    'ALPHA',
+    '7777'
   ];
 
   if (btnRefreshPasscode && passcodeField) {
     btnRefreshPasscode.addEventListener('click', () => {
       playClick();
-      const current = passcodeField.value;
+      const current = passcodeField.value.trim();
       const filtered = samplePasscodes.filter(p => p !== current);
       const nextCode = filtered[Math.floor(Math.random() * filtered.length)];
       passcodeField.value = nextCode;

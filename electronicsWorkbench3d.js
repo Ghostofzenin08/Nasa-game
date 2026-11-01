@@ -885,7 +885,7 @@ class ElectronicsWorkbench3D {
   // -------------------------------------------------------------------------
   createGroundingWristStrap() {
     this.strapGroup = new THREE.Group();
-    this.strapGroup.position.set(-2.4, 0.15, 0.7);
+    this.strapGroup.position.set(-0.95, 0.08, 0.82);
 
     // Blue elastic cuff band
     const bandMesh = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.035, 12, 24), new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.6 }));
@@ -908,7 +908,7 @@ class ElectronicsWorkbench3D {
   // -------------------------------------------------------------------------
   createMasterBreakerPanel() {
     this.breakerGroup = new THREE.Group();
-    this.breakerGroup.position.set(-2.6, 0.25, -0.4);
+    this.breakerGroup.position.set(-1.45, 0.22, 0.55);
 
     // Panel box
     const panelBox = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.5, 0.3), new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.8 }));
@@ -1470,6 +1470,116 @@ class ElectronicsWorkbench3D {
 
     if (this.renderer && this.scene && this.camera) {
       this.renderer.render(this.scene, this.camera);
+    }
+  }
+
+
+  // -------------------------------------------------------------------------
+  // STEP TARGET HIGHLIGHTER BEACON (Pulsing Arrow & Ring on Active Component)
+  // -------------------------------------------------------------------------
+  createStepTargetBeacon() {
+    this.beaconGroup = new THREE.Group();
+
+    // Ground ring
+    const ringGeo = new THREE.RingGeometry(0.12, 0.18, 32);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0x00f0ff,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.85
+    });
+    this.beaconRing = new THREE.Mesh(ringGeo, ringMat);
+    this.beaconRing.rotation.x = -Math.PI / 2;
+    this.beaconGroup.add(this.beaconRing);
+
+    // Hovering arrow
+    const arrowGeo = new THREE.ConeGeometry(0.065, 0.16, 16);
+    const arrowMat = new THREE.MeshBasicMaterial({
+      color: 0x00f0ff,
+      transparent: true,
+      opacity: 0.95
+    });
+    this.beaconArrow = new THREE.Mesh(arrowGeo, arrowMat);
+    this.beaconArrow.rotation.x = Math.PI; // point down
+    this.beaconArrow.position.y = 0.32;
+    this.beaconGroup.add(this.beaconArrow);
+
+    this.scene.add(this.beaconGroup);
+  }
+
+  updateStepTargetBeacon(time) {
+    if (!this.beaconGroup) return;
+
+    let targetPos = null;
+    let beaconColor = 0x00f0ff;
+
+    if (this.activeTask === 'subtask01') {
+      if (!this.e01.wristStrapAttached) {
+        // Step 1: Grounding wrist strap
+        targetPos = new THREE.Vector3(-0.95, 0.12, 0.82);
+        beaconColor = 0x38bdf8;
+      } else if (!this.e01.tabLeftUnlocked) {
+        // Step 2A: Left ribbon locking tab
+        targetPos = new THREE.Vector3(-0.52, 0.40, 0.22);
+        beaconColor = 0xfacc15;
+      } else if (!this.e01.tabRightUnlocked) {
+        // Step 2B: Right ribbon locking tab
+        targetPos = new THREE.Vector3(0.52, 0.40, 0.22);
+        beaconColor = 0xfacc15;
+      } else if (!this.e01.ribbonExtracted) {
+        // Step 3: Ribbon cable harness connector
+        targetPos = new THREE.Vector3(0, 0.42, 0.32);
+        beaconColor = 0x10b981;
+      } else if (!this.e01.burntPcbRemoved) {
+        // Step 4: Burnt PCB
+        targetPos = new THREE.Vector3(0, 0.44, -0.05);
+        beaconColor = 0xef4444;
+      } else if (!this.e01.newPcbSeated) {
+        // Step 5: Empty PCB slot for replacement
+        targetPos = new THREE.Vector3(0, 0.38, -0.05);
+        beaconColor = 0x10b981;
+      } else if (!this.e01.ribbonReconnected) {
+        // Step 6: Ribbon reconnect
+        targetPos = new THREE.Vector3(0, 0.40, 0.28);
+        beaconColor = 0x00f0ff;
+      } else if (!this.e01.pinsLocked) {
+        // Step 7: Lock tabs
+        targetPos = new THREE.Vector3(-0.52, 0.40, 0.22);
+        beaconColor = 0xfacc15;
+      }
+    } else if (this.activeTask === 'subtask02') {
+      if (!this.e02.probeRedAttached) {
+        targetPos = new THREE.Vector3(-0.16, 0.48, 0.12);
+        beaconColor = 0xef4444;
+      } else if (!this.e02.probeBlackAttached) {
+        targetPos = new THREE.Vector3(0.16, 0.48, 0.12);
+        beaconColor = 0x38bdf8;
+      } else if (!this.e02.voltageTuned) {
+        targetPos = new THREE.Vector3(0, 0.44, 0.30);
+        beaconColor = 0xfacc15;
+      } else if (!this.e02.waveLocked) {
+        targetPos = new THREE.Vector3(1.3, 0.55, 0.18);
+        beaconColor = 0x10b981;
+      } else if (!this.breakerMasterOn) {
+        targetPos = new THREE.Vector3(-1.45, 0.32, 0.55);
+        beaconColor = 0xef4444;
+      }
+    }
+
+    if (targetPos) {
+      this.beaconGroup.visible = true;
+      this.beaconGroup.position.copy(targetPos);
+
+      // Pulsing scale & opacity
+      const pulse = 1.0 + Math.sin(time * 5.5) * 0.22;
+      this.beaconRing.scale.set(pulse, pulse, 1.0);
+      this.beaconRing.material.color.setHex(beaconColor);
+      this.beaconRing.material.opacity = 0.5 + Math.sin(time * 5.5) * 0.4;
+
+      this.beaconArrow.position.y = 0.28 + Math.sin(time * 6.5) * 0.05;
+      this.beaconArrow.material.color.setHex(beaconColor);
+    } else {
+      this.beaconGroup.visible = false;
     }
   }
 

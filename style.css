@@ -4315,7 +4315,6 @@ html, body {
   white-space: nowrap;
 }
 
-
 /* =========================================================================
    OPTION A: HUD SCIENCE CAMERA CARD & FULLSCREEN OPTICAL TELEMETRY MODAL
    ========================================================================= */
@@ -5099,4 +5098,152 @@ html, body {
   width: 1px;
   height: 28px;
   background: rgba(255, 255, 255, 0.1);
+}
+
+/* ==========================================================================
+   MULTIPLAYER HUD BADGE & PRIVATE ROOM CONTROLS
+   ========================================================================== */
+.hud-multiplayer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(10, 15, 26, 0.88);
+  border: 1px solid rgba(0, 240, 255, 0.6);
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-family: var(--font-family-base);
+  font-size: 13px;
+  font-weight: 600;
+  color: #00f0ff;
+  letter-spacing: 1.2px;
+  box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
+  margin-right: 12px;
+  transition: all 0.3s ease;
+}
+
+.hud-multiplayer-badge.hidden {
+  display: none !important;
+}
+
+.hud-multiplayer-badge .mp-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 8px #10b981;
+  display: inline-block;
+  animation: pulse-mp-dot 1.5s infinite ease-in-out;
+}
+
+@keyframes pulse-mp-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.85); }
+}
+
+.hud-multiplayer-badge .mp-count {
+  color: #f97316;
+  font-weight: 700;
+}
+
+.room-action-btn.primary {
+  width: 100%;
+  max-width: 520px;
+  margin-top: 22px;
+  padding: 16px 28px;
+  font-family: var(--font-family-base);
+  font-size: clamp(1rem, 1.4vw, 17px);
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #ffffff;
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  border: 1px solid #38bdf8;
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: 0 0 22px rgba(2, 132, 199, 0.45);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.room-action-btn.primary:hover {
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+  border-color: #7dd3fc;
+  box-shadow: 0 0 32px rgba(14, 165, 233, 0.7);
+  transform: translateY(-2px);
+}
+
+.room-action-btn.primary:active {
+  transform: translateY(0);
+}
+
+.room-action-btn.primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.room-error-msg {
+  color: #ef4444;
+  font-family: var(--font-family-base);
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 10px;
+  text-align: center;
+  letter-spacing: 0.5px;
+}
+
+.room-error-msg.hidden {
+  display: none !important;
+}
+
+.session-btn.btn-checkout.ready-pulse {
+  background: #059669 !important;
+  color: #ffffff !important;
+  border-color: #10b981 !important;
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.6) !important;
+  animation: pulse-checkout 1.5s infinite ease-in-out;
+  cursor: pointer;
+  opacity: 1 !important;
+}
+
+.session-btn.btn-checkout.pending-look {
+  opacity: 0.75;
+  border-color: rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+}
+
+@keyframes pulse-checkout {
+  0%, 100% { box-shadow: 0 0 12px rgba(16, 185, 129, 0.4); transform: scale(1); }
+  50% { box-shadow: 0 0 24px rgba(16, 185, 129, 0.85); transform: scale(1.02); }
+}
+
+.obj-facility-tag {
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 700;
+  color: #00f0ff;
+  letter-spacing: 1.5px;
+  padding: 4px 10px;
+  background: rgba(0, 240, 255, 0.1);
+  border: 1px solid rgba(0, 240, 255, 0.35);
+  border-radius: 4px;
+}
+
+.hud-active-dept-display {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 700;
+  color: #38bdf8;
+  letter-spacing: 1.2px;
+}
+
+.hud-active-dept-display .dept-dot {
+  color: #10b981;
+  font-size: 10px;
 }

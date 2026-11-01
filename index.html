@@ -84,7 +84,7 @@
       <div class="room-group">
         <h2 class="room-label">Join Game</h2>
         <div class="room-input-box">
-          <input type="text" id="joinGameInput" class="room-input" placeholder="ENTER ROOM IP / CODE" spellcheck="false" autocomplete="off">
+          <input type="text" id="joinGameInput" class="room-input" placeholder="ENTER ROOM CODE (e.g. ARTEMIS-3)" spellcheck="false" autocomplete="off">
           <button id="joinGameSubmitBtn" class="room-icon-btn" aria-label="Join Game">
             <svg class="room-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -92,6 +92,10 @@
             </svg>
           </button>
         </div>
+        <div class="room-input-box" style="margin-top: 12px;">
+          <input type="password" id="joinGamePasscode" class="room-input" placeholder="ENTER PASSCODE (IF REQUIRED)" spellcheck="false" autocomplete="off">
+        </div>
+        <div id="joinRoomError" class="room-error-msg hidden"></div>
       </div>
 
       <!-- Action: Create the Private room -->
@@ -119,12 +123,12 @@
       <!-- Title: Create the Private room -->
       <h1 class="proom-title">Create the Private room</h1>
 
-      <!-- Parameter 1: IP address -->
+      <!-- Parameter 1: Room Code -->
       <div class="proom-group">
-        <label class="proom-label" for="ipAddressField">IP address</label>
+        <label class="proom-label" for="roomCodeField">Room Code</label>
         <div class="room-input-box">
-          <input type="text" id="ipAddressField" class="room-input" value="192.168.1.104:7777" spellcheck="false">
-          <button id="btnRefreshIp" class="room-icon-btn" title="Refresh / Generate IP" aria-label="Refresh IP">
+          <input type="text" id="roomCodeField" class="room-input" value="ARTEMIS-3" spellcheck="false" autocomplete="off">
+          <button id="btnRefreshRoomCode" class="room-icon-btn" title="Generate New Room Code" aria-label="Refresh Room Code">
             <svg class="room-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
             </svg>
@@ -134,7 +138,7 @@
 
       <!-- Parameter 2: Passcode -->
       <div class="proom-group">
-        <label class="proom-label" for="passcodeField">Passcode</label>
+        <label class="proom-label" for="passcodeField">Passcode (Optional)</label>
         <div class="room-input-box">
           <input type="text" id="passcodeField" class="room-input" value="NASA-2026" spellcheck="false">
           <button id="btnRefreshPasscode" class="room-icon-btn" title="Regenerate Passcode" aria-label="Refresh Passcode">
@@ -164,6 +168,12 @@
           </button>
         </div>
       </div>
+
+      <!-- Action: Launch Private Room -->
+      <button class="room-action-btn primary" id="btnLaunchPrivateRoom">
+        LAUNCH PRIVATE ROOM
+      </button>
+      <div id="createRoomError" class="room-error-msg hidden"></div>
 
       <!-- Action: Back -->
       <button class="room-back-btn" id="btnPRoomBack">
@@ -328,42 +338,22 @@
         <div class="objective-card-surface">
           <div class="obj-header-row">
             <span class="obj-level-tag">LEVEL 1 : APPRENTICE</span>
-            <div class="obj-dept-selector">
-              <button type="button" class="obj-dept-chip active" id="chipDeptElec">ELECTRONIC DEPARTMENT (DESK 02)</button>
-              <button type="button" class="obj-dept-chip" id="chipDeptMech">MECHANICAL DEPARTMENT (DESK 01)</button>
-            </div>
+            <span class="obj-facility-tag">NASA GSFC // CLEANROOM TESTING CHAMBER</span>
           </div>
 
-          <!-- Electronic Department Description (Default) -->
-          <div id="objDescElec" class="obj-desc-block">
-            <h2 class="obj-mission-heading">Hubble Space Telescope Electronic Commissioning & Servicing</h2>
+          <!-- Unified Objective Mission Briefing -->
+          <div id="objDescMain" class="obj-desc-block">
+            <h2 class="obj-mission-heading">Hubble Space Telescope Commissioning & Servicing Mission</h2>
             <p class="obj-mission-body">
-              You are assigned to the Cleanroom Facility to take control of the Electronic Department.
-              Your scope shifts focus to digital circuitry, logic paths, and cable routing.
-              As an electrical apprentice, check in at the Computer Terminal on Desk 02, procure flight-grade components
-              (gold ribbon cables, PCBs, multimeter probes) from the Marketplace Laptop, execute the DF-224 core computer hot-swap,
-              and calibrate the Fine Guidance Sensor (FGS) electronics and signal waveforms.
+              You are assigned to the Cleanroom Facility to service and commission the Hubble Space Telescope subsystems.
+              As an apprentice engineer, your workflow is hands-on: walk up to either <strong>Desk 01 (Mechanical Department - East Wall)</strong>
+              or <strong>Desk 02 (Electronic Department - West Wall)</strong> and check in at the Computer Terminal. Check-in automatically
+              authorizes your station terminal, activates your department tasks, and connects your tool requisition frame.
             </p>
             <div class="obj-stats-row">
-              <div class="obj-stat"><span class="obj-lbl">Target:</span> DF-224 Core & FGS Sensor</div>
-              <div class="obj-stat"><span class="obj-lbl">Allocated Budget:</span> $150,000</div>
-              <div class="obj-stat"><span class="obj-lbl">Station:</span> Desk No. 02 (West Wall)</div>
-            </div>
-          </div>
-
-          <!-- Mechanical Department Description -->
-          <div id="objDescMech" class="obj-desc-block hidden">
-            <h2 class="obj-mission-heading">Hubble Space Telescope Commissioning & Servicing</h2>
-            <p class="obj-mission-body">
-              You are assigned to the Cleanroom Facility to take control of the Mechanical Department.
-              Senior engineers have completed the primary optical metering truss and main mirrors. 
-              As an apprentice engineer, your objective is to check in at the terminal, study the research papers,
-              procure the required tools and components, and assemble the rate gyroscope module and solar array drive mechanism.
-            </p>
-            <div class="obj-stats-row">
-              <div class="obj-stat"><span class="obj-lbl">Target:</span> HST Subsystems</div>
-              <div class="obj-stat"><span class="obj-lbl">Allocated Budget:</span> $150,000</div>
-              <div class="obj-stat"><span class="obj-lbl">Station:</span> Desk No. 01 (East Wall)</div>
+              <div class="obj-stat"><span class="obj-lbl">Target:</span> HST Avionics & Mechanical Subsystems</div>
+              <div class="obj-stat"><span class="obj-lbl">Allocated Budget:</span> $150,000.00</div>
+              <div class="obj-stat"><span class="obj-lbl">Stations:</span> Desk 01 (East) & Desk 02 (West)</div>
             </div>
           </div>
         </div>
@@ -400,6 +390,11 @@
       <!-- Top Info Bar -->
       <div class="fps-top-bar">
         <div class="top-bar-right">
+          <div id="hudMultiplayerBadge" class="hud-multiplayer-badge hidden">
+            <span class="mp-dot"></span>
+            <span id="hudMpRoomText">SOLO</span>
+            <span id="hudMpCountText" class="mp-count">[1/4]</span>
+          </div>
           <div class="hud-budget-box">
             <span class="hud-budget-currency">$</span>
             <span class="hud-budget-amount" id="hudTopBudget">150000.00</span>
@@ -443,9 +438,9 @@
 
       <!-- Mission & Tasks Checklist (Top Right) -->
       <div class="hud-mission-panel">
-        <div class="hud-dept-switch-row">
-          <button type="button" class="hud-dept-pill active" id="btnHudDeptElec" title="Electronic Department (Desk 02)">ELEC DEPT [02]</button>
-          <button type="button" class="hud-dept-pill" id="btnHudDeptMech" title="Mechanical Department (Desk 01)">MECH DEPT [01]</button>
+        <div class="hud-active-dept-display" id="hudActiveDeptDisplay">
+          <span class="dept-dot">●</span>
+          <span id="hudActiveDeptTitle">DEPARTMENT: PENDING CHECK-IN</span>
         </div>
         <h3 class="hud-main-task-text" id="hudMainTaskText">[MAIN TASK]: Take control of the Electronic Department</h3>
         <h4 class="hud-sub-task-text" id="hudSubTaskText">DF-224 Main Computer & FGS Electronics Calibration</h4>
@@ -864,9 +859,21 @@
         </div>
 
         <!-- VIEW 2: Subtask 02 SADM Solar Drive -->
-        <div id="wbViewSubtask02" class="wb-subtask-view">
-          <div id="sadm3dCanvasContainer" class="wb3d-viewport-container">
-            <!-- SADM 3D Canvas, Step HUD, Tool Shelf, and Hex Latch Controls rendered by SADM3D -->
+        <div id="wbViewSubtask02" class="wb-subtask-view hidden">
+          <div id="wb3dCanvasContainerSadm" class="wb3d-viewport-container">
+            <!-- 3D Canvas, Step HUD, Tool Shelf, and Hex Latch Controls rendered by Sadm3D -->
+          </div>
+          <!-- Bottom Requisition Status Footer -->
+          <div class="wb-subtask-footer">
+            <div class="wb-footer-status">
+              <span class="status-indicator-dot" id="wbSadmOverallDot"></span>
+              <span id="sadmPartStatus">3D SOLAR DRIVE STATION ACTIVE</span>
+            </div>
+            <div class="wb-req-tags">
+              <span class="req-tag" id="reqSadmPart">SADM DRIVE HINGE</span>
+              <span class="req-tag" id="reqHexKey">HEX KEY [H]</span>
+              <span class="req-tag" id="reqDamperClip">DAMPER CLIP [C]</span>
+            </div>
           </div>
         </div>
       </div>
@@ -895,29 +902,6 @@
         </div>
       </div>
 
-    </div>
-  </div>
-
-        <!-- VIEW 2: Subtask 02 3D SADM Station -->
-        <div id="wbViewSubtask02" class="wb-subtask-view hidden">
-          <div id="wb3dCanvasContainerSadm" class="wb3d-viewport-container">
-            <!-- 3D Canvas, Task Panel, Cranking HUD, Damper Snap Outline, and Switch Toggle rendered by Sadm3D -->
-          </div>
-
-          <!-- Bottom Requisition Status Footer -->
-          <div class="wb-subtask-footer">
-            <div class="wb-footer-status">
-              <span class="status-indicator-dot" id="wbSadmOverallDot"></span>
-              <span id="sadmPartStatus">3D SOLAR DRIVE STATION ACTIVE</span>
-            </div>
-            <div class="wb-req-tags">
-              <span class="req-tag" id="reqSadmPart">SADM DRIVE HINGE</span>
-              <span class="req-tag" id="reqHexKey">HEX KEY [H]</span>
-              <span class="req-tag" id="reqDamperClip">DAMPER CLIP [C]</span>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -1057,7 +1041,7 @@
 
           <div class="session-actions-row">
             <button class="session-btn btn-checkin" id="btnPerformCheckInElec">CHECK IN</button>
-            <button class="session-btn btn-checkout disabled" id="btnPerformCheckOutElec" disabled>CHECK OUT</button>
+            <button class="session-btn btn-checkout pending-look" id="btnPerformCheckOutElec">CHECK OUT</button>
           </div>
         </div>
       </div>
@@ -1563,6 +1547,8 @@
     }
   </script>
 
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="multiplayerManager.js"></script>
   <script src="facility3d.js"></script>
   <script src="workbench3d.js"></script>
   <script src="sadm3d.js"></script>
