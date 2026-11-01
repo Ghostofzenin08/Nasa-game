@@ -2057,21 +2057,35 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- RENDER MARKETPLACE (ELEC) ---
   const marketItemsGridElec = document.getElementById('marketItemsGridElec');
+  const requiredElecTools = ['wriststrap', 'tweezers', 'icextractor', 'probes', 'screwdriver', 'pcb', 'ribbon'];
+
   function renderMarketplaceElec() {
     const marketRemainingBudgetElec = document.getElementById('marketRemainingBudgetElec');
     if (marketRemainingBudgetElec) {
       marketRemainingBudgetElec.textContent = `$${gameState.budget.toLocaleString()}`;
     }
 
+    const elecReqCount = document.getElementById('elecReqCount');
+    if (elecReqCount) {
+      const acquiredCount = requiredElecTools.filter(id => window.hasPurchasedTool(id)).length;
+      elecReqCount.textContent = `${acquiredCount} / ${requiredElecTools.length} REQUIRED ACQUIRED`;
+      if (acquiredCount === requiredElecTools.length) {
+        elecReqCount.classList.add('complete');
+      } else {
+        elecReqCount.classList.remove('complete');
+      }
+    }
+
     if (!marketItemsGridElec) return;
     marketItemsGridElec.innerHTML = '';
 
     marketCatalogElec.forEach((item) => {
-      const isPurchased = !!gameState.elecPurchased[item.id];
+      const isPurchased = window.hasPurchasedTool(item.id);
       const isEquipped = (gameState.elecPlayerFrame || []).includes(item.id);
+      const isRequired = requiredElecTools.includes(item.id);
 
       const card = document.createElement('div');
-      card.className = 'market-item-card';
+      card.className = `market-item-card ${isRequired ? 'required-flight-item' : 'optional-flight-item'} ${isPurchased ? 'item-acquired' : ''}`;
 
       let buttonHtml = '';
       if (!isPurchased) {
@@ -2097,12 +2111,19 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
       }
 
+      const reqBadgeHtml = isRequired
+        ? (isPurchased ? '<span class="flight-req-badge acquired">ACQUIRED ✓</span>' : '<span class="flight-req-badge">REQUIRED FOR FLIGHT</span>')
+        : '<span class="flight-optional-badge">OPTIONAL</span>';
+
       card.innerHTML = `
         <div style="display: flex; gap: 14px; align-items: center;">
           <img src="${item.image}" alt="${item.name}" style="width: 48px; height: 64px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));">
-          <div>
-            <div class="item-badge-row">
-              <span class="item-category-tag ${item.category}">${item.category.toUpperCase()}</span>
+          <div style="flex: 1; min-width: 0;">
+            <div class="item-badge-row" style="flex-wrap: wrap; gap: 6px;">
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <span class="item-category-tag ${item.category}">${item.category.toUpperCase()}</span>
+                ${reqBadgeHtml}
+              </div>
               <span class="item-price">${isPurchased ? 'OWNED' : `$${item.price.toLocaleString()}`}</span>
             </div>
             <h4 class="item-name">${item.name}</h4>
