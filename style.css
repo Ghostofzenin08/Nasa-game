@@ -5247,3 +5247,88 @@ html, body {
   color: #10b981;
   font-size: 10px;
 }
+
+/* ==========================================================================
+   ELECTRICAL MARKETPLACE: REQUIRED FLIGHT COMPONENT HIGHLIGHTING
+   ========================================================================== */
+.market-req-tracker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: rgba(14, 165, 233, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  padding: 8px 14px;
+  border-radius: 4px;
+}
+
+.req-tracker-label {
+  font-family: var(--font-family-base);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  color: #94a3b8;
+}
+
+.req-tracker-count {
+  font-family: var(--font-family-base);
+  font-size: 15px;
+  font-weight: 700;
+  color: #38bdf8;
+  letter-spacing: 1px;
+}
+
+.req-tracker-count.complete {
+  color: #10b981;
+}
+
+/* Card Highlighting & Badging */
+.market-item-card.required-flight-item {
+  border: 1.5px solid rgba(56, 189, 248, 0.7);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.15);
+  position: relative;
+  background: linear-gradient(180deg, rgba(14, 165, 233, 0.05) 0%, rgba(1, 0, 6, 0.95) 100%);
+}
+
+.market-item-card.required-flight-item:hover {
+  border-color: #38bdf8;
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.35);
+}
+
+.market-item-card.required-flight-item.item-acquired {
+  border-color: rgba(16, 185, 129, 0.75);
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.18);
+}
+
+.flight-req-badge {
+  font-family: var(--font-family-base);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: rgba(56, 189, 248, 0.18);
+  border: 1px solid #38bdf8;
+  color: #38bdf8;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.flight-req-badge.acquired {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: #10b981;
+  color: #10b981;
+}
+
+.flight-optional-badge {
+  font-family: var(--font-family-base);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: rgba(148, 163, 184, 0.12);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #94a3b8;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
