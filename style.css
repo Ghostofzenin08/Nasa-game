@@ -1973,227 +1973,783 @@ html, body {
   cursor: default;
 }
 
-/* Modal 3: Research Papers (Black & White Outline) */
-.papers-layout {
+/* =========================================================================
+   MODAL 3: ASSEMBLY & RESEARCH PAPERS (Figma Node 414:44)
+   Light Parchment #fefae0 Paper with NASA Blue #014baa Spine
+   ========================================================================= */
+.facility-modal-window.modal-research-paper-figma {
+  max-width: 1120px;
+  width: 92vw;
+  max-height: 90vh;
+  background: #fefae0;
+  border: 2px solid rgba(209, 208, 221, 0.45);
+  border-radius: 2px;
   display: flex;
-  gap: 22px;
-  min-height: 440px;
+  flex-direction: row;
+  overflow: hidden;
+  box-shadow: 0 16px 50px rgba(0, 0, 0, 0.85);
+  padding: 0 !important;
+  position: relative;
 }
 
-.papers-sidebar {
-  width: 220px;
+/* Left Spine / Binding: NASA Blue #014baa */
+.paper-left-spine {
+  width: 52px;
+  background: #014baa;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  border-right: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+.spine-text {
+  transform: rotate(-90deg);
+  white-space: nowrap;
+  font-family: 'Tektur', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+  color: #ffffff;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+/* Right Document Pane */
+.paper-doc-pane {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  border-right: 1px solid #ffffff;
-  padding-right: 16px;
+  padding: 24px 36px 30px 36px;
+  position: relative;
+  overflow: hidden;
+  background: #fefae0;
+  color: #010006;
+}
+
+.paper-close-btn {
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  background: transparent;
+  border: 1px solid rgba(1, 0, 6, 0.25);
+  color: #010006;
+  font-size: 20px;
+  line-height: 1;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: all 0.2s ease;
+  z-index: 10;
+}
+
+.paper-close-btn:hover {
+  background: #010006;
+  color: #fefae0;
+  border-color: #010006;
+}
+
+/* Top Horizontal Navigation Tabs (Figma 414:32 - 414:37) */
+.paper-top-tabs {
+  display: flex;
+  gap: 32px;
+  align-items: center;
+  border-bottom: 2px solid rgba(1, 0, 6, 0.12);
+  margin-bottom: 24px;
+  padding-bottom: 2px;
+  padding-right: 48px;
 }
 
 .paper-tab {
-  background: #010006;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  padding: 11px 14px;
-  text-align: left;
-  font-family: var(--font-family-base);
-  font-size: 12px;
+  background: transparent;
+  border: none;
+  padding: 8px 4px 10px 4px;
+  font-family: 'Tektur', monospace;
+  font-size: 16px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.7);
-  letter-spacing: 0.5px;
+  color: #010006;
+  opacity: 0.65;
   cursor: pointer;
-  border-radius: 0;
+  position: relative;
   transition: all 0.2s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
 .paper-tab:hover {
-  border-color: #ffffff;
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.05);
+  opacity: 0.95;
 }
 
 .paper-tab.active {
-  background: rgba(209, 208, 221, 0.25);
-  border: 1px solid #ffffff;
-  color: #ffffff;
+  opacity: 1;
   font-weight: 700;
+  color: #010006;
 }
 
-.papers-body {
+.paper-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: #010006;
+}
+
+/* Document Pages Scrollable Area */
+.paper-pages-wrapper {
   flex: 1;
   overflow-y: auto;
-  padding-right: 6px;
+  padding-right: 12px;
+}
+
+.paper-pages-wrapper::-webkit-scrollbar {
+  width: 6px;
+}
+.paper-pages-wrapper::-webkit-scrollbar-thumb {
+  background: rgba(1, 0, 6, 0.25);
+  border-radius: 3px;
 }
 
 .paper-page {
   display: none;
+  animation: paperFadeIn 0.25s ease-out;
 }
 
 .paper-page.active {
   display: block;
 }
 
-.doc-title {
-  font-family: var(--font-family-base);
-  font-size: 17px;
-  font-weight: 700;
-  color: #ffffff;
-  margin: 0 0 6px 0;
-  letter-spacing: 0.5px;
+@keyframes paperFadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-.doc-meta-bar {
-  font-family: var(--font-family-base);
-  font-size: 11px;
+.paper-doc-heading {
+  font-family: 'Tektur', monospace;
+  font-size: 28px;
+  font-weight: 700;
+  color: #010006;
+  line-height: 1.25;
+  margin: 0 0 8px 0;
+  letter-spacing: -0.5px;
+}
+
+.paper-meta-badge {
+  font-family: 'Tektur', monospace;
+  font-size: 14px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.7);
-  letter-spacing: 1px;
-  border-bottom: 1px solid #ffffff;
-  padding-bottom: 8px;
-  margin-bottom: 16px;
+  color: rgba(1, 0, 6, 0.72);
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  border-bottom: 1px solid rgba(1, 0, 6, 0.18);
+  padding-bottom: 10px;
+  margin-bottom: 18px;
 }
 
-.doc-p {
-  font-family: var(--font-family-base);
-  font-size: 13px;
-  line-height: 1.6;
-  color: rgba(255, 255, 255, 0.85);
-  margin-bottom: 12px;
-}
-
-.doc-list {
-  padding-left: 20px;
+.paper-p {
+  font-family: 'Tektur', monospace;
+  font-size: 15px;
+  line-height: 1.65;
+  color: rgba(1, 0, 6, 0.88);
   margin-bottom: 14px;
-  font-family: var(--font-family-base);
-  font-size: 13px;
-  line-height: 1.6;
-  color: rgba(255, 255, 255, 0.85);
 }
 
-.doc-step-box {
-  background: #010006;
-  border: 1px solid #ffffff;
-  border-radius: 0;
-  padding: 16px;
-  margin-top: 16px;
-}
-
-.doc-step-box h4 {
-  font-family: var(--font-family-base);
-  font-size: 12px;
+.paper-strong {
   font-weight: 700;
-  color: #ffffff;
-  margin: 0 0 10px 0;
+  color: #010006;
+}
+
+/* Overview scope cards */
+.paper-scope-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.paper-scope-card {
+  background: #ffffff;
+  border: 1px solid rgba(1, 0, 6, 0.2);
+  border-left: 4px solid #014baa;
+  padding: 14px 16px;
+  border-radius: 2px;
+}
+
+.scope-card-header {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 6px;
+}
+
+.scope-tag {
+  font-family: 'Tektur', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: #014baa;
   letter-spacing: 1px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.scope-title {
+  font-family: 'Tektur', monospace;
+  font-size: 14px;
+  font-weight: 700;
+  color: #010006;
+}
+
+.scope-desc {
+  font-family: 'Tektur', monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(1, 0, 6, 0.78);
+  margin: 0;
+}
+
+/* Procedure boxes on paper */
+.paper-proc-box {
+  background: #ffffff;
+  border: 1px solid rgba(1, 0, 6, 0.2);
+  border-left: 4px solid #014baa;
+  padding: 18px 20px;
+  margin-top: 16px;
+  border-radius: 2px;
+}
+
+.paper-proc-title {
+  font-family: 'Tektur', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #014baa;
+  letter-spacing: 1px;
+  margin: 0 0 12px 0;
+  border-bottom: 1px solid rgba(1, 0, 6, 0.12);
   padding-bottom: 6px;
 }
 
-.doc-steps {
-  padding-left: 20px;
+.paper-step-list {
   margin: 0;
-  font-family: var(--font-family-base);
-  font-size: 12px;
-  line-height: 1.65;
-  color: rgba(255, 255, 255, 0.85);
+  padding-left: 20px;
+  font-family: 'Tektur', monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  color: rgba(1, 0, 6, 0.88);
 }
 
-.tools-spec-grid {
+/* Instrument guide tool grid on paper */
+.paper-tools-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  gap: 16px;
+  margin-top: 16px;
 }
 
-.tool-spec-card {
-  background: #010006;
-  border: 1px solid #ffffff;
-  border-radius: 0;
-  padding: 14px;
+.paper-tool-card {
+  background: #ffffff;
+  border: 1px solid rgba(1, 0, 6, 0.2);
+  padding: 14px 16px;
+  border-radius: 2px;
 }
 
-.tool-spec-card h4 {
-  font-family: var(--font-family-base);
-  font-size: 12px;
+.paper-tool-name {
+  font-family: 'Tektur', monospace;
+  font-size: 14px;
   font-weight: 700;
-  color: #ffffff;
-  margin: 0 0 6px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
-  padding-bottom: 4px;
+  color: #010006;
+  margin-bottom: 4px;
 }
 
-.tool-spec-card p {
-  font-family: var(--font-family-base);
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.75);
-  line-height: 1.5;
+.paper-tool-spec {
+  font-family: 'Tektur', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #014baa;
+  margin-bottom: 8px;
+}
+
+.paper-tool-p {
+  font-family: 'Tektur', monospace;
+  font-size: 12px;
+  line-height: 1.55;
+  color: rgba(1, 0, 6, 0.78);
   margin: 0;
 }
 
-/* Modal 4: Assembly Workbench Station (Black & White Outline) */
-.facility-modal-window.modal-workbench-interactive {
-  max-width: 1040px;
-  width: 95vw;
+/* =========================================================================
+   MODAL 4: MECHANICAL WORKBENCH STATION (Figma Node 414:69)
+   Dark NASA #010006, 2px solid #d1d0dd border, Lower Error Column & Tool Glow
+   ========================================================================= */
+.facility-modal-window.modal-workbench-figma {
+  max-width: 1440px;
+  width: 96vw;
+  height: 94vh;
   max-height: 94vh;
-}
-
-.wb-nav-tabs {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.wb-nav-tab {
   background: #010006;
-  color: rgba(255, 255, 255, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: 0;
-  padding: 6px 14px;
-  font-family: var(--font-family-base);
+  border: 2px solid #d1d0dd;
+  border-radius: 2px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.95);
+  padding: 0 !important;
+  position: relative;
+}
+
+/* TOP HEADER BAR (Figma 414:50, 414:103, 414:105, 414:135, 414:144) */
+.wb-figma-top-bar {
+  height: 72px;
+  min-height: 72px;
+  background: #010006;
+  border-bottom: 2px solid #d1d0dd;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  position: relative;
+  z-index: 20;
+}
+
+.wb-figma-top-left {
+  font-family: 'Tektur', monospace;
+  font-size: 18px;
+  font-weight: 500;
+  color: #ffffff;
+  opacity: 0.75;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.wb-figma-top-title {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Tektur', monospace;
+  font-size: 28px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.wb-figma-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wb-figma-btn {
+  background: #010006;
+  border: 1px solid #d1d0dd;
+  color: #ffffff;
+  font-family: 'Tektur', monospace;
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.5px;
+  padding: 6px 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   cursor: pointer;
+  border-radius: 2px;
+  transition: all 0.2s ease;
+  letter-spacing: 0.5px;
+}
+
+.wb-figma-btn:hover {
+  background: #ffffff;
+  color: #010006;
+}
+
+.wb-figma-close-btn {
+  background: transparent;
+  border: 1px solid #d1d0dd;
+  color: #ffffff;
+  font-size: 22px;
+  line-height: 1;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: 2px;
   transition: all 0.2s ease;
 }
 
-.wb-nav-tab:hover {
+.wb-figma-close-btn:hover {
+  background: #ef4444;
+  border-color: #ef4444;
   color: #ffffff;
-  border-color: #ffffff;
 }
 
-.wb-nav-tab.active {
-  background: rgba(209, 208, 221, 0.25);
-  color: #ffffff;
-  border-color: #ffffff;
+/* SUB-HEADER TABS (Figma 414:107, 414:109, 414:111, 414:113) */
+.wb-figma-sub-tabs {
+  height: 52px;
+  min-height: 52px;
+  background: #010006;
+  border-bottom: 2px solid #d1d0dd;
+  display: flex;
+  position: relative;
+  z-index: 15;
 }
 
-.wb-modal-actions {
+.wb-figma-sub-tab {
+  flex: 1;
+  background: #010006;
+  border: none;
+  border-right: 2px solid #d1d0dd;
+  color: rgba(255, 255, 255, 0.6);
+  font-family: 'Tektur', monospace;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s ease;
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-left: auto;
-  margin-right: 12px;
+  justify-content: center;
 }
 
-.wb-modal-body {
-  padding: 0 !important;
+.wb-figma-sub-tab:last-child {
+  border-right: none;
+}
+
+.wb-figma-sub-tab:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.wb-figma-sub-tab.active {
+  background: rgba(209, 208, 221, 0.12);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: inset 0 -3px 0 #38bdf8;
+}
+
+/* 3D VIEWPORT CONTAINER WRAPPER */
+.wb-figma-viewport-wrapper {
+  flex: 1;
+  position: relative;
+  background: #000000;
+  overflow: hidden;
   display: flex;
-  flex-direction: column;
 }
 
 .wb-subtask-view {
   width: 100%;
+  height: 100%;
 }
 
 .wb-subtask-view.hidden {
   display: none !important;
 }
 
-.wb3d-viewport-container {
-  position: relative;
+.wb-figma-viewport-wrapper .wb3d-viewport-container {
   width: 100%;
-  height: 540px;
-  background: #06070a;
+  height: 100%;
+  border-bottom: none;
+}
+
+/* STEP TASK CARD (Top-Left of 3D Canvas, Figma 414:159) */
+.wb-figma-step-card {
+  position: absolute;
+  top: 24px;
+  left: 28px;
+  background: rgba(1, 0, 6, 0.88);
+  border: 1px solid rgba(209, 208, 221, 0.45);
+  border-left: 3px solid #38bdf8;
+  padding: 14px 18px;
+  max-width: 480px;
+  z-index: 10;
+  pointer-events: auto;
+  font-family: 'Tektur', monospace;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.85);
+}
+
+.wb-figma-step-card .step-title-line {
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 8px;
+  letter-spacing: 0.5px;
+}
+
+.wb-figma-step-card .step-instruction-line {
+  font-size: 13px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.wb-figma-step-card .step-count-badge {
+  color: #38bdf8;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* RIGHT-SIDE TOOLS SHELF (Figma 414:161) */
+.wb-figma-tool-shelf {
+  position: absolute;
+  right: 28px;
+  bottom: 24px;
+  display: flex;
+  gap: 16px;
+  align-items: flex-end;
+  z-index: 10;
+  pointer-events: auto;
+}
+
+.wb-figma-tool-card {
+  background: rgba(1, 0, 6, 0.92);
+  border: 2px solid #d1d0dd;
+  border-radius: 2px;
+  width: 96px;
+  height: 130px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 6px 6px 6px;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.25s ease;
+  user-select: none;
+}
+
+.wb-figma-tool-card:hover {
+  border-color: #ffffff;
+  transform: translateY(-2px);
+}
+
+.wb-figma-tool-card .tool-img-box {
+  width: 62px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.wb-figma-tool-card .tool-img-box img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 8px rgba(0,0,0,0.8));
+}
+
+.wb-figma-tool-card .tool-key-tag {
+  font-family: 'Tektur', monospace;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  padding: 1px 10px;
+  border-radius: 2px;
+  letter-spacing: 0.5px;
+}
+
+/* Tool State: Locked / Not Purchased */
+.wb-figma-tool-card.locked {
+  opacity: 0.45;
+  filter: grayscale(0.8);
+  border-style: dashed;
+}
+
+.wb-figma-tool-card.locked .tool-key-tag {
+  background: #ef4444;
+  border-color: #ef4444;
+  font-size: 10px;
+  padding: 1px 4px;
+}
+
+/* Tool State: Task Requirement Glow (Per user specification: "if selected by task then glow of outline on tool") */
+.wb-figma-tool-card.task-selected-glow {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.85), inset 0 0 12px rgba(1, 75, 170, 0.6) !important;
+  animation: toolPulseGlow 1.4s ease-in-out infinite alternate;
+}
+
+.wb-figma-tool-card.task-selected-glow::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  background: rgba(1, 75, 170, 0.35);
+  filter: blur(14px);
+  z-index: -1;
+  border-radius: 4px;
+}
+
+@keyframes toolPulseGlow {
+  0% {
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.5), inset 0 0 6px rgba(1, 75, 170, 0.4);
+    border-color: #38bdf8;
+  }
+  100% {
+    box-shadow: 0 0 28px rgba(56, 189, 248, 0.95), inset 0 0 16px rgba(1, 75, 170, 0.8);
+    border-color: #ffffff;
+  }
+}
+
+/* Tool State: Currently Equipped by player */
+.wb-figma-tool-card.equipped {
+  border-color: #10b981 !important;
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.7), inset 0 0 10px rgba(16, 185, 129, 0.3) !important;
+}
+
+.wb-figma-tool-card.equipped .tool-key-tag {
+  background: #10b981;
+  color: #010006;
+  border-color: #10b981;
+}
+
+/* LOWER FOOTER COLUMNS (Figma 414:122, 414:124, 414:126, 414:129, 414:131, 414:133) */
+.wb-figma-lower-footer {
+  height: 60px;
+  min-height: 60px;
+  background: #010006;
+  border-top: 2px solid #d1d0dd;
+  display: flex;
+  align-items: center;
+  position: relative;
+  z-index: 20;
+}
+
+.wb-figma-footer-left {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+/* Box 1: Mode Switcher */
+.wb-figma-mode-box {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 24px;
+  border-right: 2px solid #d1d0dd;
+  background: #010006;
+}
+
+.wb-arrow-btn {
+  background: transparent;
+  border: 1px solid #d1d0dd;
+  color: #ffffff;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: 2px;
+  font-size: 14px;
+  transition: all 0.2s ease;
+}
+
+.wb-arrow-btn:hover {
+  background: #38bdf8;
+  border-color: #38bdf8;
+  color: #010006;
+}
+
+.wb-mode-text {
+  font-family: 'Tektur', monospace;
+  font-size: 16px;
+  font-weight: 600;
+  color: #fba505;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.wb-mode-text.mode-fwd {
+  color: #10b981;
+}
+
+/* Box 2: Torque Limit Readout */
+.wb-figma-torque-box {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 24px;
+  border-right: 2px solid #d1d0dd;
+  background: #010006;
+  white-space: nowrap;
+}
+
+.wb-torque-label {
+  font-family: 'Tektur', monospace;
+  font-size: 16px;
+  font-weight: 500;
+  color: #fba505;
+}
+
+.wb-torque-val {
+  font-family: 'Tektur', monospace;
+  font-size: 18px;
+  font-weight: 700;
+  color: #19fb05;
+  letter-spacing: 0.5px;
+}
+
+/* Lower Right/Center: ERROR & CALM STATUS COLUMN */
+.wb-figma-error-column {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 28px;
+  background: #010006;
   overflow: hidden;
-  border-bottom: 1px solid #ffffff;
+}
+
+.wb-error-icon {
+  font-size: 14px;
+  color: #38bdf8;
+}
+
+.wb-error-message {
+  font-family: 'Tektur', monospace;
+  font-size: 16px;
+  font-weight: 600;
+  color: #fba505;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  transition: color 0.2s ease;
+}
+
+/* Error States in Lower Column */
+.wb-figma-error-column.error .wb-error-icon {
+  color: #ef4444;
+}
+.wb-figma-error-column.error .wb-error-message {
+  color: #ef4444;
+  font-weight: 700;
+}
+.wb-figma-error-column.shake {
+  animation: wbLowerErrorShake 0.4s ease-in-out;
+}
+
+@keyframes wbLowerErrorShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+.wb-figma-error-column.success .wb-error-icon {
+  color: #19fb05;
+}
+.wb-figma-error-column.success .wb-error-message {
+  color: #19fb05;
 }
 
 /* 3D Workbench Task Progress Panel */

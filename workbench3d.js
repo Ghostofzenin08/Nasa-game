@@ -916,10 +916,10 @@ class Workbench3D {
   }
 
   // -------------------------------------------------------------
-  // DOM OVERLAYS & HUD (Matching Black & White Outline Theme)
+  // DOM OVERLAYS & HUD (Figma Node 414:69)
   // -------------------------------------------------------------
   createDomOverlays() {
-    // 0. Requisition Alert Banner (Top-Center)
+    // 0. Requisition Alert Banner (if tools missing)
     this.ui.reqBanner = document.createElement('div');
     this.ui.reqBanner.className = 'wb3d-requisition-banner hidden';
     this.ui.reqBanner.id = 'wb3dReqBanner';
@@ -940,47 +940,66 @@ class Workbench3D {
       });
     }
 
-    // 1. Task Progress Panel (Top-Left)
+    // 1. Task Progress Card (Top-Left of 3D Canvas, Figma 414:159)
     this.ui.taskPanel = document.createElement('div');
-    this.ui.taskPanel.className = 'wb3d-task-panel';
+    this.ui.taskPanel.className = 'wb-figma-step-card';
     this.container.appendChild(this.ui.taskPanel);
 
-    // 2. Feedback Alert Pill (Top-Center)
-    this.ui.alertPill = document.createElement('div');
-    this.ui.alertPill.className = 'wb3d-alert-pill hidden';
-    this.container.appendChild(this.ui.alertPill);
-
-    // 3. PGT Wrench Mini-HUD (Bottom-Left)
-    this.ui.pgtHud = document.createElement('div');
-    this.ui.pgtHud.className = 'wb3d-pgt-hud';
-    this.ui.pgtHud.innerHTML = `
-      <div class="pgt-hud-header">
-        <span class="pgt-title">PGT COMPUTERIZED WRENCH</span>
-        <span class="pgt-status-badge" id="pgtStatusBadge">STANDBY</span>
-      </div>
-      <div class="pgt-hud-screen">
-        <div class="pgt-row">
-          <span class="pgt-lbl">MODE:</span>
-          <div class="pgt-mode-toggle">
-            <button class="pgt-arrow-btn" id="btnPgtPrevMode" title="Previous Mode">◄</button>
-            <span class="pgt-val" id="pgtModeVal">REVERSE / UNBOLT</span>
-            <button class="pgt-arrow-btn" id="btnPgtNextMode" title="Next Mode">►</button>
-          </div>
+    // 2. Right-Side Tools Shelf (Figma 414:161)
+    this.ui.toolShelf = document.createElement('div');
+    this.ui.toolShelf.className = 'wb-figma-tool-shelf';
+    this.ui.toolShelf.id = 'wbFigmaToolShelf';
+    this.ui.toolShelf.innerHTML = `
+      <div class="wb-figma-tool-card" id="cardToolPgt" data-tool="pgt" title="PGT Computerized Torque Wrench [Hotkey P]">
+        <div class="tool-img-box">
+          <img src="assets/images/image 2.png" alt="PGT Wrench">
         </div>
-        <div class="pgt-row">
-          <span class="pgt-lbl">TORQUE LIMIT:</span>
-          <div class="pgt-torque-ctrl">
-            <span class="pgt-val highlight" id="pgtTorqueVal">30.0 N·m</span>
-          </div>
-        </div>
+        <span class="tool-key-tag">P</span>
       </div>
-      <div class="pgt-hud-footer">
-        <button class="wb3d-btn" id="btnTogglePgtEquip">EQUIP TOOL [P]</button>
+      <div class="wb-figma-tool-card" id="cardToolPins" data-tool="pins" title="Alignment Guide Pins [Hotkey A]">
+        <div class="tool-img-box">
+          <img src="assets/images/image 3.png" alt="Alignment Pins">
+        </div>
+        <span class="tool-key-tag">A</span>
       </div>
     `;
-    this.container.appendChild(this.ui.pgtHud);
+    this.container.appendChild(this.ui.toolShelf);
 
-    // 4. Circular Timing Gauge Overlay for Step 3 Torque Lock
+    // Wire clicks on tool cards
+    const cardPgt = this.ui.toolShelf.querySelector('#cardToolPgt');
+    const cardPins = this.ui.toolShelf.querySelector('#cardToolPins');
+
+    if (cardPgt) {
+      cardPgt.addEventListener('click', () => {
+        const hasPgt = (typeof window.hasPurchasedTool === 'function') ? window.hasPurchasedTool('pgt') : true;
+        if (!hasPgt) {
+          this.showAlert("Warning : Please purchase PGT Wrench from Laptop Marketplace first!", true);
+          this.playErrorBuzz();
+          return;
+        }
+        this.togglePgtEquip();
+      });
+    }
+
+    if (cardPins) {
+      cardPins.addEventListener('click', () => {
+        const hasPins = (typeof window.hasPurchasedTool === 'function') ? window.hasPurchasedTool('pins') : true;
+        if (!hasPins) {
+          this.showAlert("Warning : Please purchase Alignment Guide Pins from Laptop Marketplace first!", true);
+          this.playErrorBuzz();
+          return;
+        }
+        this.equipGuidePins();
+      });
+    }
+
+    // Wire lower footer mode buttons
+    const btnModePrev = document.getElementById('btnWbModePrev');
+    const btnModeNext = document.getElementById('btnWbModeNext');
+    if (btnModePrev) btnModePrev.onclick = () => this.togglePgtMode();
+    if (btnModeNext) btnModeNext.onclick = () => this.togglePgtMode();
+
+    // 3. Circular Timing Gauge Overlay for Step 3 Torque Lock
     this.ui.circularGauge = document.createElement('div');
     this.ui.circularGauge.className = 'wb3d-circular-gauge-wrap hidden';
     this.ui.circularGauge.innerHTML = `
@@ -1045,128 +1064,147 @@ class Workbench3D {
       e.preventDefault();
       this.finishTorqueGauge();
     });
-
-    // 5. Tool Bar at Bottom-Right
-    this.ui.toolBar = document.createElement('div');
-    this.ui.toolBar.className = 'wb3d-bottom-tools';
-    this.ui.toolBar.innerHTML = `
-      <button class="wb3d-tool-chip" id="chipPgtWrench">
-        <span class="tool-key">P</span>
-        <span class="tool-name">PGT WRENCH</span>
-      </button>
-      <button class="wb3d-tool-chip" id="chipGuidePins">
-        <span class="tool-key">A</span>
-        <span class="tool-name">ALIGNMENT PINS</span>
-      </button>
-    `;
-    this.container.appendChild(this.ui.toolBar);
-
-    // Wire HUD clicks
-    const btnEquip = this.ui.pgtHud.querySelector('#btnTogglePgtEquip');
-    const chipPgt = this.ui.toolBar.querySelector('#chipPgtWrench');
-    const chipPins = this.ui.toolBar.querySelector('#chipGuidePins');
-    const btnPrevMode = this.ui.pgtHud.querySelector('#btnPgtPrevMode');
-    const btnNextMode = this.ui.pgtHud.querySelector('#btnPgtNextMode');
-
-    if (btnEquip) btnEquip.addEventListener('click', () => this.togglePgtEquip());
-    if (chipPgt) chipPgt.addEventListener('click', () => this.togglePgtEquip());
-    if (chipPins) chipPins.addEventListener('click', () => this.equipGuidePins());
-    if (btnPrevMode) btnPrevMode.addEventListener('click', () => this.togglePgtMode());
-    if (btnNextMode) btnNextMode.addEventListener('click', () => this.togglePgtMode());
   }
 
   updateTaskPanel() {
     if (!this.ui.taskPanel) return;
 
-    let stepTitle = '';
-    let stepDesc = '';
-    let stepPills = `
-      <div class="task-step-pill ${this.currentStep === 1 ? 'active' : (this.currentStep > 1 ? 'done' : '')}">
-        01: UNBOLT & SCRAP
-      </div>
-      <div class="task-step-pill ${this.currentStep === 2 ? 'active' : (this.currentStep > 2 ? 'done' : '')}">
-        02: GUIDE PINS
-      </div>
-      <div class="task-step-pill ${this.currentStep === 3 ? 'active' : (this.isComplete ? 'done' : '')}">
-        03: MOUNT & TORQUE
-      </div>
-    `;
+    let stepHeading = '';
+    let stepLines = '';
 
     if (this.currentStep === 1) {
-      stepTitle = 'STEP 1: EXTRACTION & TOOL SETUP';
+      stepHeading = 'Extraction & Tool Setup';
       const unboltedCount = this.bolts.filter(b => b.unbolted).length;
-      if (unboltedCount < 4) {
-        stepDesc = `• Press <strong>[P]</strong> to equip PGT Wrench.<br>• Set Mode to <strong>[REVERSE / UNBOLT]</strong>.<br>• Click & HOLD the 4 corner bolts to spin them out (${unboltedCount}/4 extracted).`;
-      } else {
-        stepDesc = `• All 4 bolts removed! Click or drag the Damaged Gyro to the <strong>Scrap Bin</strong>.`;
+      stepLines = `
+        <div class="step-instruction-line">• Press [P] to Equip the PGT Tool</div>
+        <div class="step-instruction-line">• Set Mode : [ Reverse | Unbolt ]</div>
+        <div class="step-instruction-line">• Click & Hold corner bolts to spin them out <span class="step-count-badge">[ ${unboltedCount}/4 ]</span></div>
+      `;
+      if (unboltedCount === 4) {
+        stepLines += `<div class="step-instruction-line" style="color: #10b981; font-weight: 700; margin-top: 6px;">✓ All 4 bolts removed! Click Damaged Gyro to drop into Scrap Bin.</div>`;
       }
     } else if (this.currentStep === 2) {
-      stepTitle = 'STEP 2: ALIGNMENT GUIDE PIN PHASE';
+      stepHeading = 'Alignment Guide Pin Phase';
       const pinsCount = this.guidePinsInstalled.filter(p => p).length;
-      stepDesc = `• Equip Guide Pins by pressing <strong>[A]</strong>.<br>• Click the two opposite diagonal bolt holes to install pins (${pinsCount}/2 installed).<br><span class="task-warning">⚠️ Pins required to prevent electronic connector pin damage!</span>`;
+      stepLines = `
+        <div class="step-instruction-line">• Press [A] to Equip Alignment Guide Pins</div>
+        <div class="step-instruction-line">• Click opposite diagonal bolt holes <span class="step-count-badge">[ ${pinsCount}/2 ]</span></div>
+        <div class="step-instruction-line" style="color: #fba505; margin-top: 4px;">• Pins required to prevent electronic connector pin damage!</div>
+      `;
     } else if (this.currentStep === 3) {
-      stepTitle = 'STEP 3: MOUNTING & TORQUE LOCKING';
+      stepHeading = 'Mounting & Torque Locking';
       if (!this.newGyroMounted) {
-        stepDesc = `• Click or drag the <strong>Pristine Gyro Module</strong> onto the guide pins to mate into the electrical port.`;
+        stepLines = `
+          <div class="step-instruction-line">• Drag or click Pristine Gyro Canister onto guide pins to mate into port</div>
+        `;
       } else {
         const torquedCount = this.bolts.filter(b => b.torqued).length;
-        stepDesc = `• Set PGT to <strong>[FORWARD / TORQUE: 30 N·m]</strong>.<br>• Click each bolt, HOLD mouse, and release in the <strong>GREEN ZONE</strong> to torque down (${torquedCount}/4 locked).`;
+        stepLines = `
+          <div class="step-instruction-line">• Press [P] to Equip PGT & Set Mode to [ Forward | Torque ]</div>
+          <div class="step-instruction-line">• Hold [SPACE] or Click Bolt & release in green target zone (30 N·m)</div>
+          <div class="step-instruction-line">• Torqued Fasteners : <span class="step-count-badge">[ ${torquedCount}/4 ]</span></div>
+        `;
       }
     }
 
     if (this.isComplete) {
-      stepTitle = 'SUB-TASK 01 COMPLETE!';
-      stepDesc = `<span style="color: #10b981; font-weight: 700;">✓ RSU-02 Gyroscope perfectly aligned, electrically mated, and torqued to 30 N·m!</span>`;
+      stepHeading = 'Subtask 01 Complete!';
+      stepLines = `<div class="step-instruction-line" style="color: #10b981; font-weight: 700;">✓ RSU-02 Gyroscope perfectly aligned, electrically mated, and torqued to 30 N·m!</div>`;
     }
 
     this.ui.taskPanel.innerHTML = `
-      <div class="task-header-row">
-        <span class="task-code">[SUB-TSK-M-01]</span>
-        <span class="task-title">${stepTitle}</span>
-      </div>
-      <div class="task-steps-bar">${stepPills}</div>
-      <div class="task-instructions">${stepDesc}</div>
+      <div class="step-title-line">Step ${this.currentStep} : ${stepHeading}</div>
+      ${stepLines}
     `;
+
+    this.updateToolShelf();
+  }
+
+  updateToolShelf() {
+    if (!this.ui.toolShelf) return;
+    const cardPgt = this.ui.toolShelf.querySelector('#cardToolPgt');
+    const cardPins = this.ui.toolShelf.querySelector('#cardToolPins');
+    if (!cardPgt || !cardPins) return;
+
+    const hasTool = (id) => {
+      if (typeof window.hasPurchasedTool === 'function') return window.hasPurchasedTool(id);
+      const gs = window.getNasaGameState ? window.getNasaGameState() : null;
+      return !!(gs && gs.inventory && gs.inventory[id]);
+    };
+
+    const hasPgt = hasTool('pgt');
+    const hasPins = hasTool('pins');
+
+    // Purchased vs Locked state
+    cardPgt.classList.toggle('locked', !hasPgt);
+    cardPins.classList.toggle('locked', !hasPins);
+
+    const tagPgt = cardPgt.querySelector('.tool-key-tag');
+    const tagPins = cardPins.querySelector('.tool-key-tag');
+    if (tagPgt) tagPgt.textContent = hasPgt ? (this.pgtEquipped ? 'EQUIPPED' : 'P') : 'BUY';
+    if (tagPins) tagPins.textContent = hasPins ? (this.guidePinsEquipped ? 'EQUIPPED' : 'A') : 'BUY';
+
+    // Equipped state
+    cardPgt.classList.toggle('equipped', this.pgtEquipped);
+    cardPins.classList.toggle('equipped', this.guidePinsEquipped);
+
+    // USER SPECIFICATION: "if selected by task then glow of outline on tool"
+    if (this.currentStep === 1) {
+      cardPgt.classList.add('task-selected-glow');
+      cardPins.classList.remove('task-selected-glow');
+    } else if (this.currentStep === 2) {
+      cardPgt.classList.remove('task-selected-glow');
+      cardPins.classList.add('task-selected-glow');
+    } else if (this.currentStep === 3) {
+      cardPgt.classList.add('task-selected-glow');
+      cardPins.classList.remove('task-selected-glow');
+    } else {
+      cardPgt.classList.remove('task-selected-glow');
+      cardPins.classList.remove('task-selected-glow');
+    }
   }
 
   updatePgtHudUI() {
-    const statusBadge = this.container.querySelector('#pgtStatusBadge');
-    const modeVal = this.container.querySelector('#pgtModeVal');
-    const torqueVal = this.container.querySelector('#pgtTorqueVal');
-    const btnEquip = this.container.querySelector('#btnTogglePgtEquip');
-    const chipPgt = this.container.querySelector('#chipPgtWrench');
+    const modeText = document.getElementById('wbFooterModeText');
+    const torqueVal = document.getElementById('wbFooterTorqueVal');
 
-    if (statusBadge) {
-      statusBadge.textContent = this.pgtEquipped ? 'READY' : 'STANDBY';
-      statusBadge.className = `pgt-status-badge ${this.pgtEquipped ? 'active' : ''}`;
+    if (modeText) {
+      if (this.pgtMode === 'REVERSE') {
+        modeText.textContent = '[ Reverse | Unbolt ]';
+        modeText.className = 'wb-mode-text mode-rev';
+      } else {
+        modeText.textContent = '[ Forward | Torque ]';
+        modeText.className = 'wb-mode-text mode-fwd';
+      }
     }
-    if (modeVal) {
-      modeVal.textContent = this.pgtMode === 'REVERSE' ? 'REVERSE / UNBOLT' : 'FORWARD / TORQUE';
-      modeVal.className = `pgt-val ${this.pgtMode === 'REVERSE' ? 'mode-rev' : 'mode-fwd'}`;
-    }
+
     if (torqueVal) {
-      torqueVal.textContent = `${this.pgtTorqueSetting.toFixed(1)} N·m`;
+      torqueVal.textContent = `${this.pgtTorqueSetting.toFixed(0)} N-m`;
     }
-    if (btnEquip) {
-      btnEquip.textContent = this.pgtEquipped ? 'HOLSTER TOOL [P]' : 'EQUIP TOOL [P]';
-      btnEquip.className = `wb3d-btn ${this.pgtEquipped ? 'active' : ''}`;
-    }
-    if (chipPgt) {
-      chipPgt.classList.toggle('active', this.pgtEquipped);
-    }
+
+    this.updateToolShelf();
   }
 
-  showAlert(message) {
-    if (!this.ui.alertPill) return;
-    this.ui.alertPill.innerHTML = `<span>⚠️ ${message}</span>`;
-    this.ui.alertPill.classList.remove('hidden');
-    this.ui.alertPill.classList.add('shake-anim');
+  showAlert(message, isError = true) {
+    const col = document.getElementById('wbLowerErrorCol');
+    const msg = document.getElementById('wbLowerErrorMsg');
+    const icon = document.getElementById('wbErrorIcon');
 
-    clearTimeout(this.alertTimeout);
-    this.alertTimeout = setTimeout(() => {
-      this.ui.alertPill.classList.add('hidden');
-      this.ui.alertPill.classList.remove('shake-anim');
-    }, 2800);
+    if (msg) {
+      msg.textContent = message;
+    }
+    if (col) {
+      col.className = 'wb-figma-error-column';
+      if (isError) {
+        col.classList.add('error', 'shake');
+        if (icon) icon.textContent = '⚠️';
+        clearTimeout(this.errorShakeTimer);
+        this.errorShakeTimer = setTimeout(() => col.classList.remove('shake'), 450);
+      } else {
+        col.classList.add('success');
+        if (icon) icon.textContent = '✓';
+      }
+    }
   }
 
   // -------------------------------------------------------------
@@ -1286,14 +1324,21 @@ class Workbench3D {
         const bIdx = data.boltIndex;
         const bolt = this.bolts[bIdx];
 
-        // Auto-equip PGT wrench and set to REVERSE for ultra-smooth user experience
         if (!this.pgtEquipped) {
-          this.pgtEquipped = true;
-          this.updatePgtHudUI();
+          const hasPgt = (typeof window.hasPurchasedTool === 'function') ? window.hasPurchasedTool('pgt') : true;
+          if (!hasPgt) {
+            this.showAlert("Warning : Please purchase PGT Wrench from Laptop Marketplace first!", true);
+          } else {
+            this.showAlert("Warning : Please Select the tool first [Press P]", true);
+          }
+          this.playErrorBuzz();
+          return;
         }
+
         if (this.pgtMode !== 'REVERSE') {
-          this.pgtMode = 'REVERSE';
-          this.updatePgtHudUI();
+          this.showAlert("Warning : Set PGT Mode to [Reverse | Unbolt] first!", true);
+          this.playErrorBuzz();
+          return;
         }
 
         if (!bolt.unbolted) {
@@ -1304,7 +1349,7 @@ class Workbench3D {
 
           const allOut = this.bolts.every(b => b.unbolted);
           if (allOut) {
-            this.showAlert("All 4 bolts extracted! Now click the Damaged Gyro to drop it into the Scrap Bin.");
+            this.showAlert("All 4 bolts extracted! Now click Damaged Gyro to drop it into the Scrap Bin.", false);
           }
         }
         return;
@@ -1314,7 +1359,7 @@ class Workbench3D {
       if (data.isDamagedGyro) {
         const allUnbolted = this.bolts.every(b => b.unbolted);
         if (!allUnbolted) {
-          this.showAlert("Click and remove all 4 bolts first before scrapping the module!");
+          this.showAlert("Click and remove all 4 bolts first before scrapping the module!", true);
           this.playErrorBuzz();
           return;
         }
@@ -1348,9 +1393,14 @@ class Workbench3D {
         // Diagonal pair: Hole 0 (Top-Left) and Hole 3 (Bottom-Right)
         if (holeIdx === 0 || holeIdx === 3) {
           if (!this.guidePinsEquipped) {
-            this.guidePinsEquipped = true;
-            const chipPins = this.container.querySelector('#chipGuidePins');
-            if (chipPins) chipPins.classList.add('active');
+            const hasPins = (typeof window.hasPurchasedTool === 'function') ? window.hasPurchasedTool('pins') : true;
+            if (!hasPins) {
+              this.showAlert("Warning : Please purchase Alignment Guide Pins from Laptop Marketplace first!", true);
+            } else {
+              this.showAlert("Warning : Please Select the tool first [Press A to Equip Guide Pins]", true);
+            }
+            this.playErrorBuzz();
+            return;
           }
 
           const pinIdx = holeIdx === 0 ? 0 : 1;
@@ -1358,7 +1408,7 @@ class Workbench3D {
             this.installGuidePin(pinIdx, holeIdx);
           }
         } else {
-          this.showAlert("Install guide pins in opposite diagonal holes (Top-Left & Bottom-Right)!");
+          this.showAlert("Install guide pins in opposite diagonal holes (Top-Left & Bottom-Right)!", true);
           this.playErrorBuzz();
         }
         return;
@@ -1380,15 +1430,16 @@ class Workbench3D {
         const bIdx = data.boltIndex !== undefined ? data.boltIndex : data.holeIndex;
         const bolt = this.bolts[bIdx];
 
-        // Auto-equip PGT and set to FORWARD 30 N-m for smooth gameplay
         if (!this.pgtEquipped) {
-          this.pgtEquipped = true;
-          this.updatePgtHudUI();
+          this.showAlert("Warning : Please Select the tool first [Press P to Equip PGT]", true);
+          this.playErrorBuzz();
+          return;
         }
+
         if (this.pgtMode !== 'FORWARD') {
-          this.pgtMode = 'FORWARD';
-          this.pgtTorqueSetting = 30.0;
-          this.updatePgtHudUI();
+          this.showAlert("Warning : Set PGT Mode to [Forward | Torque : 30 N-m]!", true);
+          this.playErrorBuzz();
+          return;
         }
 
         if (!bolt.torqued) {

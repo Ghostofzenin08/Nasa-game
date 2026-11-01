@@ -653,103 +653,118 @@
   </div>
 
   <!-- =========================================================================
-       MODAL 3: ASSEMBLY & RESEARCH PAPERS (Manual on Desk 01)
+       MODAL 3: ASSEMBLY & RESEARCH PAPERS (Figma Node 414:44)
        ========================================================================= -->
   <div id="modalResearchPapers" class="facility-modal-backdrop hidden" aria-hidden="true">
-    <div class="facility-modal-window modal-wide">
-      <div class="modal-header">
-        <div class="modal-badge-title">
-          <span class="modal-dot doc-dot"></span>
-          <span>NASA TECHNICAL MEMORANDUM // HST-SM1-MECH-REF-01</span>
-        </div>
-        <button class="modal-close-btn" id="btnClosePapersModal" aria-label="Close Modal">&times;</button>
+    <div class="facility-modal-window modal-research-paper-figma">
+      <!-- Left NASA Blue Spine (Figma 414:31) -->
+      <div class="paper-left-spine">
+        <span class="spine-text">NASA // HST-SM1 TECH DIRECTIVE</span>
       </div>
 
-      <div class="modal-content">
-        <div class="papers-layout">
-          <!-- Sidebar Tabs -->
-          <div class="papers-sidebar">
-            <button class="paper-tab active" data-tab="tab-overview">01. Mission Overview</button>
-            <button class="paper-tab" data-tab="tab-gyro">02. [SUB-01] Gyro Assembly</button>
-            <button class="paper-tab" data-tab="tab-sadm">03. [SUB-02] Solar Drive (SADM)</button>
-            <button class="paper-tab" data-tab="tab-tools">04. Instrument Guide</button>
+      <!-- Right Document Sheet on Parchment Paper #fefae0 (Figma 414:30) -->
+      <div class="paper-doc-pane">
+        <!-- Close Button -->
+        <button class="paper-close-btn" id="btnClosePapersModal" aria-label="Close Modal">&times;</button>
+
+        <!-- Top Horizontal Navigation Tabs (Figma 414:32 - 414:37) -->
+        <nav class="paper-top-tabs" aria-label="Research Paper Sections">
+          <button class="paper-tab active" data-tab="tab-overview">Mission Overview</button>
+          <button class="paper-tab" data-tab="tab-gyro">Gyro Assembly</button>
+          <button class="paper-tab" data-tab="tab-sadm">Solar Drive (SADM)</button>
+          <button class="paper-tab" data-tab="tab-tools">Instrument Guide</button>
+        </nav>
+
+        <!-- Document Pages Container -->
+        <div class="paper-pages-wrapper">
+          <!-- Page 1: Mission Overview (Figma 414:38 - 414:42) -->
+          <div class="paper-page active" id="tab-overview">
+            <h1 class="paper-doc-heading">Hubble Space Telescope Servicing & Assembly Directive</h1>
+            <div class="paper-meta-badge">AUTHOR: Senior Systems Engineering Group | REVISION: 4.2</div>
+            <p class="paper-p">
+              The Hubble Space Telescope is a 2.4-meter aperture optical observatory operating in Low Earth Orbit (LEO).
+              The main structural metering truss, primary hyperbolic mirror, and aperture light baffles have been fully fabricated and mounted by senior engineers.
+            </p>
+            <p class="paper-p">
+              <strong class="paper-strong">Apprentice Scope:</strong> Practical hands-on qualification requires the mechanical apprentice to install, torque, calibrate, and service the primary point-and-track precision units:
+            </p>
+            <div class="paper-scope-grid">
+              <div class="paper-scope-card">
+                <div class="scope-card-header">
+                  <span class="scope-tag">[SUB-TSK-M-01]</span>
+                  <span class="scope-title">RSU-02 Rate Gyroscope Canister</span>
+                </div>
+                <p class="scope-desc">Dual spinning-rotor inertial guidance sensor. Restores 0.007 arcsecond pointing stability for deep-sky observation.</p>
+              </div>
+              <div class="paper-scope-card">
+                <div class="scope-card-header">
+                  <span class="scope-tag">[SUB-TSK-M-02]</span>
+                  <span class="scope-title">SADM Solar Array Drive Mechanism</span>
+                </div>
+                <p class="scope-desc">Bi-stem hinge gearbox with viscoelastic thermal vibration dampers. Isolates violent day/night orbital temperature shocks.</p>
+              </div>
+            </div>
           </div>
 
-          <!-- Document Pages Content -->
-          <div class="papers-body">
-            <!-- Page 1: Overview -->
-            <div class="paper-page active" id="tab-overview">
-              <h2 class="doc-title">Hubble Space Telescope Servicing & Assembly Directive</h2>
-              <div class="doc-meta-bar">AUTHOR: Senior Systems Engineering Group | REVISION: 4.2</div>
-              <p class="doc-p">
-                <strong>Background:</strong> The Hubble Space Telescope is a 2.4-meter aperture optical observatory operating in Low Earth Orbit (LEO).
-                The main structural metering truss, primary hyperbolic mirror, and aperture light baffles have been fully fabricated and mounted by senior engineers.
-              </p>
-              <p class="doc-p">
-                <strong>Apprentice Scope:</strong> Practical hands-on qualification requires the mechanical apprentice to install, torque, calibrate, and service the primary point-and-track precision units:
-              </p>
-              <ul class="doc-list">
-                <li><strong>RSU-02 (Rate Sensor Unit / Gyroscope Module):</strong> Restores inertial stability for deep sky targets.</li>
-                <li><strong>SADM (Solar Array Drive Mechanism):</strong> Attaches flexible solar wings and incorporates thermal vibration dampers.</li>
-              </ul>
+          <!-- Page 2: Gyro Assembly -->
+          <div class="paper-page" id="tab-gyro">
+            <h1 class="paper-doc-heading">SUB-TSK-M-01: Rate Sensor Unit (RSU-02) Manual</h1>
+            <div class="paper-meta-badge">PART: RSU-02 Dual-Wheel Canister | TARGET BAY: Aft Shroud Bay 2</div>
+            <p class="paper-p">
+              Hubble relies on 6 spinning-wheel rate gyroscopes to hold line-of-sight pointing jitter below 0.007 arcseconds. Over thermal cycles, rotor drift occurs.
+            </p>
+            <div class="paper-proc-box">
+              <h3 class="paper-proc-title">ASSEMBLY & FIX PROCEDURE:</h3>
+              <ol class="paper-step-list">
+                <li><strong>Slide Alignment Guide Pins:</strong> Screw titanium guide pins into opposite diagonal mounting holes to prevent blind-connector damage.</li>
+                <li><strong>Seat RSU-02 Canister:</strong> Slide the dual-gyro canister into Bay 2 until bottoming out flush on precision reference datum pins.</li>
+                <li><strong>Torque Fasteners:</strong> Use the <strong>Pistol Grip Torque Wrench (PGT)</strong> set strictly to <strong>30 N·m</strong> in a cross-star pattern.</li>
+                <li><strong>Telemetry Check:</strong> Verify zero-drift signal output on the telemetry diagnostic bus.</li>
+              </ol>
             </div>
+          </div>
 
-            <!-- Page 2: Gyro Assembly -->
-            <div class="paper-page" id="tab-gyro">
-              <h2 class="doc-title">SUB-TSK-M-01: Rate Sensor Unit (RSU-02) Manual</h2>
-              <div class="doc-meta-bar">PART: RSU-02 Dual-Wheel Canister | TARGET BAY: Aft Shroud Bay 2</div>
-              <p class="doc-p">
-                <strong>Context:</strong> Hubble relies on 6 spinning-wheel rate gyroscopes to hold line-of-sight pointing jitter below 0.007 arcseconds. Over thermal cycles, rotor drift occurs.
-              </p>
-              <div class="doc-step-box">
-                <h4>ASSEMBLY & FIX PROCEDURE:</h4>
-                <ol class="doc-steps">
-                  <li><strong>Slide Alignment Guide Pins:</strong> Screw titanium guide pins into the Aft Shroud mounting holes to prevent rail gouging.</li>
-                  <li><strong>Seat RSU-02 Canister:</strong> Slide the dual-gyro canister into Bay 2 until bottoming out on the precision reference datum.</li>
-                  <li><strong>Torque Fasteners:</strong> Use the <strong>Pistol Grip Torque Wrench (PGT)</strong> set strictly to <strong>30 N·m</strong> in a cross-star pattern.</li>
-                  <li><strong>Telemetry Check:</strong> Verify zero-drift signal output on the diagnostic bus.</li>
-                </ol>
+          <!-- Page 3: Solar Drive (SADM) -->
+          <div class="paper-page" id="tab-sadm">
+            <h1 class="paper-doc-heading">SUB-TSK-M-02: Solar Array Drive Mechanism (SADM)</h1>
+            <div class="paper-meta-badge">PART: SADM Hinge & Bi-Stem Gearbox | TARGET: Port & Starboard Baffles</div>
+            <p class="paper-p">
+              Entering and leaving Earth eclipse induces extreme thermal shock (-100°C to +120°C in minutes). This causes thermal "bistrip" bending, creating jitter oscillations that disrupt camera exposures.
+            </p>
+            <div class="paper-proc-box">
+              <h3 class="paper-proc-title">SERVICING & FIX PROCEDURE:</h3>
+              <ol class="paper-step-list">
+                <li><strong>Release Lock Collar:</strong> Insert the <strong>5mm Drive Latch Hex Key</strong> into the secondary lock collar and rotate 90° clockwise.</li>
+                <li><strong>Mount Damper Clip:</strong> Attach the <strong>Cryo-rated Thermal Damper Clip</strong> over the bi-stem hinge to mechanically damp resonant vibrations.</li>
+                <li><strong>Apply Thermal Grease:</strong> Ensure space-grade thermal conductivity around the gear junction.</li>
+                <li><strong>Re-engage Drive:</strong> Lock latch and verify full 360° solar tracking articulation.</li>
+              </ol>
+            </div>
+          </div>
+
+          <!-- Page 4: Instrument Guide -->
+          <div class="paper-page" id="tab-tools">
+            <h1 class="paper-doc-heading">Cleanroom Engineering Tool Context & Specifications</h1>
+            <div class="paper-tools-grid">
+              <div class="paper-tool-card">
+                <div class="paper-tool-name">Pistol Grip Torque Wrench (PGT)</div>
+                <div class="paper-tool-spec">COMPUTERIZED MICRO-TORQUE DRIVER</div>
+                <p class="paper-tool-p">Prevents thread stripping in zero-g flight alloys. Required Torque: 30 N·m.</p>
               </div>
-            </div>
-
-            <!-- Page 3: Solar Drive -->
-            <div class="paper-page" id="tab-sadm">
-              <h2 class="doc-title">SUB-TSK-M-02: Solar Array Drive Mechanism (SADM)</h2>
-              <div class="doc-meta-bar">PART: SADM Hinge & Bi-Stem Gearbox | TARGET: Port & Starboard Baffles</div>
-              <p class="doc-p">
-                <strong>Context:</strong> Entering and leaving Earth eclipse induces extreme thermal shock (-100°C to +120°C in minutes). This causes thermal "bistrip" bending, creating jitter oscillations that disrupt camera exposures.
-              </p>
-              <div class="doc-step-box">
-                <h4>SERVICING & FIX PROCEDURE:</h4>
-                <ol class="doc-steps">
-                  <li><strong>Release Lock:</strong> Insert the <strong>5mm Drive Latch Hex Key</strong> into the secondary lock collar and rotate 90° clockwise.</li>
-                  <li><strong>Mount Damper Clip:</strong> Attach the <strong>Cryo-rated Thermal Damper Clip</strong> over the bi-stem hinge to mechanically damp resonant vibrations.</li>
-                  <li><strong>Apply Thermal Grease:</strong> Ensure space-grade thermal conductivity around the gear junction.</li>
-                  <li><strong>Re-engage Drive:</strong> Lock latch and verify full 360° solar tracking articulation.</li>
-                </ol>
+              <div class="paper-tool-card">
+                <div class="paper-tool-name">Alignment Guide Pins</div>
+                <div class="paper-tool-spec">TITANIUM BLIND-MATE RODS</div>
+                <p class="paper-tool-p">Ensures blind electrical connectors seat cleanly without bent or sheared connector pins.</p>
               </div>
-            </div>
-
-            <!-- Page 4: Instrument Guide -->
-            <div class="paper-page" id="tab-tools">
-              <h2 class="doc-title">Cleanroom Engineering Tool Context & Specifications</h2>
-              <div class="tools-spec-grid">
-                <div class="tool-spec-card">
-                  <h4>Pistol Grip Torque Wrench (PGT)</h4>
-                  <p>Computerized aerospace micro-torque driver. Prevents thread stripping in zero-g flight alloys. Required Torque: 30 N·m.</p>
-                </div>
-                <div class="tool-spec-card">
-                  <h4>Alignment Guide Pins</h4>
-                  <p>Long guide rods that ensure blind-mate blind electrical connectors seat cleanly without bent pins.</p>
-                </div>
-                <div class="tool-spec-card">
-                  <h4>Drive Latch Hex Key (5mm)</h4>
-                  <p>Non-magnetic Beryllium-Copper alloy wrench to prevent magnetic interference with Hubble's star trackers.</p>
-                </div>
-                <div class="tool-spec-card">
-                  <h4>Thermal Damper Clip</h4>
-                  <p>Viscoelastic polymer and titanium dampening collar designed to absorb rapid day/night thermal contractions.</p>
-                </div>
+              <div class="paper-tool-card">
+                <div class="paper-tool-name">Drive Latch Hex Key (5mm)</div>
+                <div class="paper-tool-spec">BERYLLIUM-COPPER NON-MAGNETIC ALLOY</div>
+                <p class="paper-tool-p">Eliminates stray magnetic interference with Hubble's sensitive attitude star trackers.</p>
+              </div>
+              <div class="paper-tool-card">
+                <div class="paper-tool-name">Thermal Damper Clip</div>
+                <div class="paper-tool-spec">CRYO-RATED VISCOELASTIC DAMPER</div>
+                <p class="paper-tool-p">Absorbs high-frequency thermal snap resonance during day/night orbital transitions.</p>
               </div>
             </div>
           </div>
@@ -759,28 +774,24 @@
   </div>
 
   <!-- =========================================================================
-       MODAL 4: MECHANICAL WORKBENCH STATION (On Desk 01)
+       MODAL 4: MECHANICAL WORKBENCH STATION (Figma Node 414:69)
        ========================================================================= -->
   <div id="modalWorkbench" class="facility-modal-backdrop hidden" aria-hidden="true">
-    <div class="facility-modal-window modal-workbench-interactive">
-      <div class="modal-header">
-        <div class="modal-badge-title">
-          <span class="modal-dot workbench-dot"></span>
-          <span>MECHANICAL DEPARTMENT // ESD ASSEMBLY WORKBENCH</span>
-        </div>
-        <div class="wb-nav-tabs">
-          <button class="wb-nav-tab active" id="tabSubtask01">[SUB-TSK-M-01] 3D GYROSCOPE ASSEMBLY</button>
-          <button class="wb-nav-tab" id="tabSubtask02">[SUB-TSK-M-02] SADM SOLAR DRIVE</button>
-        </div>
-        <div class="wb-modal-actions">
-          <button id="btnWbRestart" class="hud-action-pill-btn restart" title="Restart Mission from Scratch" aria-label="Restart Mission">
+    <div class="facility-modal-window modal-workbench-figma">
+      
+      <!-- TOP HEADER (Figma 414:50, 414:103, 414:105, 414:135, 414:144) -->
+      <div class="wb-figma-top-bar">
+        <div class="wb-figma-top-left">Workbench</div>
+        <div class="wb-figma-top-title">Mechanical Department</div>
+        <div class="wb-figma-top-actions">
+          <button id="btnWbRestart" class="wb-figma-btn restart" title="Restart Mission from Scratch" aria-label="Restart Mission">
             <svg class="hud-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
               <path d="M3 3v5h5"></path>
             </svg>
             <span>RESTART</span>
           </button>
-          <button id="btnWbQuit" class="hud-action-pill-btn quit" title="Quit to Main Menu" aria-label="Quit to Main Menu">
+          <button id="btnWbQuit" class="wb-figma-btn quit" title="Quit to Main Menu" aria-label="Quit to Main Menu">
             <svg class="hud-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
               <polyline points="16 17 21 12 16 7"></polyline>
@@ -788,30 +799,63 @@
             </svg>
             <span>QUIT</span>
           </button>
+          <button class="wb-figma-close-btn" id="btnCloseWorkbenchModal" aria-label="Close Modal">&times;</button>
         </div>
-        <button class="modal-close-btn" id="btnCloseWorkbenchModal" aria-label="Close Modal">&times;</button>
       </div>
 
-      <div class="modal-content wb-modal-body">
-        <!-- VIEW 1: Interactive 3D Assembly Bay for Subtask 01 -->
+      <!-- SUB-HEADER TAB BAR (Figma 414:107, 414:109, 414:111, 414:113) -->
+      <div class="wb-figma-sub-tabs">
+        <button class="wb-figma-sub-tab active" id="tabSubtask01">
+          <span>Gyro Assembly</span>
+        </button>
+        <button class="wb-figma-sub-tab" id="tabSubtask02">
+          <span>SADM Solar Drive</span>
+        </button>
+      </div>
+
+      <!-- 3D SIMULATION VIEWPORT WRAPPER -->
+      <div class="wb-figma-viewport-wrapper">
+        <!-- VIEW 1: Subtask 01 Gyroscope Assembly -->
         <div id="wbViewSubtask01" class="wb-subtask-view active">
           <div id="wb3dCanvasContainer" class="wb3d-viewport-container">
-            <!-- 3D Canvas, Task Panel, PGT Mini-HUD, and Circular Timing Gauge rendered by Workbench3D -->
-          </div>
-
-          <!-- Bottom Requisition Status Footer -->
-          <div class="wb-subtask-footer">
-            <div class="wb-footer-status">
-              <span class="status-indicator-dot" id="wbGyroOverallDot"></span>
-              <span id="gyroPartStatus">3D ASSEMBLY BAY ACTIVE</span>
-            </div>
-            <div class="wb-req-tags">
-              <span class="req-tag" id="reqGyroPart">RSU-02 CANISTER</span>
-              <span class="req-tag" id="reqPGTTool">PGT WRENCH [P]</span>
-              <span class="req-tag" id="reqGuidePins">ALIGNMENT PINS [A]</span>
-            </div>
+            <!-- 3D Canvas, Step HUD, Tool Shelf, and Timing Gauge rendered by Workbench3D -->
           </div>
         </div>
+
+        <!-- VIEW 2: Subtask 02 SADM Solar Drive -->
+        <div id="wbViewSubtask02" class="wb-subtask-view">
+          <div id="sadm3dCanvasContainer" class="wb3d-viewport-container">
+            <!-- SADM 3D Canvas, Step HUD, Tool Shelf, and Hex Latch Controls rendered by SADM3D -->
+          </div>
+        </div>
+      </div>
+
+      <!-- LOWER FOOTER COLUMNS (Figma 414:122, 414:124, 414:126, 414:129, 414:131, 414:133) -->
+      <div class="wb-figma-lower-footer">
+        <!-- Lower Left Controls -->
+        <div class="wb-figma-footer-left">
+          <!-- Box 1: Mode Switcher [ Reverse | Unbolt ] -->
+          <div class="wb-figma-mode-box" id="wbFooterModeBox">
+            <button class="wb-arrow-btn" id="btnWbModePrev" title="Previous Mode">◄</button>
+            <span class="wb-mode-text" id="wbFooterModeText">[ Reverse | Unbolt ]</span>
+            <button class="wb-arrow-btn" id="btnWbModeNext" title="Next Mode">►</button>
+          </div>
+          <!-- Box 2: Torque Limit Readout -->
+          <div class="wb-figma-torque-box" id="wbFooterTorqueBox">
+            <span class="wb-torque-label">Torque Limit :</span>
+            <span class="wb-torque-val" id="wbFooterTorqueVal">30 N-m</span>
+          </div>
+        </div>
+
+        <!-- Lower Center / Right: ERROR & CALM STATUS COLUMN -->
+        <div class="wb-figma-error-column" id="wbLowerErrorCol">
+          <span class="wb-error-icon" id="wbErrorIcon">●</span>
+          <span class="wb-error-message" id="wbLowerErrorMsg">SYSTEM READY // ESD BENCH CALIBRATED</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
 
         <!-- VIEW 2: Subtask 02 3D SADM Station -->
         <div id="wbViewSubtask02" class="wb-subtask-view hidden">

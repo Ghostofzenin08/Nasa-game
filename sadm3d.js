@@ -812,8 +812,11 @@ class Sadm3D {
   // -------------------------------------------------------------
   // DOM OVERLAYS & HUD
   // -------------------------------------------------------------
+  // -------------------------------------------------------------
+  // DOM OVERLAYS & HUD (Figma Node 414:69)
+  // -------------------------------------------------------------
   createDomOverlays() {
-    // 0. Requisition Alert Banner (Top-Center)
+    // 0. Requisition Alert Banner
     this.ui.reqBanner = document.createElement('div');
     this.ui.reqBanner.className = 'wb3d-requisition-banner hidden';
     this.ui.reqBanner.id = 'sadmReqBanner';
@@ -834,128 +837,168 @@ class Sadm3D {
       });
     }
 
-    // 1. Task Progress Panel (Top-Left)
+    // 1. Task Progress Card (Top-Left of 3D Canvas, Figma 414:159)
     this.ui.taskPanel = document.createElement('div');
-    this.ui.taskPanel.className = 'wb3d-task-panel';
+    this.ui.taskPanel.className = 'wb-figma-step-card';
     this.container.appendChild(this.ui.taskPanel);
 
-    // 2. Feedback Alert Pill (Top-Center)
-    this.ui.alertPill = document.createElement('div');
-    this.ui.alertPill.className = 'wb3d-alert-pill hidden';
-    this.container.appendChild(this.ui.alertPill);
-
-    // 3. Cranking Mini-HUD for Step 1
-    this.ui.crankHud = document.createElement('div');
-    this.ui.crankHud.className = 'wb3d-pgt-hud';
-    this.ui.crankHud.innerHTML = `
-      <div class="pgt-hud-header">
-        <span class="pgt-title">DRIVE LATCH SERVICING</span>
-        <span class="pgt-status-badge" id="sadmLatchBadge">SLIPPING</span>
-      </div>
-      <div class="pgt-hud-screen">
-        <div class="pgt-row">
-          <span class="pgt-lbl">TOOL:</span>
-          <span class="pgt-val highlight" id="sadmToolVal">HEX KEY 5mm</span>
+    // 2. Right-Side Tools Shelf (Figma 414:161)
+    this.ui.toolShelf = document.createElement('div');
+    this.ui.toolShelf.className = 'wb-figma-tool-shelf';
+    this.ui.toolShelf.id = 'sadmFigmaToolShelf';
+    this.ui.toolShelf.innerHTML = `
+      <div class="wb-figma-tool-card" id="cardToolSadmHex" data-tool="hex" title="5mm Drive Latch Hex Key [Hotkey H]">
+        <div class="tool-img-box">
+          <img src="assets/images/Drive Latch Hex Key.png" alt="5mm Hex Key">
         </div>
-        <div class="pgt-row">
-          <span class="pgt-lbl">LATCH ENGAGEMENT:</span>
-          <span class="pgt-val" id="sadmCrankPct">0%</span>
-        </div>
+        <span class="tool-key-tag">H</span>
       </div>
-      <div class="pgt-hud-footer">
-        <button class="wb3d-btn" id="btnSadmEquipHex">EQUIP HEX KEY [H]</button>
+      <div class="wb-figma-tool-card" id="cardToolSadmDamper" data-tool="clip" title="Thermal Damper Clip [Hotkey D]">
+        <div class="tool-img-box">
+          <img src="assets/images/Thermal Damper Clip.png" alt="Damper Clip">
+        </div>
+        <span class="tool-key-tag">D</span>
       </div>
     `;
-    this.container.appendChild(this.ui.crankHud);
+    this.container.appendChild(this.ui.toolShelf);
 
-    // 4. Tool Dock at Bottom-Right
-    this.ui.toolBar = document.createElement('div');
-    this.ui.toolBar.className = 'wb3d-bottom-tools';
-    this.ui.toolBar.innerHTML = `
-      <button class="wb3d-tool-chip" id="chipSadmHex">
-        <span class="tool-key">H</span>
-        <span class="tool-name">HEX KEY (5mm)</span>
-      </button>
-      <button class="wb3d-tool-chip" id="chipSadmDamper">
-        <span class="tool-key">C</span>
-        <span class="tool-name">DAMPER CLIP</span>
-      </button>
-    `;
-    this.container.appendChild(this.ui.toolBar);
+    // Wire clicks on tool cards
+    const cardHex = this.ui.toolShelf.querySelector('#cardToolSadmHex');
+    const cardDamper = this.ui.toolShelf.querySelector('#cardToolSadmDamper');
 
-    // Wire buttons
-    const btnEquipHex = this.ui.crankHud.querySelector('#btnSadmEquipHex');
-    const chipHex = this.ui.toolBar.querySelector('#chipSadmHex');
-    const chipDamper = this.ui.toolBar.querySelector('#chipSadmDamper');
+    if (cardHex) {
+      cardHex.addEventListener('click', () => {
+        const hasHex = (typeof window.hasPurchasedTool === 'function') ? window.hasPurchasedTool('hex') : true;
+        if (!hasHex) {
+          this.showAlert("Warning : Please purchase 5mm Drive Latch Hex Key from Marketplace first!", true);
+          this.playErrorBuzz();
+          return;
+        }
+        this.equipHexKey();
+      });
+    }
 
-    if (btnEquipHex) btnEquipHex.addEventListener('click', () => this.equipHexKey());
-    if (chipHex) chipHex.addEventListener('click', () => this.equipHexKey());
-    if (chipDamper) chipDamper.addEventListener('click', () => this.equipDamperClip());
+    if (cardDamper) {
+      cardDamper.addEventListener('click', () => {
+        const hasDamper = (typeof window.hasPurchasedTool === 'function') ? window.hasPurchasedTool('clip') : true;
+        if (!hasDamper) {
+          this.showAlert("Warning : Please purchase Thermal Damper Clip from Marketplace first!", true);
+          this.playErrorBuzz();
+          return;
+        }
+        this.equipDamperClip();
+      });
+    }
   }
 
   updateTaskPanel() {
     if (!this.ui.taskPanel) return;
 
-    let stepTitle = '';
-    let stepDesc = '';
-    let stepPills = `
-      <div class="task-step-pill ${this.currentStep === 1 ? 'active' : (this.currentStep > 1 ? 'done' : '')}">
-        01: LATCH HEX CRANK
-      </div>
-      <div class="task-step-pill ${this.currentStep === 2 ? 'active' : (this.currentStep > 2 ? 'done' : '')}">
-        02: THERMAL DAMPER
-      </div>
-      <div class="task-step-pill ${this.currentStep === 3 ? 'active' : (this.isComplete ? 'done' : '')}">
-        03: CALIBRATION
-      </div>
-    `;
+    let stepHeading = '';
+    let stepLines = '';
 
     if (this.currentStep === 1) {
-      stepTitle = 'STEP 1: SERVICING THE DRIVE LATCH';
-      if (!this.hexKeyInserted) {
-        stepDesc = `• Press <strong>[H]</strong> or click to pick up the <strong>Drive Latch Hex Key</strong>.<br>• Insert it into the central motorized drive shaft gear socket.`;
-      } else {
-        const pct = Math.floor(this.crankProgress * 100);
-        stepDesc = `• Click & DRAG or HOLD the Hex Key to <strong>crank clockwise</strong> until the internal gear tooth locks (${pct}% / 100%).`;
-      }
+      stepHeading = 'Servicing the Drive Latch';
+      const pct = Math.floor(this.crankProgress * 100);
+      stepLines = `
+        <div class="step-instruction-line">• Press [H] to Equip 5mm Drive Latch Hex Key</div>
+        <div class="step-instruction-line">• Insert Hex Key into drive shaft socket &amp; crank clockwise</div>
+        <div class="step-instruction-line">• Latch Engagement : <span class="step-count-badge">[ ${pct}% / 100% ]</span></div>
+      `;
     } else if (this.currentStep === 2) {
-      stepTitle = 'STEP 2: THERMAL DAMPER ATTACHMENT';
-      stepDesc = `• Pick up the <strong>Thermal Damper Clip [C]</strong>.<br>• Hover over the hinge joint to view the ghost outline.<br>• Click & HOLD to compress the clip, align over the structural seam, and RELEASE to snap tight!`;
+      stepHeading = 'Thermal Damper Attachment';
+      stepLines = `
+        <div class="step-instruction-line">• Press [D] to Equip Cryo-rated Thermal Damper Clip</div>
+        <div class="step-instruction-line">• Hover over hinge joint and click &amp; hold to compress clip</div>
+        <div class="step-instruction-line">• Release to snap tight around bi-stem structural seam</div>
+      `;
     } else if (this.currentStep === 3) {
-      stepTitle = 'STEP 3: CALIBRATION CHECK';
+      stepHeading = 'Synchronization Check';
       if (!this.toggleSwitchFlipped) {
-        stepDesc = `• Flip the red <strong>Toggle Switch</strong> on the front/side plate to verify synchronized non-slip rotation.`;
+        stepLines = `
+          <div class="step-instruction-line">• Flip front toggle switch to verify synchronized rotation</div>
+        `;
       } else {
-        stepDesc = `<span style="color: #10b981; font-weight: 700;">✓ DRIVE SYNCHRONIZED: Zero-slip rotation confirmed. Amber warning extinguished!</span>`;
+        stepLines = `
+          <div class="step-instruction-line" style="color: #10b981; font-weight: 700;">✓ Synchronized 360° solar tracking verified! Zero jitter confirmed.</div>
+        `;
       }
     }
 
     if (this.isComplete) {
-      stepTitle = 'TASK SUITE 02 COMPLETE!';
-      stepDesc = `<span style="color: #10b981; font-weight: 700;">✓ Solar Array Drive Mechanism serviced, stabilized with Thermal Damper, and verified!</span>`;
+      stepHeading = 'SADM Assembly Complete!';
+      stepLines = `<div class="step-instruction-line" style="color: #10b981; font-weight: 700;">✓ Solar Array Drive Mechanism serviced, stabilized, and verified!</div>`;
     }
 
     this.ui.taskPanel.innerHTML = `
-      <div class="task-header-row">
-        <span class="task-code">[SUB-TSK-M-02]</span>
-        <span class="task-title">${stepTitle}</span>
-      </div>
-      <div class="task-steps-bar">${stepPills}</div>
-      <div class="task-instructions">${stepDesc}</div>
+      <div class="step-title-line">Step ${this.currentStep} : ${stepHeading}</div>
+      ${stepLines}
     `;
+
+    this.updateToolShelf();
   }
 
-  showAlert(msg) {
-    if (!this.ui.alertPill) return;
-    this.ui.alertPill.innerHTML = `<span>⚠️ ${msg}</span>`;
-    this.ui.alertPill.classList.remove('hidden');
-    this.ui.alertPill.classList.add('shake-anim');
+  updateToolShelf() {
+    if (!this.ui.toolShelf) return;
+    const cardHex = this.ui.toolShelf.querySelector('#cardToolSadmHex');
+    const cardDamper = this.ui.toolShelf.querySelector('#cardToolSadmDamper');
+    if (!cardHex || !cardDamper) return;
 
-    clearTimeout(this.alertTimeout);
-    this.alertTimeout = setTimeout(() => {
-      this.ui.alertPill.classList.add('hidden');
-      this.ui.alertPill.classList.remove('shake-anim');
-    }, 2800);
+    const hasTool = (id) => {
+      if (typeof window.hasPurchasedTool === 'function') return window.hasPurchasedTool(id);
+      const gs = window.getNasaGameState ? window.getNasaGameState() : null;
+      return !!(gs && gs.inventory && gs.inventory[id]);
+    };
+
+    const hasHex = hasTool('hex');
+    const hasDamper = hasTool('clip');
+
+    // Purchased vs Locked
+    cardHex.classList.toggle('locked', !hasHex);
+    cardDamper.classList.toggle('locked', !hasDamper);
+
+    const tagHex = cardHex.querySelector('.tool-key-tag');
+    const tagDamper = cardDamper.querySelector('.tool-key-tag');
+    if (tagHex) tagHex.textContent = hasHex ? (this.hexKeyEquipped ? 'EQUIPPED' : 'H') : 'BUY';
+    if (tagDamper) tagDamper.textContent = hasDamper ? (this.damperClipEquipped ? 'EQUIPPED' : 'D') : 'BUY';
+
+    // Equipped state
+    cardHex.classList.toggle('equipped', this.hexKeyEquipped);
+    cardDamper.classList.toggle('equipped', this.damperClipEquipped);
+
+    // SPECIFICATION: "if selected by task then glow of outline on tool"
+    if (this.currentStep === 1) {
+      cardHex.classList.add('task-selected-glow');
+      cardDamper.classList.remove('task-selected-glow');
+    } else if (this.currentStep === 2) {
+      cardHex.classList.remove('task-selected-glow');
+      cardDamper.classList.add('task-selected-glow');
+    } else {
+      cardHex.classList.remove('task-selected-glow');
+      cardDamper.classList.remove('task-selected-glow');
+    }
+  }
+
+  showAlert(message, isError = true) {
+    const col = document.getElementById('wbLowerErrorCol');
+    const msg = document.getElementById('wbLowerErrorMsg');
+    const icon = document.getElementById('wbErrorIcon');
+
+    if (msg) {
+      msg.textContent = message;
+    }
+    if (col) {
+      col.className = 'wb-figma-error-column';
+      if (isError) {
+        col.classList.add('error', 'shake');
+        if (icon) icon.textContent = '⚠️';
+        clearTimeout(this.errorShakeTimer);
+        this.errorShakeTimer = setTimeout(() => col.classList.remove('shake'), 450);
+      } else {
+        col.classList.add('success');
+        if (icon) icon.textContent = '✓';
+      }
+    }
   }
 
   // -------------------------------------------------------------
