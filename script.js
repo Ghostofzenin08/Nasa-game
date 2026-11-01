@@ -545,7 +545,19 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   window.getNasaGameState = () => gameState;
   window.hasPurchasedTool = (toolId) => {
-    return !!(gameState.purchased?.[toolId] || gameState.elecPurchased?.[toolId] || gameState.inventory?.[toolId] || gameState.elecInventory?.[toolId] || (gameState.playerFrame && gameState.playerFrame.includes(toolId)) || (gameState.elecPlayerFrame && gameState.elecPlayerFrame.includes(toolId)));
+    const id = toolId === 'clip' ? 'damper' : toolId;
+    return !!(
+      gameState.purchased?.[id] ||
+      gameState.purchased?.[toolId] ||
+      gameState.elecPurchased?.[id] ||
+      gameState.elecPurchased?.[toolId] ||
+      gameState.inventory?.[id] ||
+      gameState.inventory?.[toolId] ||
+      gameState.elecInventory?.[id] ||
+      gameState.elecInventory?.[toolId] ||
+      (gameState.playerFrame && (gameState.playerFrame.includes(id) || gameState.playerFrame.includes(toolId))) ||
+      (gameState.elecPlayerFrame && (gameState.elecPlayerFrame.includes(id) || gameState.elecPlayerFrame.includes(toolId)))
+    );
   };
 
   let lastSavedFacilityPlayer = null;
@@ -1020,15 +1032,20 @@ document.addEventListener('DOMContentLoaded', () => {
     if (targetModal) {
       targetModal.classList.remove('hidden');
 
-      // Refresh specific content
-      if (modalKey === 'computer') updateSessionSheetUI();
-      else if (modalKey === 'laptop') renderMarketplace();
-      else if (modalKey === 'papers') {
+      // Refresh specific content and ensure active department matches station
+      if (modalKey === 'computer') {
+        setDepartment('mechanical');
+        updateSessionSheetUI();
+      } else if (modalKey === 'laptop') {
+        setDepartment('mechanical');
+        renderMarketplace();
+      } else if (modalKey === 'papers') {
+        setDepartment('mechanical');
         gameState.papersChecked = true;
         updateMissionChecklistUI();
         autoSaveGame();
-      }
-      else if (modalKey === 'workbench') {
+      } else if (modalKey === 'workbench') {
+        setDepartment('mechanical');
         updateWorkbenchUI();
         const view02 = document.getElementById('wbViewSubtask02');
         if (view02 && !view02.classList.contains('hidden')) {
@@ -1036,15 +1053,19 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
           initOrResizeWorkbench3D();
         }
-      }
-      else if (modalKey === 'computer_elec') updateSessionSheetElecUI();
-      else if (modalKey === 'laptop_elec') renderMarketplaceElec();
-      else if (modalKey === 'papers_elec') {
+      } else if (modalKey === 'computer_elec') {
+        setDepartment('electronic');
+        updateSessionSheetElecUI();
+      } else if (modalKey === 'laptop_elec') {
+        setDepartment('electronic');
+        renderMarketplaceElec();
+      } else if (modalKey === 'papers_elec') {
+        setDepartment('electronic');
         gameState.elecPapersChecked = true;
         updateMissionChecklistUI();
         autoSaveGame();
-      }
-      else if (modalKey === 'workbench_elec') {
+      } else if (modalKey === 'workbench_elec') {
+        setDepartment('electronic');
         updateElecWorkbenchUI();
         initOrResizeElectronicsWorkbench3D();
       }
@@ -1067,6 +1088,13 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('facilityInteract', (e) => {
     const detail = e.detail || {};
     const type = detail.type;
+
+    // Automatically align department with whichever station the user interacts with
+    if (type && type.includes('_elec')) {
+      setDepartment('electronic');
+    } else if (type && ['computer', 'laptop', 'papers', 'workbench'].includes(type)) {
+      setDepartment('mechanical');
+    }
 
     // --- Mechanical Department (Desk 01) ---
     if (type === 'computer') {
@@ -1765,10 +1793,31 @@ document.addEventListener('DOMContentLoaded', () => {
       marketRemainingBudgetElec.textContent = `$${gameState.budget.toLocaleString()}`;
     }
 
+    // Always sync BOTH inventory caches with frame & purchases so workbenches never miss items
+    marketCatalog.forEach(it => {
+      gameState.inventory[it.id] = (gameState.playerFrame || []).includes(it.id) || !!gameState.purchased[it.id];
+    });
+    marketCatalogElec.forEach(it => {
+      gameState.elecInventory[it.id] = (gameState.elecPlayerFrame || []).includes(it.id) || !!gameState.elecPurchased[it.id];
+    });
+
+    // Update Player Frame department pills
+    const pillMech = document.getElementById('pillFrameMech');
+    const pillElec = document.getElementById('pillFrameElec');
+    const pillCountMech = document.getElementById('pillCountMech');
+    const pillCountElec = document.getElementById('pillCountElec');
+    const mechCount = (gameState.playerFrame || []).length;
+    const elecCount = (gameState.elecPlayerFrame || []).length;
+    if (pillCountMech) pillCountMech.textContent = `[${mechCount}/5]`;
+    if (pillCountElec) pillCountElec.textContent = `[${elecCount}/5]`;
+
+    const isElec = gameState.activeDept === 'electronic';
+    if (pillMech) pillMech.classList.toggle('active', !isElec);
+    if (pillElec) pillElec.classList.toggle('active', isElec);
+
     if (!playerFrameSlots) return;
     playerFrameSlots.innerHTML = '';
 
-    const isElec = gameState.activeDept === 'electronic';
     const activeFrame = isElec ? (gameState.elecPlayerFrame || []) : (gameState.playerFrame || []);
     const activeCatalog = isElec ? marketCatalogElec : marketCatalog;
 
@@ -1810,17 +1859,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
       playerFrameSlots.appendChild(slotEl);
     });
-
-    // Sync inventory map for workbench compatibility
-    if (isElec) {
-      marketCatalogElec.forEach(it => {
-        gameState.elecInventory[it.id] = (gameState.elecPlayerFrame || []).includes(it.id);
-      });
-    } else {
-      marketCatalog.forEach(it => {
-        gameState.inventory[it.id] = (gameState.playerFrame || []).includes(it.id);
-      });
-    }
   }
 
   // --- DROP INSTRUMENT ACTION (MECH) ---
@@ -1945,6 +1983,7 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast(`Acquired: ${item.shortName}. Frame is full (5/5) — use [R] to drop a tool to equip it.`, '⚠️');
     }
 
+    setDepartment('mechanical');
     renderMarketplace();
     updatePlayerFrameUI();
     updateWorkbenchUI();
@@ -1973,6 +2012,7 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast(`Acquired: ${item.shortName}. Frame is full (5/5) — use [R] to drop a tool to equip it.`, '⚠️');
     }
 
+    setDepartment('electronic');
     renderMarketplaceElec();
     updatePlayerFrameUI();
     updateElecWorkbenchUI();
@@ -2328,9 +2368,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 1. Gyro Requirements Tags in Footer
-    const hasGyro = gameState.inventory.gyro;
-    const hasPGT = gameState.inventory.pgt;
-    const hasPins = gameState.inventory.pins;
+    const hasGyro = window.hasPurchasedTool('gyro');
+    const hasPGT = window.hasPurchasedTool('pgt');
+    const hasPins = window.hasPurchasedTool('pins');
 
     if (reqGyroPart) reqGyroPart.classList.toggle('ready', hasGyro);
     if (reqPGTTool) reqPGTTool.classList.toggle('ready', hasPGT);
@@ -2349,9 +2389,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 2. SADM Requirements Tags in Footer
-    const hasSadm = gameState.inventory.sadm;
-    const hasHex = gameState.inventory.hex;
-    const hasDamper = gameState.inventory.damper;
+    const hasSadm = window.hasPurchasedTool('sadm');
+    const hasHex = window.hasPurchasedTool('hex');
+    const hasDamper = window.hasPurchasedTool('damper');
 
     if (reqSadmPart) reqSadmPart.classList.toggle('ready', hasSadm);
     if (reqHexKey) reqHexKey.classList.toggle('ready', hasHex);
@@ -2588,6 +2628,16 @@ document.addEventListener('DOMContentLoaded', () => {
   const chkSadmAssembly = document.getElementById('chkSadmAssembly');
   const chkSadmIcon = document.getElementById('chkSadmIcon');
   const btnFacilitySettings = document.getElementById('btnFacilitySettings');
+  const btnToggleCameraView = document.getElementById('btnToggleCameraView');
+  if (btnToggleCameraView) {
+    btnToggleCameraView.addEventListener('click', () => {
+      playClick();
+      if (facilityRoomInstance && typeof facilityRoomInstance.toggleCameraMode === 'function') {
+        facilityRoomInstance.toggleCameraMode();
+      }
+    });
+  }
+
   const btnFacilityRestart = document.getElementById('btnFacilityRestart');
   const btnFacilityQuit = document.getElementById('btnFacilityQuit');
   const btnWbRestart = document.getElementById('btnWbRestart');
@@ -2839,6 +2889,11 @@ document.addEventListener('DOMContentLoaded', () => {
   if (chipDeptMech) chipDeptMech.addEventListener('click', () => { playClick(); setDepartment('mechanical'); });
 
   // --- Mission Checklist Syncer ---
+  const pillFrameMech = document.getElementById('pillFrameMech');
+  const pillFrameElec = document.getElementById('pillFrameElec');
+  if (pillFrameMech) pillFrameMech.addEventListener('click', () => { playClick(); setDepartment('mechanical'); });
+  if (pillFrameElec) pillFrameElec.addEventListener('click', () => { playClick(); setDepartment('electronic'); });
+
   const chkCheckInElec = document.getElementById('chkCheckInElec');
   const chkCheckInElecIcon = document.getElementById('chkCheckInElecIcon');
   const chkPapersElec = document.getElementById('chkPapersElec');

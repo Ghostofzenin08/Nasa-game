@@ -880,7 +880,7 @@ class Sadm3D {
 
     if (cardDamper) {
       cardDamper.addEventListener('click', () => {
-        const hasDamper = (typeof window.hasPurchasedTool === 'function') ? window.hasPurchasedTool('clip') : true;
+        const hasDamper = (typeof window.hasPurchasedTool === 'function') ? window.hasPurchasedTool('damper') : true;
         if (!hasDamper) {
           this.showAlert("Warning : Please purchase Thermal Damper Clip from Marketplace first!", true);
           this.playErrorBuzz();
@@ -951,7 +951,7 @@ class Sadm3D {
     };
 
     const hasHex = hasTool('hex');
-    const hasDamper = hasTool('clip');
+    const hasDamper = hasTool('damper');
 
     // Purchased vs Locked
     cardHex.classList.toggle('locked', !hasHex);

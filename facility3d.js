@@ -32,6 +32,32 @@ class FacilityFPSRoom {
       radius: 0.38   // Tighter bounding cylinder for smooth navigation
     };
 
+    // Camera Focus Modes: 'third_person' (Character Focus) or 'first_person'
+    this.cameraMode = 'third_person';
+    this.cameraDistance = 2.4;
+    this.cameraHeightOffset = 1.65;
+    this.walkCycle = 0;
+    this.idleCycle = 0;
+
+    // Local Character Avatar & Rigged Bones
+    this.localAvatar = null;
+    this.avatarBones = {
+      head: null,
+      neck: null,
+      leftUpLeg: null,
+      rightUpLeg: null,
+      leftLeg: null,
+      rightLeg: null,
+      leftArm: null,
+      rightArm: null,
+      leftForeArm: null,
+      rightForeArm: null,
+      spine: null,
+      hips: null
+    };
+    this.initialBoneRot = {};
+    this.baseHipsY = 0.95;
+
     // Movement & navigation keys
     this.keys = {
       forward: false,
@@ -153,6 +179,9 @@ class FacilityFPSRoom {
 
     // --- 5. Controls & Events ---
     this.setupControls();
+
+    // --- 6. Load Character Avatar ---
+    this.loadLocalAvatarModel();
 
     window.addEventListener('resize', () => this.onWindowResize());
   }
@@ -1975,6 +2004,10 @@ class FacilityFPSRoom {
       if (code === 'KeyC' || key === 'c' || key === 'C') {
         this.keys.turnRight = true;
       }
+      // TOGGLE VIEW [V] (Character Focus / 1st Person)
+      if (code === 'KeyV' || key === 'v' || key === 'V') {
+        this.toggleCameraMode();
+      }
       // SPRINT
       if (e.shiftKey || code === 'ShiftLeft' || code === 'ShiftRight') {
         this.keys.sprint = true;
@@ -1984,6 +2017,18 @@ class FacilityFPSRoom {
         this.handleInteractKey();
       }
     });
+
+    // Mouse Wheel: Zoom in to First Person or zoom out to Third Person Focus
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      this.cameraDistance += (e.deltaY > 0 ? 0.35 : -0.35);
+      this.cameraDistance = Math.max(0.0, Math.min(4.5, this.cameraDistance));
+      if (this.cameraDistance < 0.6) {
+        if (this.cameraMode !== 'first_person') this.setCameraMode('first_person');
+      } else {
+        if (this.cameraMode !== 'third_person') this.setCameraMode('third_person');
+      }
+    }, { passive: false });
 
     // KEYUP: Reset states cleanly
     window.addEventListener('keyup', (e) => {
@@ -2120,10 +2165,94 @@ class FacilityFPSRoom {
       this.player.pos.z = newZ;
     }
 
-    this.camera.position.x = this.player.pos.x;
-    this.camera.position.z = this.player.pos.z;
-    this.camera.rotation.y = this.player.yaw;
-    this.camera.rotation.x = this.player.pitch;
+    // --- Character Avatar Position & Animation ---
+    if (this.localAvatar) {
+      this.localAvatar.position.set(this.player.pos.x, 0, this.player.pos.z);
+      this.localAvatar.rotation.y = this.player.yaw + Math.PI;
+
+      // 1. Head & Neck Movement according to mouse pitch look
+      if (this.avatarBones.head) {
+        const initHeadX = this.initialBoneRot['Head'] ? this.initialBoneRot['Head'].x : 0;
+        this.avatarBones.head.rotation.x = initHeadX - this.player.pitch * 0.75;
+      }
+      if (this.avatarBones.neck) {
+        const initNeckX = this.initialBoneRot['Neck'] ? this.initialBoneRot['Neck'].x : 0;
+        this.avatarBones.neck.rotation.x = initNeckX - this.player.pitch * 0.25;
+      }
+
+      // 2. Walking Movements Animation
+      const speed = Math.hypot(this.player.vel.x, this.player.vel.z);
+      const isMoving = speed > 0.001 || fwd !== 0 || strafe !== 0;
+
+      if (isMoving) {
+        this.walkCycle += delta * (this.keys.sprint ? 14 : 9.5);
+        const stride = this.keys.sprint ? 0.62 : 0.42;
+        const phase = Math.sin(this.walkCycle);
+
+        const b = this.avatarBones;
+        const inits = this.initialBoneRot;
+
+        // Thighs striding
+        if (b.leftUpLeg) b.leftUpLeg.rotation.x = (inits['LeftUpLeg']?.x || 0) + phase * stride;
+        if (b.rightUpLeg) b.rightUpLeg.rotation.x = (inits['RightUpLeg']?.x || 0) - phase * stride;
+
+        // Knee bending during step
+        if (b.leftLeg) b.leftLeg.rotation.x = (inits['LeftLeg']?.x || 0) + Math.max(0, -phase) * 0.55;
+        if (b.rightLeg) b.rightLeg.rotation.x = (inits['RightLeg']?.x || 0) + Math.max(0, phase) * 0.55;
+
+        // Arms natural swinging in counter-phase to legs
+        const armStride = this.keys.sprint ? 0.45 : 0.28;
+        if (b.leftArm) b.leftArm.rotation.x = (inits['LeftArm']?.x || 0) - phase * armStride;
+        if (b.rightArm) b.rightArm.rotation.x = (inits['RightArm']?.x || 0) + phase * armStride;
+
+        // Subtle hip height bounce
+        if (b.hips) b.hips.position.y = this.baseHipsY + Math.abs(Math.sin(this.walkCycle * 2)) * 0.025;
+      } else {
+        // Return smoothly to natural standing pose
+        const damp = 0.18;
+        const b = this.avatarBones;
+        const inits = this.initialBoneRot;
+        if (b.leftUpLeg) b.leftUpLeg.rotation.x += ((inits['LeftUpLeg']?.x || 0) - b.leftUpLeg.rotation.x) * damp;
+        if (b.rightUpLeg) b.rightUpLeg.rotation.x += ((inits['RightUpLeg']?.x || 0) - b.rightUpLeg.rotation.x) * damp;
+        if (b.leftLeg) b.leftLeg.rotation.x += ((inits['LeftLeg']?.x || 0) - b.leftLeg.rotation.x) * damp;
+        if (b.rightLeg) b.rightLeg.rotation.x += ((inits['RightLeg']?.x || 0) - b.rightLeg.rotation.x) * damp;
+        if (b.leftArm) b.leftArm.rotation.x += ((inits['LeftArm']?.x || 0) - b.leftArm.rotation.x) * damp;
+        if (b.rightArm) b.rightArm.rotation.x += ((inits['RightArm']?.x || 0) - b.rightArm.rotation.x) * damp;
+        if (b.hips) b.hips.position.y += (this.baseHipsY - b.hips.position.y) * damp;
+
+        // Idle breathing motion
+        this.idleCycle += delta * 2.0;
+        if (b.spine) {
+          b.spine.rotation.x = (inits['Spine']?.x || 0) + Math.sin(this.idleCycle) * 0.015;
+        }
+      }
+    }
+
+    // --- Camera Positioning (Third Person Character Focus vs First Person) ---
+    if (this.cameraMode === 'third_person') {
+      const pitchClamped = Math.max(-0.62, Math.min(0.65, this.player.pitch));
+      const horizDist = this.cameraDistance * Math.cos(pitchClamped);
+      const vertDist = this.cameraDistance * Math.sin(pitchClamped);
+
+      let camX = this.player.pos.x + Math.sin(this.player.yaw) * horizDist;
+      let camZ = this.player.pos.z + Math.cos(this.player.yaw) * horizDist;
+      let camY = Math.max(0.45, this.cameraHeightOffset - vertDist);
+
+      // Clamp inside cleanroom walls so camera never clips outside perimeter
+      const boundX = (this.room.width / 2) - 0.35;
+      const boundZ = (this.room.depth / 2) - 0.35;
+      camX = Math.max(-boundX, Math.min(boundX, camX));
+      camZ = Math.max(-boundZ, Math.min(boundZ, camZ));
+
+      this.camera.position.set(camX, camY, camZ);
+      this.camera.lookAt(this.player.pos.x, 1.45, this.player.pos.z);
+      if (this.localAvatar) this.localAvatar.visible = true;
+    } else {
+      this.camera.position.set(this.player.pos.x, this.player.height, this.player.pos.z);
+      this.camera.rotation.y = this.player.yaw;
+      this.camera.rotation.x = this.player.pitch;
+      if (this.localAvatar) this.localAvatar.visible = false;
+    }
 
     // Check interaction proximity with desk items and center table
     this.checkInteractiveProximity();
@@ -2823,6 +2952,122 @@ class FacilityFPSRoom {
       }
     }
     this.remotePlayers.clear();
+  }
+
+  // --- Load Local 3D Character Avatar (ReadyPlayerMe glTF Model) ---
+  loadLocalAvatarModel() {
+    const gltfLoaderClass = window.THREE?.GLTFLoader || THREE.GLTFLoader;
+    const dracoLoaderClass = window.THREE?.DRACOLoader || THREE.DRACOLoader;
+
+    if (typeof gltfLoaderClass === 'undefined') {
+      setTimeout(() => this.loadLocalAvatarModel(), 80);
+      return;
+    }
+
+    const loader = new gltfLoaderClass();
+    if (typeof dracoLoaderClass !== 'undefined') {
+      const dracoLoader = new dracoLoaderClass();
+      const dracoPath = (window.location.protocol === 'file:')
+        ? 'assets/js/draco/'
+        : 'https://www.gstatic.com/draco/versioned/decoders/1.4.3/';
+      dracoLoader.setDecoderPath(dracoPath);
+      loader.setDRACOLoader(dracoLoader);
+    }
+
+    const primaryUrl = '3D-assets/free-avatar-for-iclone/source/Asfandyar.glb';
+    const fallbackUrl = '3D-assets/nancy-wheeler/source/64de1345c603b299c004f2d6.glb';
+
+    const onModelSuccess = (gltf) => {
+      const model = gltf.scene;
+      model.scale.set(1.0, 1.0, 1.0);
+
+      model.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+          if (child.material) {
+            child.material.roughness = Math.max(0.3, child.material.roughness || 0.5);
+          }
+        }
+        if (child.isBone) {
+          const name = child.name;
+          if (name === 'Head') this.avatarBones.head = child;
+          else if (name === 'Neck') this.avatarBones.neck = child;
+          else if (name === 'LeftUpLeg') this.avatarBones.leftUpLeg = child;
+          else if (name === 'RightUpLeg') this.avatarBones.rightUpLeg = child;
+          else if (name === 'LeftLeg') this.avatarBones.leftLeg = child;
+          else if (name === 'RightLeg') this.avatarBones.rightLeg = child;
+          else if (name === 'LeftArm') this.avatarBones.leftArm = child;
+          else if (name === 'RightArm') this.avatarBones.rightArm = child;
+          else if (name === 'Spine' || name === 'Spine1') this.avatarBones.spine = child;
+          else if (name === 'Hips') {
+            this.avatarBones.hips = child;
+            this.baseHipsY = child.position.y;
+          }
+          this.initialBoneRot[name] = child.rotation.clone();
+        }
+      });
+
+      this.localAvatar = model;
+      this.localAvatar.position.set(this.player.pos.x, 0, this.player.pos.z);
+      this.localAvatar.rotation.y = this.player.yaw + Math.PI;
+      this.scene.add(this.localAvatar);
+      console.log('[3D FACILITY] 3D Character Avatar loaded successfully!');
+      this.updateCameraViewButtonUI();
+    };
+
+    loader.load(
+      primaryUrl,
+      onModelSuccess,
+      undefined,
+      (err1) => {
+        console.warn('[3D FACILITY] Could not load Asfandyar.glb, trying Nancy Wheeler:', err1);
+        loader.load(
+          fallbackUrl,
+          onModelSuccess,
+          undefined,
+          (err2) => {
+            console.warn('[3D FACILITY] Falling back to procedural engineer avatar:', err2);
+            this.spawnProceduralLocalAvatar();
+          }
+        );
+      }
+    );
+  }
+
+  spawnProceduralLocalAvatar() {
+    const { avatarGroup } = this.createWorkerAvatarMesh('You (Astronaut)');
+    this.localAvatar = avatarGroup;
+    this.localAvatar.position.set(this.player.pos.x, 0, this.player.pos.z);
+    this.localAvatar.rotation.y = this.player.yaw + Math.PI;
+    this.scene.add(this.localAvatar);
+  }
+
+  // --- View Toggle Controller ---
+  toggleCameraMode() {
+    this.setCameraMode(this.cameraMode === 'third_person' ? 'first_person' : 'third_person');
+  }
+
+  setCameraMode(mode) {
+    this.cameraMode = mode;
+    if (mode === 'third_person') {
+      this.cameraDistance = Math.max(1.8, this.cameraDistance);
+      if (this.localAvatar) this.localAvatar.visible = true;
+    } else {
+      if (this.localAvatar) this.localAvatar.visible = false;
+    }
+    this.updateCameraViewButtonUI();
+  }
+
+  updateCameraViewButtonUI() {
+    const btn = document.getElementById('btnToggleCameraView');
+    const label = document.getElementById('btnToggleCameraViewText');
+    if (btn) {
+      btn.classList.toggle('first-person', this.cameraMode === 'first_person');
+    }
+    if (label) {
+      label.textContent = this.cameraMode === 'third_person' ? '3RD PERSON [V]' : '1ST PERSON [V]';
+    }
   }
 
 }
