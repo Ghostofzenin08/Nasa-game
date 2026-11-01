@@ -4431,3 +4431,34 @@ html, body {
   0%, 100% { box-shadow: 0 0 12px rgba(16, 185, 129, 0.4); transform: scale(1); }
   50% { box-shadow: 0 0 24px rgba(16, 185, 129, 0.85); transform: scale(1.02); }
 }
+
+.obj-facility-tag {
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 700;
+  color: #00f0ff;
+  letter-spacing: 1.5px;
+  padding: 4px 10px;
+  background: rgba(0, 240, 255, 0.1);
+  border: 1px solid rgba(0, 240, 255, 0.35);
+  border-radius: 4px;
+}
+
+.hud-active-dept-display {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 700;
+  color: #38bdf8;
+  letter-spacing: 1.2px;
+}
+
+.hud-active-dept-display .dept-dot {
+  color: #10b981;
+  font-size: 10px;
+}

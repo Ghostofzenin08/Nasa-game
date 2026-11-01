@@ -2753,6 +2753,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (chkListElec) chkListElec.classList.toggle('hidden', !isElec);
     if (chkListMech) chkListMech.classList.toggle('hidden', isElec);
 
+    // Update HUD active department title
+    const activeDeptTitle = document.getElementById('hudActiveDeptTitle');
+    if (activeDeptTitle) {
+      activeDeptTitle.textContent = isElec ? 'DEPARTMENT: ELECTRONIC [DESK 02]' : 'DEPARTMENT: MECHANICAL [DESK 01]';
+    }
+
     updateMissionChecklistUI();
     updatePlayerFrameUI();
     if (facilityRoomInstance && facilityRoomInstance.updateMissionVisuals) {

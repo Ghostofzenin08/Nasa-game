@@ -338,42 +338,22 @@
         <div class="objective-card-surface">
           <div class="obj-header-row">
             <span class="obj-level-tag">LEVEL 1 : APPRENTICE</span>
-            <div class="obj-dept-selector">
-              <button type="button" class="obj-dept-chip active" id="chipDeptElec">ELECTRONIC DEPARTMENT (DESK 02)</button>
-              <button type="button" class="obj-dept-chip" id="chipDeptMech">MECHANICAL DEPARTMENT (DESK 01)</button>
-            </div>
+            <span class="obj-facility-tag">NASA GSFC // CLEANROOM TESTING CHAMBER</span>
           </div>
 
-          <!-- Electronic Department Description (Default) -->
-          <div id="objDescElec" class="obj-desc-block">
-            <h2 class="obj-mission-heading">Hubble Space Telescope Electronic Commissioning & Servicing</h2>
+          <!-- Unified Objective Mission Briefing -->
+          <div id="objDescMain" class="obj-desc-block">
+            <h2 class="obj-mission-heading">Hubble Space Telescope Commissioning & Servicing Mission</h2>
             <p class="obj-mission-body">
-              You are assigned to the Cleanroom Facility to take control of the Electronic Department.
-              Your scope shifts focus to digital circuitry, logic paths, and cable routing.
-              As an electrical apprentice, check in at the Computer Terminal on Desk 02, procure flight-grade components
-              (gold ribbon cables, PCBs, multimeter probes) from the Marketplace Laptop, execute the DF-224 core computer hot-swap,
-              and calibrate the Fine Guidance Sensor (FGS) electronics and signal waveforms.
+              You are assigned to the Cleanroom Facility to service and commission the Hubble Space Telescope subsystems.
+              As an apprentice engineer, your workflow is hands-on: walk up to either <strong>Desk 01 (Mechanical Department - East Wall)</strong>
+              or <strong>Desk 02 (Electronic Department - West Wall)</strong> and check in at the Computer Terminal. Check-in automatically
+              authorizes your station terminal, activates your department tasks, and connects your tool requisition frame.
             </p>
             <div class="obj-stats-row">
-              <div class="obj-stat"><span class="obj-lbl">Target:</span> DF-224 Core & FGS Sensor</div>
-              <div class="obj-stat"><span class="obj-lbl">Allocated Budget:</span> $150,000</div>
-              <div class="obj-stat"><span class="obj-lbl">Station:</span> Desk No. 02 (West Wall)</div>
-            </div>
-          </div>
-
-          <!-- Mechanical Department Description -->
-          <div id="objDescMech" class="obj-desc-block hidden">
-            <h2 class="obj-mission-heading">Hubble Space Telescope Commissioning & Servicing</h2>
-            <p class="obj-mission-body">
-              You are assigned to the Cleanroom Facility to take control of the Mechanical Department.
-              Senior engineers have completed the primary optical metering truss and main mirrors. 
-              As an apprentice engineer, your objective is to check in at the terminal, study the research papers,
-              procure the required tools and components, and assemble the rate gyroscope module and solar array drive mechanism.
-            </p>
-            <div class="obj-stats-row">
-              <div class="obj-stat"><span class="obj-lbl">Target:</span> HST Subsystems</div>
-              <div class="obj-stat"><span class="obj-lbl">Allocated Budget:</span> $150,000</div>
-              <div class="obj-stat"><span class="obj-lbl">Station:</span> Desk No. 01 (East Wall)</div>
+              <div class="obj-stat"><span class="obj-lbl">Target:</span> HST Avionics & Mechanical Subsystems</div>
+              <div class="obj-stat"><span class="obj-lbl">Allocated Budget:</span> $150,000.00</div>
+              <div class="obj-stat"><span class="obj-lbl">Stations:</span> Desk 01 (East) & Desk 02 (West)</div>
             </div>
           </div>
         </div>
@@ -458,9 +438,9 @@
 
       <!-- Mission & Tasks Checklist (Top Right) -->
       <div class="hud-mission-panel">
-        <div class="hud-dept-switch-row">
-          <button type="button" class="hud-dept-pill active" id="btnHudDeptElec" title="Electronic Department (Desk 02)">ELEC DEPT [02]</button>
-          <button type="button" class="hud-dept-pill" id="btnHudDeptMech" title="Mechanical Department (Desk 01)">MECH DEPT [01]</button>
+        <div class="hud-active-dept-display" id="hudActiveDeptDisplay">
+          <span class="dept-dot">●</span>
+          <span id="hudActiveDeptTitle">DEPARTMENT: PENDING CHECK-IN</span>
         </div>
         <h3 class="hud-main-task-text" id="hudMainTaskText">[MAIN TASK]: Take control of the Electronic Department</h3>
         <h4 class="hud-sub-task-text" id="hudSubTaskText">DF-224 Main Computer & FGS Electronics Calibration</h4>
