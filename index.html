@@ -390,6 +390,13 @@
       <!-- Top Info Bar -->
       <div class="fps-top-bar">
         <div class="top-bar-right">
+          <button id="btnToggleCameraView" class="hud-action-pill-btn view-toggle" title="Toggle 3rd Person Character Focus / 1st Person [V]" aria-label="Toggle Camera View">
+            <svg class="hud-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+            <span id="btnToggleCameraViewText">3RD PERSON [V]</span>
+          </button>
           <div id="hudMultiplayerBadge" class="hud-multiplayer-badge hidden">
             <span class="mp-dot"></span>
             <span id="hudMpRoomText">SOLO</span>
@@ -429,6 +436,8 @@
         <div class="hud-ctrl-row"><span class="ctrl-bracket">[ WASD | Arrows ]</span> Move</div>
         <div class="hud-ctrl-row"><span class="ctrl-bracket">[ Drag | Mouse ]</span> Look</div>
         <div class="hud-ctrl-row"><span class="ctrl-bracket">[ E ]</span> Interact</div>
+        <div class="hud-ctrl-row"><span class="ctrl-bracket">[ V ]</span> Toggle 3rd/1st View</div>
+        <div class="hud-ctrl-row"><span class="ctrl-bracket">[ Wheel ]</span> Zoom Focus</div>
         <div class="hud-ctrl-row"><span class="ctrl-bracket">[ Q | C ]</span> Rotate</div>
         <div class="hud-ctrl-row"><span class="ctrl-bracket">[ Esc ]</span> Release</div>
         <div class="hud-ctrl-row"><span class="ctrl-bracket">[ 1 - 5 ]</span> Select Tool</div>

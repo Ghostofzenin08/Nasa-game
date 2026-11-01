@@ -2567,6 +2567,16 @@ document.addEventListener('DOMContentLoaded', () => {
   const chkSadmAssembly = document.getElementById('chkSadmAssembly');
   const chkSadmIcon = document.getElementById('chkSadmIcon');
   const btnFacilitySettings = document.getElementById('btnFacilitySettings');
+  const btnToggleCameraView = document.getElementById('btnToggleCameraView');
+  if (btnToggleCameraView) {
+    btnToggleCameraView.addEventListener('click', () => {
+      playClick();
+      if (facilityRoomInstance && typeof facilityRoomInstance.toggleCameraMode === 'function') {
+        facilityRoomInstance.toggleCameraMode();
+      }
+    });
+  }
+
   const btnFacilityRestart = document.getElementById('btnFacilityRestart');
   const btnFacilityQuit = document.getElementById('btnFacilityQuit');
   const btnWbRestart = document.getElementById('btnWbRestart');
