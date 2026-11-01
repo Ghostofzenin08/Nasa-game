@@ -3106,7 +3106,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (joinGameSubmitBtn) joinGameSubmitBtn.disabled = true;
 
     // Detect if input is server URL or standard Room ID
-    let targetServer = 'http://localhost:3000';
+    let targetServer = 'https://nasa-game.onrender.com';
     let targetRoomId = inputVal.toUpperCase();
 
     if (inputVal.includes('://') || inputVal.includes('.onrender.com') || inputVal.includes('.app')) {
@@ -3182,7 +3182,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Generate Room ID based on passcode or clean random hash
     const generatedId = ('ROOM-' + (pass || 'GSFC-' + Math.floor(100 + Math.random() * 900))).toUpperCase().replace(/[^A-Z0-9-]/g, '');
 
-    let sUrl = 'http://localhost:3000';
+    let sUrl = 'https://nasa-game.onrender.com';
     if (rawIp && (rawIp.includes('.') || rawIp.includes(':'))) {
       sUrl = rawIp;
     }

@@ -11,7 +11,7 @@ class MultiplayerManager {
     this.isInRoom = false;
     this.isHost = false;
     this.localPlayerName = 'Astronaut_01';
-    this.serverUrl = 'http://localhost:3000'; // Default local relay, can be set to Render URL
+    this.serverUrl = 'https://nasa-game.onrender.com'; // Default local relay, can be set to Render URL
 
     // Callbacks
     this.onPlayerJoined = null;
@@ -30,7 +30,7 @@ class MultiplayerManager {
   // Parse server URL from input: handles raw IPs like "192.168.1.104:7777" or full URLs
   formatServerUrl(input) {
     let clean = (input || '').trim();
-    if (!clean) return this.serverUrl;
+    if (!clean || clean.startsWith('192.168.')) return this.serverUrl;
 
     if (!clean.startsWith('http://') && !clean.startsWith('https://') && !clean.startsWith('ws://') && !clean.startsWith('wss://')) {
       // If it looks like a hostname or IP:port
