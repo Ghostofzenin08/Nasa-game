@@ -56,12 +56,12 @@ class FacilityFPSRoom {
       height: 4.2   // Y: 0 to 4.2 (Floor to Ceiling)
     };
 
-    // Obstacle 1: Initial Black Desk (West Wall)
-    this.deskBox = {
+    // Obstacle 1: Desk No 02 (West Wall - Electronic Department)
+    this.desk02Box = {
       minX: -5.9,
       maxX: -3.8,
-      minZ: -4.5,
-      maxZ: 1.5,
+      minZ: -2.6,
+      maxZ: 2.6,
       height: 0.88
     };
 
@@ -83,15 +83,24 @@ class FacilityFPSRoom {
       height: 0.88
     };
 
-    // Interactive target coordinates on Desk 01 & Center (3D positions + max reach)
+    // Interactive target coordinates on Desk 01, Desk 02 & Center (3D positions + max reach)
     this.interactables = {
-      computer: { x: 4.8, y: 1.15, z: -0.2, maxDist: 2.8, label: 'CHECK IN / ACCESS SESSION SHEET' },
-      laptop: { x: 4.8, y: 0.95, z: -1.3, maxDist: 2.8, label: 'OPEN MARKETPLACE (LAPTOP)' },
-      papers: { x: 4.8, y: 0.93, z: 0.8, maxDist: 2.8, label: 'READ RESEARCH & ASSEMBLY PAPERS' },
+      // Desk 01 (East Wall - Mechanical Department)
+      computer: { x: 4.8, y: 1.15, z: -0.2, maxDist: 2.8, label: 'CHECK IN / ACCESS MECHANICAL SESSION SHEET' },
+      laptop: { x: 4.8, y: 0.95, z: -1.3, maxDist: 2.8, label: 'OPEN MARKETPLACE (MECHANICAL LOGISTICS)' },
+      papers: { x: 4.8, y: 0.93, z: 0.8, maxDist: 2.8, label: 'READ MECHANICAL RESEARCH PAPERS' },
       coffee: { x: 4.3, y: 0.93, z: -1.8, maxDist: 1.8, label: 'COFFEE CUP (NIO - NOT INTERACT OBJECT)' },
-      workbench: { x: 4.8, y: 0.95, z: 1.8, maxDist: 2.8, label: 'ACCESS ASSEMBLY WORKBENCH' },
+      workbench: { x: 4.8, y: 0.95, z: 1.8, maxDist: 2.8, label: 'ACCESS MECHANICAL WORKBENCH' },
+
+      // Desk 02 (West Wall - Electronic Department)
+      computer_elec: { x: -4.8, y: 1.15, z: -0.2, maxDist: 2.8, label: 'CHECK IN / ACCESS ELECTRICAL SESSION SHEET' },
+      laptop_elec: { x: -4.8, y: 0.95, z: -1.3, maxDist: 2.8, label: 'OPEN MARKETPLACE (ELECTRONICS LOGISTICS)' },
+      papers_elec: { x: -4.8, y: 0.93, z: 0.8, maxDist: 2.8, label: 'READ ELECTRICAL RESEARCH PAPERS' },
+      coffee_elec: { x: -4.3, y: 0.93, z: -1.8, maxDist: 1.8, label: 'COFFEE CUP (NIO - NOT INTERACT OBJECT)' },
+      workbench_elec: { x: -4.8, y: 0.95, z: 1.8, maxDist: 2.8, label: 'ACCESS ELECTRONICS WORKBENCH' },
+
       hubble: { x: 0.0, y: 1.25, z: 0.0, maxDist: 4.2, label: 'EXAMINE HUBBLE SPACE TELESCOPE' },
-      console: { x: -4.0, y: 1.10, z: -0.5, maxDist: 3.2, label: 'ACCESS MISSION CONSOLE' }
+      console: { x: -4.0, y: 1.10, z: -4.5, maxDist: 3.2, label: 'ACCESS MISSION CONSOLE' }
     };
 
     this.activeInteractable = null;
@@ -269,15 +278,16 @@ class FacilityFPSRoom {
     eastWall.receiveShadow = true;
     this.scene.add(eastWall);
 
-    // --- 5. INITIAL BLACK DESK (West Wall - Preserved) ---
-    this.createInitialDesk();
+    // --- 5. NEW DESK NO (02) (West Wall - Direction: West - Electronic Department) ---
+    this.createDesk02West();
 
-    // --- 6. NEW DESK NO (01) (East Wall - Direction: East) ---
+    // --- 6. NEW DESK NO (01) (East Wall - Direction: East - Mechanical Department) ---
     this.createDesk01East();
 
     // --- 7. CENTER BLACK SLAB & HUBBLE STANDING ON TABLE ---
     this.createCenterBlackSlabWithCradle();
     this.loadHubbleTelescopeStandingOnTable();
+    this.createHubbleElectronicsHighlight();
   }
 
   generateFacilityWallTexture() {
@@ -419,8 +429,8 @@ class FacilityFPSRoom {
     }
   }
 
-  createInitialDesk() {
-    const d = this.deskBox;
+  createDesk02West() {
+    const d = this.desk02Box;
     const width = d.maxX - d.minX;
     const length = d.maxZ - d.minZ;
     const height = d.height;
@@ -428,9 +438,9 @@ class FacilityFPSRoom {
     const posZ = d.minZ + length / 2;
 
     const deskMat = new THREE.MeshStandardMaterial({
-      color: 0x111113,
-      roughness: 0.4,
-      metalness: 0.2
+      color: 0x181c24,
+      roughness: 0.35,
+      metalness: 0.55
     });
 
     const topGeo = new THREE.BoxGeometry(width, 0.08, length);
@@ -440,21 +450,296 @@ class FacilityFPSRoom {
     topMesh.receiveShadow = true;
     this.scene.add(topMesh);
 
-    const frontLegGeo = new THREE.BoxGeometry(width, height, 0.08);
-    const frontLeg = new THREE.Mesh(frontLegGeo, deskMat);
-    frontLeg.position.set(posX, height / 2, d.maxZ);
-    this.scene.add(frontLeg);
+    const legMat = new THREE.MeshStandardMaterial({ color: 0x111318, metalness: 0.7, roughness: 0.3 });
+    const innerSideLegGeo = new THREE.BoxGeometry(0.08, height, length);
+    const innerSideLeg = new THREE.Mesh(innerSideLegGeo, legMat);
+    innerSideLeg.position.set(d.maxX - 0.04, height / 2, posZ);
+    innerSideLeg.castShadow = true;
+    innerSideLeg.receiveShadow = true;
+    this.scene.add(innerSideLeg);
 
-    const sideLegGeo = new THREE.BoxGeometry(0.08, height, length);
-    const sideLeg = new THREE.Mesh(sideLegGeo, deskMat);
-    sideLeg.position.set(d.maxX, height / 2, posZ);
-    this.scene.add(sideLeg);
+    const trayGeo = new THREE.BoxGeometry(0.04, 0.04, length - 0.4);
+    const trayMat = new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x00f0ff, emissiveIntensity: 0.5 });
+    const trayMesh = new THREE.Mesh(trayGeo, trayMat);
+    trayMesh.position.set(d.maxX - 0.08, height - 0.1, posZ);
+    this.scene.add(trayMesh);
 
-    const backLeg = new THREE.Mesh(frontLegGeo, deskMat);
-    backLeg.position.set(posX, height / 2, d.minZ);
-    this.scene.add(backLeg);
+    // Wall Signage above Desk 02 (West Wall)
+    this.createWestWallDigitalSign(-5.96, 2.3, 0);
 
-    this.createDeskTerminal(posX + 0.3, height + 0.04, posZ - 0.8);
+    const deskY = height + 0.04;
+    this.create3DLaptopElec(-4.8, deskY, -1.3);
+    this.create3DComputerStationElec(-4.8, deskY, -0.2);
+    this.create3DResearchPapersElec(-4.8, deskY, 0.8);
+    this.create3DCoffeeCup(-4.3, deskY, -1.8);
+    this.create3DWorkbenchZoneElec(-4.8, deskY, 1.8);
+  }
+
+  createWestWallDigitalSign(posX, posY, posZ) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#0a0e17';
+    ctx.fillRect(0, 0, 1024, 256);
+    ctx.strokeStyle = '#00f0ff';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(10, 10, 1004, 236);
+
+    ctx.fillStyle = '#00f0ff';
+    ctx.font = '700 42px "Tektur", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('GSFC CLEANROOM // DESK NO. 02', 512, 85);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '600 30px "Tektur", sans-serif';
+    ctx.fillText('ELECTRONIC & DIGITAL AVIONICS DEPARTMENT', 512, 145);
+
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = '500 22px "Tektur", monospace';
+    ctx.fillText('DF-224 CORE COMMAND // FINE GUIDANCE SENSOR (FGS)', 512, 195);
+
+    const signTex = new THREE.CanvasTexture(canvas);
+    const signGeo = new THREE.PlaneGeometry(3.6, 0.9);
+    const signMesh = new THREE.Mesh(signGeo, new THREE.MeshBasicMaterial({ map: signTex, transparent: true }));
+    signMesh.position.set(posX, posY, posZ);
+    signMesh.rotation.y = Math.PI / 2;
+    this.scene.add(signMesh);
+  }
+
+  create3DLaptopElec(x, y, z) {
+    const laptopGroup = new THREE.Group();
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0x1e2430, metalness: 0.9, roughness: 0.2 });
+
+    const baseMesh = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.015, 0.28), metalMat);
+    baseMesh.position.y = 0.008;
+    laptopGroup.add(baseMesh);
+
+    const kbMesh = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.002, 0.14), new THREE.MeshStandardMaterial({ color: 0x0f1219, roughness: 0.6 }));
+    kbMesh.position.set(0, 0.016, -0.02);
+    laptopGroup.add(kbMesh);
+
+    const lidGroup = new THREE.Group();
+    lidGroup.position.set(0, 0.016, -0.14);
+
+    const lidBack = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.26, 0.01), metalMat);
+    lidBack.position.set(0, 0.13, 0);
+    lidGroup.add(lidBack);
+
+    const screenCanvas = document.createElement('canvas');
+    screenCanvas.width = 512;
+    screenCanvas.height = 350;
+    const sctx = screenCanvas.getContext('2d');
+    sctx.fillStyle = '#051329';
+    sctx.fillRect(0, 0, 512, 350);
+    sctx.fillStyle = '#00f0ff';
+    sctx.font = '700 32px "Tektur", sans-serif';
+    sctx.fillText('NASA LOGISTICS', 30, 60);
+    sctx.fillStyle = '#ffffff';
+    sctx.font = '500 24px "Tektur", sans-serif';
+    sctx.fillText('ELECTRONICS MARKETPLACE', 30, 100);
+    sctx.fillStyle = '#fbbf24';
+    sctx.font = '600 28px "Tektur", monospace';
+    sctx.fillText('BUDGET: $150,000', 30, 160);
+    sctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+    sctx.font = '400 20px "Tektur", sans-serif';
+    sctx.fillText('PRESS [E] TO BUY INSTRUMENTS', 30, 240);
+
+    const screenTex = new THREE.CanvasTexture(screenCanvas);
+    const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.23), new THREE.MeshBasicMaterial({ map: screenTex }));
+    screenMesh.position.set(0, 0.13, 0.006);
+    lidGroup.add(screenMesh);
+
+    lidGroup.rotation.x = -Math.PI / 1.35;
+    laptopGroup.add(lidGroup);
+
+    laptopGroup.position.set(x, y, z);
+    laptopGroup.rotation.y = Math.PI / 2;
+    this.scene.add(laptopGroup);
+  }
+
+  create3DComputerStationElec(x, y, z) {
+    const compGroup = new THREE.Group();
+    const standMat = new THREE.MeshStandardMaterial({ color: 0x222634, metalness: 0.85, roughness: 0.2 });
+
+    const baseMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.02, 16), standMat);
+    baseMesh.position.y = 0.01;
+    compGroup.add(baseMesh);
+
+    const armMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.28, 12), standMat);
+    armMesh.position.set(0, 0.15, -0.06);
+    armMesh.rotation.x = 0.1;
+    compGroup.add(armMesh);
+
+    const monW = 0.65;
+    const monH = 0.40;
+    const frameMesh = new THREE.Mesh(new THREE.BoxGeometry(monW, monH, 0.03), new THREE.MeshStandardMaterial({ color: 0x10141d, roughness: 0.3 }));
+    frameMesh.position.set(0, 0.30, 0);
+    compGroup.add(frameMesh);
+
+    const dispCanvas = document.createElement('canvas');
+    dispCanvas.width = 800;
+    dispCanvas.height = 500;
+    const dctx = dispCanvas.getContext('2d');
+    dctx.fillStyle = '#080d1a';
+    dctx.fillRect(0, 0, 800, 500);
+    dctx.fillStyle = '#0284c7';
+    dctx.fillRect(0, 0, 800, 70);
+    dctx.fillStyle = '#ffffff';
+    dctx.font = '700 28px "Tektur", sans-serif';
+    dctx.fillText('GSFC // ELECTRICAL & AVIONICS TERMINAL', 30, 46);
+
+    dctx.fillStyle = '#fbbf24';
+    dctx.font = '700 32px "Tektur", sans-serif';
+    dctx.fillText('STATUS: NOT CHECKED IN', 30, 150);
+
+    dctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    dctx.font = '500 24px "Tektur", sans-serif';
+    dctx.fillText('ROLE: Apprentice (Electronic Dept)', 30, 210);
+    dctx.fillText('TASK: Take Control of Electronic Department', 30, 260);
+
+    dctx.fillStyle = '#00f0ff';
+    dctx.fillRect(30, 340, 740, 80);
+    dctx.fillStyle = '#080d1a';
+    dctx.font = '700 34px "Tektur", sans-serif';
+    dctx.textAlign = 'center';
+    dctx.fillText('PRESS [E] TO CHECK IN NOW', 400, 392);
+
+    const dispTex = new THREE.CanvasTexture(dispCanvas);
+    const dispMesh = new THREE.Mesh(new THREE.PlaneGeometry(monW - 0.03, monH - 0.03), new THREE.MeshBasicMaterial({ map: dispTex }));
+    dispMesh.position.set(0, 0.30, 0.016);
+    compGroup.add(dispMesh);
+
+    const kbMesh = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.015, 0.16), new THREE.MeshStandardMaterial({ color: 0x141824, roughness: 0.5 }));
+    kbMesh.position.set(0, 0.008, 0.22);
+    compGroup.add(kbMesh);
+
+    compGroup.position.set(x, y, z);
+    compGroup.rotation.y = Math.PI / 2;
+    this.scene.add(compGroup);
+  }
+
+  create3DResearchPapersElec(x, y, z) {
+    const papersGroup = new THREE.Group();
+    const binderMesh = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.05, 0.42), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 }));
+    binderMesh.position.set(0, 0.025, 0);
+    papersGroup.add(binderMesh);
+
+    const pCanvas = document.createElement('canvas');
+    pCanvas.width = 512;
+    pCanvas.height = 640;
+    const pctx = pCanvas.getContext('2d');
+    pctx.fillStyle = '#f8f8fa';
+    pctx.fillRect(0, 0, 512, 640);
+    pctx.fillStyle = '#0284c7';
+    pctx.fillRect(20, 20, 472, 60);
+    pctx.fillStyle = '#ffffff';
+    pctx.font = '700 24px "Tektur", sans-serif';
+    pctx.fillText('NASA TECHNICAL MEMO', 40, 58);
+    pctx.fillStyle = '#0f172a';
+    pctx.font = '700 20px "Tektur", sans-serif';
+    pctx.fillText('HST-SM1 ELECTRONICS MANUAL', 30, 120);
+
+    const paperMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.30, 0.38), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(pCanvas) }));
+    paperMesh.rotation.x = -Math.PI / 2;
+    paperMesh.position.set(0, 0.052, 0);
+    papersGroup.add(paperMesh);
+
+    papersGroup.position.set(x, y, z);
+    papersGroup.rotation.y = Math.PI / 2 - 0.15;
+    this.scene.add(papersGroup);
+  }
+
+  create3DWorkbenchZoneElec(x, y, z) {
+    const wbGroup = new THREE.Group();
+
+    // 1. Blue ESD Anti-Static Rubber Mat
+    const matMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.2), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.7, metalness: 0.1 }));
+    matMesh.rotation.x = -Math.PI / 2;
+    matMesh.position.set(0, 0.005, 0);
+    wbGroup.add(matMesh);
+
+    // 2. Mini Benchtop Digital Oscilloscope
+    const scopeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.12), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7 }));
+    scopeMesh.position.set(-0.25, 0.08, -0.35);
+    wbGroup.add(scopeMesh);
+
+    const scopeScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.09), new THREE.MeshBasicMaterial({ color: 0x00f0ff }));
+    scopeScreen.position.set(-0.25, 0.08, -0.285);
+    wbGroup.add(scopeScreen);
+
+    // 3. Mini DC Power Supply
+    const psuMesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.10), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6 }));
+    psuMesh.position.set(0.25, 0.07, -0.35);
+    wbGroup.add(psuMesh);
+
+    // 4. Grounding Wrist Strap hanging by side
+    const strapMesh = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.012, 8, 16), new THREE.MeshStandardMaterial({ color: 0x2563eb }));
+    strapMesh.position.set(0.35, 0.02, 0.2);
+    wbGroup.add(strapMesh);
+
+    // 5. Umbilical Cable Harness linking to Hubble
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.02, 0.4),
+      new THREE.Vector3(1.2, -0.85, 0.8),
+      new THREE.Vector3(3.2, -0.88, 0.2),
+      new THREE.Vector3(4.8, -0.05, -1.8)
+    ]);
+    const cableMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.025, 8, false), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8 }));
+    wbGroup.add(cableMesh);
+
+    const glowMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.008, 6, false), new THREE.MeshBasicMaterial({ color: 0x00f0ff }));
+    wbGroup.add(glowMesh);
+
+    wbGroup.position.set(x, y, z);
+    wbGroup.rotation.y = Math.PI / 2;
+    this.scene.add(wbGroup);
+    this.desk02WorkbenchGroup = wbGroup;
+  }
+
+  createHubbleElectronicsHighlight() {
+    if (this.hubbleElecHighlight) return;
+    const highlightGroup = new THREE.Group();
+    highlightGroup.position.set(0, 1.25, 0);
+
+    // Glowing cyan bounding box around Electronics Bay
+    const bayGeo = new THREE.BoxGeometry(0.55, 0.55, 0.7);
+    const bayMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, wireframe: true, transparent: true, opacity: 0.75 });
+    const bayMesh = new THREE.Mesh(bayGeo, bayMat);
+    bayMesh.position.set(0.35, 0.15, -0.2);
+    highlightGroup.add(bayMesh);
+
+    // Glowing cyan bounding box around FGS Sensor Bay
+    const fgsGeo = new THREE.BoxGeometry(0.45, 0.45, 0.5);
+    const fgsMesh = new THREE.Mesh(fgsGeo, bayMat);
+    fgsMesh.position.set(-0.35, 0.15, 0.3);
+    highlightGroup.add(fgsMesh);
+
+    // Telemetry billboard tag
+    const tagCanvas = document.createElement('canvas');
+    tagCanvas.width = 512;
+    tagCanvas.height = 128;
+    const tctx = tagCanvas.getContext('2d');
+    tctx.fillStyle = 'rgba(7, 15, 30, 0.85)';
+    tctx.fillRect(0, 0, 512, 128);
+    tctx.strokeStyle = '#00f0ff';
+    tctx.lineWidth = 4;
+    tctx.strokeRect(4, 4, 504, 120);
+    tctx.fillStyle = '#00f0ff';
+    tctx.font = '700 28px "Tektur", sans-serif';
+    tctx.textAlign = 'center';
+    tctx.fillText('BAY 1/2 ELECTRONICS & FGS', 256, 52);
+    tctx.fillStyle = '#fbbf24';
+    tctx.font = '600 22px "Tektur", monospace';
+    tctx.fillText('DIAGNOSTIC TARGET // REPAIR REQUIRED', 256, 95);
+
+    const tagMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(tagCanvas), transparent: true }));
+    tagMesh.position.set(0, 0.7, 0);
+    highlightGroup.add(tagMesh);
+
+    this.scene.add(highlightGroup);
+    this.hubbleElecHighlight = highlightGroup;
   }
 
   createDesk01East() {
@@ -1115,9 +1400,9 @@ class FacilityFPSRoom {
       return true;
     }
 
-    // 2. Initial Desk (West Wall)
-    const d = this.deskBox;
-    if (x >= (d.minX - pad) && x <= (d.maxX + pad) && z >= (d.minZ - pad) && z <= (d.maxZ + pad)) {
+    // 2. Desk No 02 (West Wall)
+    const d2 = this.desk02Box;
+    if (x >= (d2.minX - pad) && x <= (d2.maxX + pad) && z >= (d2.minZ - pad) && z <= (d2.maxZ + pad)) {
       return true;
     }
 
@@ -1221,8 +1506,6 @@ class FacilityFPSRoom {
     let highestScore = -Infinity;
 
     for (const [key, item] of Object.entries(this.interactables)) {
-      if (key === 'coffee') continue; // Not an interactable object
-
       const itemPos = new THREE.Vector3(item.x, item.y || 1.0, item.z);
       const toItem = new THREE.Vector3().subVectors(itemPos, camPos);
       const dist = toItem.length();
@@ -1232,9 +1515,9 @@ class FacilityFPSRoom {
         toItem.normalize();
         const alignment = forward.dot(toItem); // Cosine of angle between camera aim and object
 
-        // Alignment threshold: player must be looking towards the object cone (alignment > 0.68)
+        // Alignment threshold: player must be looking towards the object cone (alignment > 0.65)
         // For larger objects like Hubble, allow wider angle (alignment > 0.50)
-        const threshold = (key === 'hubble') ? 0.50 : 0.68;
+        const threshold = (key === 'hubble') ? 0.50 : 0.65;
 
         if (alignment > threshold) {
           // Weight alignment heavily so whatever is closest to the crosshair center wins!
@@ -1275,6 +1558,17 @@ class FacilityFPSRoom {
       this.lastTime = time;
 
       this.updatePhysics(delta);
+
+      // Animate Hubble Electronics Diagnostic Highlight pulse
+      if (this.hubbleElecHighlight) {
+        const pulse = 0.5 + Math.sin(time * 0.003) * 0.35;
+        this.hubbleElecHighlight.traverse((child) => {
+          if (child.isMesh && child.material && child.material.wireframe) {
+            child.material.opacity = pulse;
+          }
+        });
+      }
+
       this.renderer.render(this.scene, this.camera);
 
       this.animationFrameId = requestAnimationFrame(loop);
