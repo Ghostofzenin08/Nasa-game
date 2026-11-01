@@ -328,19 +328,43 @@
         <div class="objective-card-surface">
           <div class="obj-header-row">
             <span class="obj-level-tag">LEVEL 1 : APPRENTICE</span>
-            <span class="obj-dept-tag">MECHANICAL DEPARTMENT</span>
+            <div class="obj-dept-selector">
+              <button type="button" class="obj-dept-chip active" id="chipDeptElec">ELECTRONIC DEPARTMENT (DESK 02)</button>
+              <button type="button" class="obj-dept-chip" id="chipDeptMech">MECHANICAL DEPARTMENT (DESK 01)</button>
+            </div>
           </div>
-          <h2 class="obj-mission-heading">Hubble Space Telescope Commissioning & Servicing</h2>
-          <p class="obj-mission-body">
-            You are assigned to the Cleanroom Facility to take control of the Mechanical Department.
-            Senior engineers have completed the primary optical metering truss and main mirrors. 
-            As an apprentice engineer, your objective is to check in at the terminal, study the research papers,
-            procure the required tools and components, and assemble the rate gyroscope module and solar array drive mechanism.
-          </p>
-          <div class="obj-stats-row">
-            <div class="obj-stat"><span class="obj-lbl">Target:</span> HST Subsystems</div>
-            <div class="obj-stat"><span class="obj-lbl">Allocated Budget:</span> $150,000</div>
-            <div class="obj-stat"><span class="obj-lbl">Department:</span> Mechanical</div>
+
+          <!-- Electronic Department Description (Default) -->
+          <div id="objDescElec" class="obj-desc-block">
+            <h2 class="obj-mission-heading">Hubble Space Telescope Electronic Commissioning & Servicing</h2>
+            <p class="obj-mission-body">
+              You are assigned to the Cleanroom Facility to take control of the Electronic Department.
+              Your scope shifts focus to digital circuitry, logic paths, and cable routing.
+              As an electrical apprentice, check in at the Computer Terminal on Desk 02, procure flight-grade components
+              (gold ribbon cables, PCBs, multimeter probes) from the Marketplace Laptop, execute the DF-224 core computer hot-swap,
+              and calibrate the Fine Guidance Sensor (FGS) electronics and signal waveforms.
+            </p>
+            <div class="obj-stats-row">
+              <div class="obj-stat"><span class="obj-lbl">Target:</span> DF-224 Core & FGS Sensor</div>
+              <div class="obj-stat"><span class="obj-lbl">Allocated Budget:</span> $150,000</div>
+              <div class="obj-stat"><span class="obj-lbl">Station:</span> Desk No. 02 (West Wall)</div>
+            </div>
+          </div>
+
+          <!-- Mechanical Department Description -->
+          <div id="objDescMech" class="obj-desc-block hidden">
+            <h2 class="obj-mission-heading">Hubble Space Telescope Commissioning & Servicing</h2>
+            <p class="obj-mission-body">
+              You are assigned to the Cleanroom Facility to take control of the Mechanical Department.
+              Senior engineers have completed the primary optical metering truss and main mirrors. 
+              As an apprentice engineer, your objective is to check in at the terminal, study the research papers,
+              procure the required tools and components, and assemble the rate gyroscope module and solar array drive mechanism.
+            </p>
+            <div class="obj-stats-row">
+              <div class="obj-stat"><span class="obj-lbl">Target:</span> HST Subsystems</div>
+              <div class="obj-stat"><span class="obj-lbl">Allocated Budget:</span> $150,000</div>
+              <div class="obj-stat"><span class="obj-lbl">Station:</span> Desk No. 01 (East Wall)</div>
+            </div>
           </div>
         </div>
       </div>
@@ -417,11 +441,41 @@
         <div class="hud-ctrl-row"><span class="ctrl-bracket">[ U ]</span> Use</div>
       </div>
 
-      <!-- Mission & Tasks Checklist (Top Right - Matching Screenshot) -->
+      <!-- Mission & Tasks Checklist (Top Right) -->
       <div class="hud-mission-panel">
-        <h3 class="hud-main-task-text" id="hudMainTaskText">Take controlled of mechanical department</h3>
-        <h4 class="hud-sub-task-text" id="hudSubTaskText">Fixed-head star tracker & rate gyro assembly</h4>
-        <div class="hud-checklist">
+        <div class="hud-dept-switch-row">
+          <button type="button" class="hud-dept-pill active" id="btnHudDeptElec" title="Electronic Department (Desk 02)">ELEC DEPT [02]</button>
+          <button type="button" class="hud-dept-pill" id="btnHudDeptMech" title="Mechanical Department (Desk 01)">MECH DEPT [01]</button>
+        </div>
+        <h3 class="hud-main-task-text" id="hudMainTaskText">[MAIN TASK]: Take control of the Electronic Department</h3>
+        <h4 class="hud-sub-task-text" id="hudSubTaskText">DF-224 Main Computer & FGS Electronics Calibration</h4>
+        
+        <!-- Electronic Department Checklist (Default Active) -->
+        <div class="hud-checklist" id="hudChecklistElec">
+          <div class="hud-check-item" id="chkCheckInElec">
+            <span class="check-label">Check-in Electronic Dep:</span>
+            <span class="check-icon" id="chkCheckInElecIcon">○</span>
+          </div>
+          <div class="hud-check-item" id="chkPapersElec">
+            <span class="check-label">Check Electrical Notes:</span>
+            <span class="check-icon" id="chkPapersElecIcon">○</span>
+          </div>
+          <div class="hud-check-item" id="chkSubtaskE01">
+            <span class="check-label">[SUB-E-01] DF-224 Computer:</span>
+            <span class="check-icon" id="chkSubtaskE01Icon">○</span>
+          </div>
+          <div class="hud-check-item" id="chkSubtaskE02">
+            <span class="check-label">[SUB-E-02] FGS Calibration:</span>
+            <span class="check-icon" id="chkSubtaskE02Icon">○</span>
+          </div>
+          <div class="hud-check-item" id="chkDiagElec">
+            <span class="check-label">Power & Telemetry Check-Out:</span>
+            <span class="check-icon" id="chkDiagElecIcon">○</span>
+          </div>
+        </div>
+
+        <!-- Mechanical Department Checklist (Friend's Tasks) -->
+        <div class="hud-checklist hidden" id="hudChecklistMech">
           <div class="hud-check-item" id="chkCheckIn">
             <span class="check-label">Check-in Mechanical Dep:</span>
             <span class="check-icon" id="chkCheckInIcon">○</span>
@@ -840,6 +894,351 @@
     </div>
   </div>
 
+  <!-- =========================================================================
+       MODAL 1 (ELEC): COMPUTER CHECK-IN (Digital Session Sheet on Desk 02)
+       ========================================================================= -->
+  <div id="modalComputerSessionElec" class="facility-modal-backdrop hidden" aria-hidden="true">
+    <div class="facility-modal-window">
+      <div class="modal-header">
+        <div class="modal-badge-title">
+          <span class="modal-dot market-dot"></span>
+          <span>GSFC TERMINAL // ELECTRONIC DEPARTMENT SESSION SHEET</span>
+        </div>
+        <button class="modal-close-btn" id="btnCloseComputerModalElec" aria-label="Close Modal">&times;</button>
+      </div>
+
+      <div class="modal-content">
+        <div class="session-sheet-form">
+          <div class="session-status-banner" id="sessionStatusBannerElec">
+            <span class="status-indicator-dot not-checked"></span>
+            <span id="sessionStatusLabelElec">STATUS: NOT CHECKED IN</span>
+          </div>
+
+          <div class="session-form-grid">
+            <div class="form-group">
+              <label>DATE & SYSTEM TIME</label>
+              <input type="text" id="sessionSheetClockElec" class="sheet-input-readonly" readonly value="--:--:-- UTC">
+            </div>
+
+            <div class="form-group">
+              <label>PROFESSION</label>
+              <input type="text" class="sheet-input-readonly" readonly value="Electrical Apprentice (Digital Circuitry & Logic)">
+            </div>
+
+            <div class="form-group">
+              <label>DEPARTMENT</label>
+              <input type="text" class="sheet-input-readonly" readonly value="Electronic Department (Desk 02 // Cleanroom West)">
+            </div>
+
+            <div class="form-group">
+              <label for="inputOperatorNameElec">OPERATOR / APPRENTICE NAME</label>
+              <input type="text" id="inputOperatorNameElec" class="sheet-input-editable" value="Electrical Apprentice" spellcheck="false">
+            </div>
+          </div>
+
+          <div class="session-log-card" id="sessionLogCardElec">
+            <div class="log-title">SESSION LOG SHEET // GSFC AVIONICS DIVISION</div>
+            <div class="log-row"><span>Assigned Duty:</span> <span>HST DF-224 Hot-Swap & FGS Calibration</span></div>
+            <div class="log-row"><span>Supervising Division:</span> <span>NASA Goddard Space Flight Center</span></div>
+            <div class="log-row" id="sessionLogCheckinTimeElec"><span>Check-in Timestamp:</span> <span>PENDING</span></div>
+            <div class="log-row" id="sessionLogDurationElec"><span>Active Working Duration:</span> <span>00:00:00</span></div>
+          </div>
+
+          <!-- Phase 3 Telemetry Diagnostic Subsystem -->
+          <div class="session-diag-card" id="sessionDiagCardElec">
+            <div class="diag-header">
+              <span class="diag-icon">⚡</span>
+              <span class="diag-title">SUBSYSTEM TELEMETRY DIAGNOSTIC STATUS</span>
+            </div>
+            <div class="diag-progress-group">
+              <div class="diag-prog-row">
+                <span class="diag-lbl">[SUB-TSK-E-01] DF-224 Core Memory & Bus:</span>
+                <span class="diag-val" id="diagValE01">STANDBY</span>
+              </div>
+              <div class="diag-bar-track"><div class="diag-bar-fill" id="diagBarE01" style="width: 0%;"></div></div>
+            </div>
+            <div class="diag-progress-group">
+              <div class="diag-prog-row">
+                <span class="diag-lbl">[SUB-TSK-E-02] FGS Sensor Voltage & Waveform:</span>
+                <span class="diag-val" id="diagValE02">STANDBY</span>
+              </div>
+              <div class="diag-bar-track"><div class="diag-bar-fill" id="diagBarE02" style="width: 0%;"></div></div>
+            </div>
+            <button type="button" class="diag-run-btn disabled" id="btnRunTelemetryDiag" disabled>
+              <span class="diag-pulse-dot"></span>
+              <span>RUN SUBSYSTEM TELEMETRY DIAGNOSTIC</span>
+            </button>
+          </div>
+
+          <div class="session-actions-row">
+            <button class="session-btn btn-checkin" id="btnPerformCheckInElec">CHECK IN</button>
+            <button class="session-btn btn-checkout disabled" id="btnPerformCheckOutElec" disabled>CHECK OUT</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 2 (ELEC): LAPTOP MARKETPLACE (Procurement on Desk 02)
+       ========================================================================= -->
+  <div id="modalLaptopMarketElec" class="facility-modal-backdrop hidden" aria-hidden="true">
+    <div class="facility-modal-window modal-wide">
+      <div class="modal-header">
+        <div class="modal-badge-title">
+          <span class="modal-dot market-dot"></span>
+          <span>NASA TECHNICAL LOGISTICS & PROCUREMENT // ELECTRICAL REQUISITION</span>
+        </div>
+        <button class="modal-close-btn" id="btnCloseLaptopModalElec" aria-label="Close Modal">&times;</button>
+      </div>
+
+      <div class="modal-content">
+        <div class="market-top-banner">
+          <div class="market-budget-box">
+            <span class="budget-label">REMAINING ALLOCATED BUDGET</span>
+            <span class="budget-value" id="marketRemainingBudgetElec">$150,000</span>
+          </div>
+          <div class="market-info-note">
+            Procure high-grade space electronics, ESD safety equipment, and diagnostic tools according to the electrical memorandum.
+          </div>
+        </div>
+
+        <div class="market-items-grid" id="marketItemsGridElec">
+          <!-- Dynamically populated via JS for electronic components -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 3 (ELEC): RESEARCH & ASSEMBLY PAPERS (Manual on Desk 02)
+       ========================================================================= -->
+  <div id="modalResearchPapersElec" class="facility-modal-backdrop hidden" aria-hidden="true">
+    <div class="facility-modal-window modal-wide">
+      <div class="modal-header">
+        <div class="modal-badge-title">
+          <span class="modal-dot doc-dot"></span>
+          <span>NASA TECHNICAL MEMORANDUM // HST-SM1-ELEC-REF-02</span>
+        </div>
+        <button class="modal-close-btn" id="btnClosePapersModalElec" aria-label="Close Modal">&times;</button>
+      </div>
+
+      <div class="modal-content">
+        <div class="papers-layout">
+          <!-- Sidebar Tabs -->
+          <div class="papers-sidebar">
+            <button class="paper-tab active" data-tab="tab-elec-overview">01. Mission Overview</button>
+            <button class="paper-tab" data-tab="tab-elec-df224">02. [SUB-E-01] DF-224 Computer</button>
+            <button class="paper-tab" data-tab="tab-elec-fgs">03. [SUB-E-02] FGS Sensor</button>
+            <button class="paper-tab" data-tab="tab-elec-tools">04. Instrument Guide</button>
+          </div>
+
+          <!-- Document Pages Content -->
+          <div class="papers-body">
+            <!-- Page 1: Overview -->
+            <div class="paper-page active" id="tab-elec-overview">
+              <h2 class="doc-title">Hubble Space Telescope Electronic Servicing Directive</h2>
+              <div class="doc-meta-bar">AUTHOR: Goddard Avionics & Electrical Engineering Group | REVISION: 5.0</div>
+              <p class="doc-p">
+                <strong>Background:</strong> Hubble's core digital flight computer and scientific guidance instruments operate in the extreme radiation and vacuum environment of Low Earth Orbit. Electrostatic discharge and telemetry drift require periodic servicing.
+              </p>
+              <p class="doc-p">
+                <strong>Apprentice Scope:</strong> Practical hands-on qualification requires the electrical apprentice to execute digital circuitry repair, logic bus hot-swapping, and frequency alignment:
+              </p>
+              <ul class="doc-list">
+                <li><strong>DF-224 Flight Computer:</strong> Hot-swap burnt PCB board, enforce ESD safety protocols, and reconnect gold data ribbon cable.</li>
+                <li><strong>Fine Guidance Sensor (FGS) Electronics:</strong> Probe metallic test nodes, tune potentiometer to exactly 5.0V ± 0.1V, and align oscilloscope telemetry waveforms.</li>
+              </ul>
+            </div>
+
+            <!-- Page 2: DF-224 -->
+            <div class="paper-page" id="tab-elec-df224">
+              <h2 class="doc-title">SUB-TSK-E-01: DF-224 Main Computer Repair Manual</h2>
+              <div class="doc-meta-bar">PART: DF-224 Avionic Bay | TARGET: Primary Science Computer</div>
+              <p class="doc-p">
+                <strong>Context:</strong> Space electronics are extremely sensitive to electrostatic discharge (ESD). A stray static spark can instantly destroy silicon junctions.
+              </p>
+              <div class="doc-step-box">
+                <h4>STEP-BY-STEP REPAIR PROCEDURE:</h4>
+                <ol class="doc-steps">
+                  <li><strong>Electrostatic Discharge (ESD) Safety Protocol:</strong> Before touching any electronic component, click the Grounding Wrist Strap hanging on the desk to attach it to your suit. <em>Failure to do so triggers a bright blue spark and destroys the replacement component!</em></li>
+                  <li><strong>Harness & Ribbon Cable Extraction:</strong> Use Precision Tweezers to click both gold safety tabs locking the Kapton data ribbon cable, then drag the cable backward out of its slot.</li>
+                  <li><strong>Swapping the PCB Board:</strong> Clamp the Anti-Static IC Extractor onto the burnt board and pull upward. Align the new flight PCB with guide rails and press down until it snaps into the socket.</li>
+                  <li><strong>Re-cabling & Locking:</strong> Drag the data ribbon back into the new board slot and press [E] to push the locking pins down.</li>
+                </ol>
+              </div>
+            </div>
+
+            <!-- Page 3: FGS -->
+            <div class="paper-page" id="tab-elec-fgs">
+              <h2 class="doc-title">SUB-TSK-E-02: Fine Guidance Sensor (FGS) Calibration</h2>
+              <div class="doc-meta-bar">PART: FGS Diagnostic Housing | TARGET: Optical Interferometer Electronics</div>
+              <p class="doc-p">
+                <strong>Context:</strong> The FGS interferometer measures star positions with 0.003 arcsecond accuracy. Subsystem telemetry noise causes pointing jitter unless voltage and waveforms are calibrated.
+              </p>
+              <div class="doc-step-box">
+                <h4>CALIBRATION PROCEDURE:</h4>
+                <ol class="doc-steps">
+                  <li><strong>Multimeter Voltage Check:</strong> Equip Multimeter Probes [Key 4]. Touch the Red (+) Probe to Node A and Black (-) Probe to Node B. Verify under-voltage condition (reads 3.2V; must be 5.0V).</li>
+                  <li><strong>Potentiometer Tuning:</strong> Equip Non-Conductive Screwdriver [Key 5]. Click and rotate the adjustment screw clockwise. Watch the digital multimeter rise: stop exactly at <strong>5.0V (± 0.1V)</strong>.</li>
+                  <li><strong>Signal Waveform Alignment:</strong> Focus on the Oscilloscope Screen. Drag the [Frequency] and [Amplitude] knobs to align the chaotic yellow telemetry wave inside the green reference template. Hold aligned for 2 continuous seconds until the signal locks solid green.</li>
+                </ol>
+              </div>
+            </div>
+
+            <!-- Page 4: Instrument Guide -->
+            <div class="paper-page" id="tab-elec-tools">
+              <h2 class="doc-title">Electronic Equipment & Instrument Specifications</h2>
+              <div class="tools-spec-grid">
+                <div class="tool-spec-card">
+                  <h4>Anti-Static ESD Wrist Strap</h4>
+                  <p>Elastic conductive band with coiled grounding wire. Drains static charges to bench ground to prevent microchip burnout.</p>
+                </div>
+                <div class="tool-spec-card">
+                  <h4>Precision Wire Tweezers</h4>
+                  <p>Anti-static curved stainless tweezers for unlatching delicate Kapton ribbon cable connectors.</p>
+                </div>
+                <div class="tool-spec-card">
+                  <h4>IC Extractor / Board Puller</h4>
+                  <p>U-shaped insulated spring tool with precision gripping teeth to pull PCBs evenly without bending guide pins.</p>
+                </div>
+                <div class="tool-spec-card">
+                  <h4>Digital Multimeter Probes</h4>
+                  <p>Calibrated red (+) and black (-) pointed test leads for measuring high-impedance spaceflight voltages.</p>
+                </div>
+                <div class="tool-spec-card">
+                  <h4>Non-Conductive Tuning Screwdriver</h4>
+                  <p>Ceramic/polymer flathead tool that isolates operator capacitance while turning delicate potentiometer trimmer screws.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 4 (ELEC): ELECTRONICS WORKBENCH STATION (On Desk 02)
+       ========================================================================= -->
+  <div id="modalElectronicsWorkbench" class="facility-modal-backdrop hidden" aria-hidden="true">
+    <div class="facility-modal-window modal-workbench-interactive">
+      <div class="modal-header">
+        <div class="modal-badge-title">
+          <span class="modal-dot market-dot"></span>
+          <span>ELECTRONIC DEPARTMENT // ESD AVIONICS WORKBENCH</span>
+        </div>
+        <div class="wb-nav-tabs">
+          <button class="wb-nav-tab active" id="tabSubtaskE01">[SUB-TSK-E-01] DF-224 COMPUTER REPAIR</button>
+          <button class="wb-nav-tab" id="tabSubtaskE02">[SUB-TSK-E-02] FGS SENSOR CALIBRATION</button>
+        </div>
+        <div class="wb-modal-actions">
+          <button id="btnWbElecRestart" class="hud-action-pill-btn restart" title="Restart Mission" aria-label="Restart Mission">
+            <svg class="hud-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            <span>RESTART</span>
+          </button>
+          <button id="btnWbElecQuit" class="hud-action-pill-btn quit" title="Quit to Main Menu" aria-label="Quit to Main Menu">
+            <svg class="hud-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span>QUIT</span>
+          </button>
+        </div>
+        <button class="modal-close-btn" id="btnCloseElectronicsWorkbenchModal" aria-label="Close Modal">&times;</button>
+      </div>
+
+      <div class="modal-content wb-modal-body">
+        <div id="wb3dCanvasContainerElec" class="wb3d-viewport-container">
+          <!-- 3D Canvas rendered by ElectronicsWorkbench3D -->
+        </div>
+
+        <!-- Bottom Requisition Status Footer -->
+        <div class="wb-subtask-footer">
+          <div class="wb-footer-status">
+            <span class="status-indicator-dot" id="wbElecOverallDot"></span>
+            <span id="elecPartStatus">3D ELECTRONICS WORKBENCH ACTIVE</span>
+          </div>
+          <div class="wb-req-tags">
+            <span class="req-tag" id="reqWristStrap">ESD WRIST STRAP</span>
+            <span class="req-tag" id="reqTweezers">TWEEZERS [2]</span>
+            <span class="req-tag" id="reqIcExtractor">IC EXTRACTOR [3]</span>
+            <span class="req-tag" id="reqProbes">PROBES [4]</span>
+            <span class="req-tag" id="reqScrewdriver">TUNING SCREWDRIVER [5]</span>
+            <span class="req-tag" id="reqPcbPart">FLIGHT PCB</span>
+            <span class="req-tag" id="reqRibbonPart">DATA RIBBON</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 5 (ELEC): MISSION ACCOMPLISHED & ELECTRICAL DEBRIEF CERTIFICATION
+       ========================================================================= -->
+  <div id="modalMissionAccomplishedElec" class="facility-modal-backdrop hidden" aria-hidden="true">
+    <div class="facility-modal-window debrief-modal-window">
+      <div class="modal-header">
+        <div class="modal-badge-title">
+          <span class="modal-dot active"></span>
+          <span>GSFC // OFFICIAL FLIGHT LOG & ELECTRICAL CERTIFICATION</span>
+        </div>
+        <button class="modal-close-btn" id="btnCloseDebriefModalElec" aria-label="Close Modal">&times;</button>
+      </div>
+
+      <div class="modal-content debrief-content">
+        <div class="debrief-banner">
+          <div class="debrief-crest">★ NASA GODDARD SPACE FLIGHT CENTER ★</div>
+          <h2 class="debrief-title">MISSION ACCOMPLISHED</h2>
+          <p class="debrief-subtitle">Hubble Space Telescope Servicing Mission 1 (SM1) Electronic Bay Qualification</p>
+        </div>
+
+        <div class="debrief-stats-grid">
+          <div class="debrief-stat-card">
+            <span class="debrief-stat-lbl">FLIGHT ENGINEER</span>
+            <span class="debrief-stat-val" id="debriefOperatorNameElec">Electrical Apprentice</span>
+          </div>
+          <div class="debrief-stat-card">
+            <span class="debrief-stat-lbl">ACTIVE SHIFT TIME</span>
+            <span class="debrief-stat-val" id="debriefDurationElec">00:07:15</span>
+          </div>
+          <div class="debrief-stat-card">
+            <span class="debrief-stat-lbl">STATIC SHOCK INCIDENTS</span>
+            <span class="debrief-stat-val status-green" id="debriefShocksElec">0 (GRADE A)</span>
+          </div>
+          <div class="debrief-stat-card">
+            <span class="debrief-stat-lbl">VOLTAGE PRECISION</span>
+            <span class="debrief-stat-val highlight" id="debriefPrecisionElec">100.0% (5.00V)</span>
+          </div>
+        </div>
+
+        <div class="debrief-tasks-list">
+          <div class="debrief-task-row done">
+            <span class="debrief-task-check">✓</span>
+            <span class="debrief-task-desc">[SUB-TSK-E-01] DF-224 Main Computer: ESD grounded, burnt PCB extracted, new flight PCB seated, Kapton data ribbon locked.</span>
+          </div>
+          <div class="debrief-task-row done">
+            <span class="debrief-task-check">✓</span>
+            <span class="debrief-task-desc">[SUB-TSK-E-02] Fine Guidance Sensor (FGS): Probes connected to Node A/B, voltage tuned to 5.0V, oscilloscope waveforms locked for 2s.</span>
+          </div>
+          <div class="debrief-task-row done">
+            <span class="debrief-task-check">✓</span>
+            <span class="debrief-task-desc">Phase 3 Power & Diagnostics: Master circuit breaker energized, full subsystem telemetry diagnostic executed and signed off.</span>
+          </div>
+        </div>
+
+        <div class="debrief-actions">
+          <button class="wb3d-btn" id="btnDebriefExploreElec">EXPLORE FACILITY</button>
+          <button class="wb3d-btn primary" id="btnDebriefMainMenuElec">RETURN TO MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Subtle Toast Notification (e.g. for Coffee NIO) -->
   <div id="toastNIO" class="toast-notification hidden" aria-live="polite">
     <span class="toast-icon">☕</span>
@@ -866,6 +1265,7 @@
   <script src="facility3d.js"></script>
   <script src="workbench3d.js"></script>
   <script src="sadm3d.js"></script>
+  <script src="electronicsWorkbench3d.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
