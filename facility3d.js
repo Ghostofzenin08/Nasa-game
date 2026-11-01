@@ -103,6 +103,7 @@ class FacilityFPSRoom {
       workbench_elec: { x: -4.8, y: 0.95, z: 1.8, maxDist: 2.8, label: 'ACCESS ELECTRONICS WORKBENCH' },
 
       hubble: { x: 0.0, y: 1.25, z: 0.0, maxDist: 4.2, label: 'EXAMINE HUBBLE SPACE TELESCOPE' },
+      science_screen: { x: 0.0, y: 2.2, z: -5.6, maxDist: 4.8, label: 'INSPECT HUBBLE SCIENCE CAMERA TELEMETRY [WFPC2 / COSTAR]' },
       console: { x: -4.0, y: 1.10, z: -4.5, maxDist: 3.2, label: 'ACCESS MISSION CONSOLE' }
     };
 
@@ -291,6 +292,12 @@ class FacilityFPSRoom {
     this.createCenterBlackSlabWithCradle();
     this.loadHubbleTelescopeStandingOnTable();
     this.createHubbleElectronicsHighlight();
+
+    // --- 8. NORTH WALL GSFC SCIENCE TELEMETRY VIDEO WALL ---
+    this.createNorthWallScienceTelemetryScreen();
+
+    // --- 9. 3D SPATIAL AUDIO SYSTEM ---
+    this.setupSpatialAudio();
   }
 
   generateFacilityWallTexture() {
@@ -2227,9 +2234,287 @@ class FacilityFPSRoom {
     }
   }
 
-  // --- Telemetry beam & spawned desk parts removed per user preference ---
+  createNorthWallScienceTelemetryScreen() {
+    const screenW = 4.8;
+    const screenH = 2.6;
+
+    // Bezel Frame (Dark titanium carbon casing)
+    const frameGeo = new THREE.BoxGeometry(screenW + 0.22, screenH + 0.22, 0.1);
+    const frameMat = new THREE.MeshStandardMaterial({
+      color: 0x0f172a,
+      metalness: 0.85,
+      roughness: 0.25
+    });
+    const frameMesh = new THREE.Mesh(frameGeo, frameMat);
+    frameMesh.position.set(0, 2.35, -5.93);
+    this.scene.add(frameMesh);
+
+    // Top Header Plate (NASA GSFC Astrophysics banner)
+    const headerCanvas = document.createElement('canvas');
+    headerCanvas.width = 1024;
+    headerCanvas.height = 96;
+    const hctx = headerCanvas.getContext('2d');
+    hctx.fillStyle = '#090d16';
+    hctx.fillRect(0, 0, 1024, 96);
+    hctx.fillStyle = '#0284c7';
+    hctx.fillRect(0, 0, 1024, 6);
+    hctx.fillStyle = '#38bdf8';
+    hctx.font = 'bold 26px monospace';
+    hctx.fillText('★ NASA GSFC // ASTROPHYSICS SCIENCE OPERATIONS // HST OPTICAL TELEMETRY ★', 24, 42);
+    hctx.fillStyle = '#94a3b8';
+    hctx.font = '19px monospace';
+    hctx.fillText('DETECTOR: WFPC2 / COSTAR OPTICAL AXIS // TARGET: M100 SPIRAL GALAXY', 24, 74);
+
+    const headerTex = new THREE.CanvasTexture(headerCanvas);
+    const headerGeo = new THREE.PlaneGeometry(screenW, 0.24);
+    const headerMat = new THREE.MeshBasicMaterial({ map: headerTex });
+    const headerMesh = new THREE.Mesh(headerGeo, headerMat);
+    headerMesh.position.set(0, 2.35 + (screenH / 2) + 0.08, -5.87);
+    this.scene.add(headerMesh);
+
+    // Dedicated Dynamic Canvas for Live Screen
+    this.scienceCanvas = document.createElement('canvas');
+    this.scienceCanvas.width = 1024;
+    this.scienceCanvas.height = 576;
+    this.scienceCtx = this.scienceCanvas.getContext('2d');
+    this.scienceTexture = new THREE.CanvasTexture(this.scienceCanvas);
+
+    const screenGeo = new THREE.PlaneGeometry(screenW, screenH);
+    const screenMat = new THREE.MeshBasicMaterial({ map: this.scienceTexture });
+    this.scienceScreenMesh = new THREE.Mesh(screenGeo, screenMat);
+    this.scienceScreenMesh.position.set(0, 2.35, -5.87);
+    this.scene.add(this.scienceScreenMesh);
+
+    // Load M100 Source Image for drawing
+    this.telemetrySourceImg = new Image();
+    this.telemetrySourceImg.src = 'assets/images/hubble_m100_telemetry.svg';
+    this.telemetrySourceImg.onload = () => {
+      this.updateNorthWallScienceScreen(window.getNasaGameState ? window.getNasaGameState() : null);
+    };
+
+    // Bottom Interaction Hint Plaque
+    const hintCanvas = document.createElement('canvas');
+    hintCanvas.width = 512;
+    hintCanvas.height = 64;
+    const pctx = hintCanvas.getContext('2d');
+    pctx.fillStyle = '#0284c7';
+    pctx.fillRect(0, 0, 512, 64);
+    pctx.fillStyle = '#ffffff';
+    pctx.font = 'bold 20px monospace';
+    pctx.textAlign = 'center';
+    pctx.fillText('[E] INSPECT OPTICAL WAVEFRONT TELEMETRY', 256, 40);
+
+    const hintTex = new THREE.CanvasTexture(hintCanvas);
+    const hintGeo = new THREE.PlaneGeometry(2.8, 0.24);
+    const hintMat = new THREE.MeshBasicMaterial({ map: hintTex });
+    const hintMesh = new THREE.Mesh(hintGeo, hintMat);
+    hintMesh.position.set(0, 2.35 - (screenH / 2) - 0.12, -5.87);
+    this.scene.add(hintMesh);
+  }
+
+  updateNorthWallScienceScreen(gameState) {
+    if (!this.scienceCanvas || !this.scienceCtx || !this.scienceTexture) return;
+    const ctx = this.scienceCtx;
+    const w = this.scienceCanvas.width;
+    const h = this.scienceCanvas.height;
+
+    const gs = gameState || (window.getNasaGameState ? window.getNasaGameState() : {});
+
+    // Compute progress factors
+    const gyroOk = !!gs.subtask01Complete;
+    const sadmOk = !!gs.subtask02Complete;
+    const pcbOk = !!gs.subtaskE01Complete;
+    const fgsOk = !!gs.subtaskE02Complete;
+    const powerOk = !!gs.breakerMasterOn;
+
+    let fwhm = 0.720;
+    if (gyroOk) fwhm -= 0.210;
+    if (sadmOk) fwhm -= 0.110;
+    if (pcbOk) fwhm -= 0.160;
+    if (fgsOk) fwhm -= 0.140;
+    if (powerOk && gs.telemetryDiagRun) fwhm = 0.052;
+    fwhm = Math.max(0.052, fwhm);
+
+    const isNominal = fwhm <= 0.055;
+
+    // 1. Clear background
+    ctx.fillStyle = '#02050c';
+    ctx.fillRect(0, 0, w, h);
+
+    // 2. Draw source image if loaded
+    if (this.telemetrySourceImg && this.telemetrySourceImg.complete && this.telemetrySourceImg.naturalWidth > 0) {
+      if (!isNominal) {
+        ctx.save();
+        const blurAmount = Math.max(1, Math.floor((fwhm - 0.05) * 16));
+        ctx.filter = `blur(${blurAmount}px) contrast(120%)`;
+        ctx.drawImage(this.telemetrySourceImg, 0, 0, w, h);
+        ctx.restore();
+
+        // Spherical aberration halo (defocused primary mirror edge reflection)
+        const haloGrad = ctx.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, 280);
+        haloGrad.addColorStop(0, 'rgba(56, 189, 248, 0.25)');
+        haloGrad.addColorStop(0.5, 'rgba(244, 63, 94, 0.18)');
+        haloGrad.addColorStop(1, 'rgba(2, 6, 23, 0)');
+        ctx.fillStyle = haloGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Gyro jitter displacement if gyros not mounted
+        if (!gyroOk) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+          ctx.lineWidth = 1;
+          for (let i = 0; i < 6; i++) {
+            const rx = 100 + Math.random() * (w - 200);
+            const ry = 80 + Math.random() * (h - 160);
+            ctx.beginPath();
+            ctx.moveTo(rx - 8, ry);
+            ctx.lineTo(rx + 8, ry + 2);
+            ctx.stroke();
+          }
+        }
+
+        // DF-224 scanline pixel dropout if damaged PCB
+        if (!pcbOk) {
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.4)';
+          for (let y = 0; y < h; y += 8) {
+            ctx.fillRect(0, y, w, 2);
+          }
+        }
+      } else {
+        ctx.drawImage(this.telemetrySourceImg, 0, 0, w, h);
+      }
+    } else {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(40, 40, w - 80, h - 80);
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '24px monospace';
+      ctx.fillText('INITIALIZING HST SCIENCE OPTICAL BUS...', 100, h / 2);
+    }
+
+    // 3. Telemetry Overlay HUD Banner on Canvas
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    ctx.fillRect(20, h - 72, w - 40, 54);
+    ctx.strokeStyle = isNominal ? '#10b981' : '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(20, h - 72, w - 40, 54);
+
+    ctx.font = 'bold 20px monospace';
+    ctx.fillStyle = isNominal ? '#10b981' : '#f59e0b';
+    ctx.fillText(`FWHM RESOLUTION: ${fwhm.toFixed(3)}″`, 40, h - 38);
+
+    ctx.font = '16px monospace';
+    ctx.fillStyle = '#e0f2fe';
+    const statusText = isNominal 
+      ? 'DIFFRACTION LIMITED [COSTAR / WFPC2 ALIGNED]' 
+      : (powerOk ? 'AVIONICS ENERGIZED [CHECK-OUT PENDING]' : 'SPHERICAL ABERRATION DETECTED [REPAIR IN PROGRESS]');
+    ctx.fillText(statusText, 380, h - 38);
+
+    ctx.fillStyle = isNominal ? '#10b981' : '#38bdf8';
+    ctx.fillText(isNominal ? 'STREHL: 0.88' : 'STREHL: 0.12', w - 180, h - 38);
+
+    this.scienceTexture.needsUpdate = true;
+  }
+
+  setupSpatialAudio() {
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+
+      this.audioListener = new THREE.AudioListener();
+      this.camera.add(this.audioListener);
+      const ctx = this.audioListener.context;
+
+      // 1. Hubble Central Positional Audio (Flywheel & Cryo-Loop Hum: 120Hz)
+      this.hubbleSound = new THREE.PositionalAudio(this.audioListener);
+      this.hubbleSound.setRefDistance(2.5);
+      this.hubbleSound.setMaxDistance(14.0);
+      this.hubbleSound.setRolloffFactor(1.1);
+
+      const oscH = ctx.createOscillator();
+      const gainH = ctx.createGain();
+      oscH.type = 'triangle';
+      oscH.frequency.setValueAtTime(120, ctx.currentTime);
+      gainH.gain.setValueAtTime(0.04, ctx.currentTime);
+      oscH.connect(gainH);
+      this.hubbleSound.setNodeSource(gainH);
+      oscH.start();
+
+      const hubbleAnchor = new THREE.Object3D();
+      hubbleAnchor.position.set(0, 1.8, 0);
+      this.scene.add(hubbleAnchor);
+      hubbleAnchor.add(this.hubbleSound);
+      this.spatialAudioHubbleGain = gainH;
+
+      // 2. Desk 01 (East Wall - Mechanical Drive Chatter: 340Hz)
+      this.desk01Sound = new THREE.PositionalAudio(this.audioListener);
+      this.desk01Sound.setRefDistance(2.2);
+      this.desk01Sound.setMaxDistance(12.0);
+      this.desk01Sound.setRolloffFactor(1.2);
+
+      const oscD1 = ctx.createOscillator();
+      const gainD1 = ctx.createGain();
+      oscD1.type = 'sine';
+      oscD1.frequency.setValueAtTime(340, ctx.currentTime);
+      gainD1.gain.setValueAtTime(0.025, ctx.currentTime);
+      oscD1.connect(gainD1);
+      this.desk01Sound.setNodeSource(gainD1);
+      oscD1.start();
+
+      const d1Anchor = new THREE.Object3D();
+      d1Anchor.position.set(4.8, 1.0, 0);
+      this.scene.add(d1Anchor);
+      d1Anchor.add(this.desk01Sound);
+      this.spatialAudioDesk01Gain = gainD1;
+
+      // 3. Desk 02 (West Wall - DC Transformer & CRT Oscillator: 60Hz + 1200Hz harmonic)
+      this.desk02Sound = new THREE.PositionalAudio(this.audioListener);
+      this.desk02Sound.setRefDistance(2.2);
+      this.desk02Sound.setMaxDistance(12.0);
+      this.desk02Sound.setRolloffFactor(1.2);
+
+      const oscD2 = ctx.createOscillator();
+      const gainD2 = ctx.createGain();
+      oscD2.type = 'sawtooth';
+      oscD2.frequency.setValueAtTime(60, ctx.currentTime);
+      gainD2.gain.setValueAtTime(0.02, ctx.currentTime);
+      oscD2.connect(gainD2);
+      this.desk02Sound.setNodeSource(gainD2);
+      oscD2.start();
+
+      const d2Anchor = new THREE.Object3D();
+      d2Anchor.position.set(-4.8, 1.0, 0);
+      this.scene.add(d2Anchor);
+      d2Anchor.add(this.desk02Sound);
+      this.spatialAudioDesk02Gain = gainD2;
+
+      this.updateSpatialAudioGains();
+    } catch (e) {
+      console.warn('Spatial Audio initialization notice:', e);
+    }
+  }
+
+  updateSpatialAudioGains() {
+    const isMuted = window.isNasaAudioMuted ? window.isNasaAudioMuted() : false;
+    const factor = isMuted ? 0.00001 : 1.0;
+    const now = this.audioListener?.context?.currentTime || 0;
+
+    if (this.spatialAudioHubbleGain && this.audioListener?.context) {
+      this.spatialAudioHubbleGain.gain.setValueAtTime(0.04 * factor, now);
+    }
+    if (this.spatialAudioDesk01Gain && this.audioListener?.context) {
+      this.spatialAudioDesk01Gain.gain.setValueAtTime(0.025 * factor, now);
+    }
+    if (this.spatialAudioDesk02Gain && this.audioListener?.context) {
+      this.spatialAudioDesk02Gain.gain.setValueAtTime(0.02 * factor, now);
+    }
+  }
+
   updateMissionVisuals(gameState) {
-    // Clean facility state
+    if (typeof this.updateNorthWallScienceScreen === 'function') {
+      this.updateNorthWallScienceScreen(gameState);
+    }
+    if (typeof this.updateSpatialAudioGains === 'function') {
+      this.updateSpatialAudioGains();
+    }
   }
 
   onWindowResize() {
