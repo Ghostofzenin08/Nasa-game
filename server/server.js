@@ -129,11 +129,27 @@ io.on('connection', (socket) => {
       const passcode = (data.passcode || '').trim();
       const playerName = (data.playerName || 'Astronaut_' + socket.id.slice(0, 4)).trim();
 
-      if (!rooms.has(roomId)) {
-        return callback?.({ success: false, error: `Room ${roomId} not found. Check the Room ID or create a new one.` });
+      // Resilient room lookup (matches with or without ROOM- prefix)
+      let effectiveRoomId = roomId;
+      let room = rooms.get(roomId);
+      if (!room && roomId.startsWith('ROOM-')) {
+        const altId = roomId.replace(/^ROOM-/, '');
+        if (rooms.has(altId)) {
+          room = rooms.get(altId);
+          effectiveRoomId = altId;
+        }
+      }
+      if (!room && !roomId.startsWith('ROOM-')) {
+        const altId = 'ROOM-' + roomId;
+        if (rooms.has(altId)) {
+          room = rooms.get(altId);
+          effectiveRoomId = altId;
+        }
       }
 
-      const room = rooms.get(roomId);
+      if (!room) {
+        return callback?.({ success: false, error: `Room ${roomId} not found. Check the Room Code or create a new one.` });
+      }
 
       // Verify Passcode
       if (room.passcode && room.passcode !== passcode) {
@@ -163,7 +179,7 @@ io.on('connection', (socket) => {
       console.log(`[PLAYER JOINED] ${playerName} (${socket.id}) -> ${roomId} (${room.players.size}/${room.maxPlayers})`);
 
       // Notify others in room
-      socket.to(roomId).emit('player_joined', {
+      socket.to(effectiveRoomId).emit('player_joined', {
         socketId: socket.id,
         name: playerName,
         ...newPlayerData,
