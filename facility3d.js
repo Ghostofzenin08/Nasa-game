@@ -91,9 +91,9 @@ class FacilityFPSRoom {
       papers: { x: 4.8, y: 0.93, z: 0.8, maxDist: 2.8, label: 'READ MECHANICAL RESEARCH PAPERS' },
       coffee: { x: 4.3, y: 0.93, z: -1.8, maxDist: 1.8, label: 'COFFEE CUP (NIO - NOT INTERACT OBJECT)' },
       workbench: { x: 4.8, y: 0.95, z: 1.8, maxDist: 2.8, label: 'ACCESS MECHANICAL WORKBENCH' },
-      dustbin: { x: 4.3, y: 0.5, z: -2.35, maxDist: 2.2, label: 'CLEANROOM SANITARY DISPOSAL (NIO)' },
-      instrument_rack: { x: 4.65, y: 1.1, z: 2.45, maxDist: 2.8, label: 'MECHANICAL INSTRUMENT RACK (NIO)' },
-      clock: { x: 4.96, y: 2.15, z: -0.2, maxDist: 3.5, label: 'EAST WALL MISSION CLOCK // UTC (NIO)' },
+      dustbin: { x: 5.65, y: 0.5, z: -3.15, maxDist: 2.5, label: 'CLEANROOM SANITARY DISPOSAL (NIO)' },
+      instrument_rack: { x: 5.75, y: 1.1, z: 3.25, maxDist: 2.8, label: 'MECHANICAL INSTRUMENT RACK (NIO)' },
+      clock: { x: 5.96, y: 2.20, z: -0.2, maxDist: 3.8, label: 'EAST WALL MISSION CLOCK // UTC (NIO)' },
 
       // Desk 02 (West Wall - Electronic Department)
       computer_elec: { x: -4.8, y: 1.15, z: -0.2, maxDist: 2.8, label: 'CHECK IN / ACCESS ELECTRICAL SESSION SHEET' },
@@ -835,13 +835,13 @@ class FacilityFPSRoom {
     this.create3DWorkbenchZone(4.8, deskY, 1.8);
 
     // 6. Digital Cleanroom Wall Clock (Clock.png) - Mounted above Computer Station
-    this.createEastWallDigitalClock(4.96, 2.15, -0.2);
+    this.createEastWallDigitalClock(5.96, 2.20, -0.2);
 
     // 7. Modern Cleanroom Dust Bin with Pictogram (Dust-bin.jpeg) - Floor by South edge
-    this.create3DDustBin(4.3, 0.0, -2.35);
+    this.create3DDustBin(5.65, 0.0, -3.15);
 
     // 8. 4-Tier Open Instrument Rack Shelf (Instrument rack.jpeg) - Floor by North edge
-    this.create3DInstrumentRack(4.65, 0.0, 2.45);
+    this.create3DInstrumentRack(5.75, 0.0, 3.25);
   }
 
   // --- 1. MODERN CNC LAPTOP (Laptop-mordern.jpeg) ---
