@@ -4410,3 +4410,24 @@ html, body {
 .room-error-msg.hidden {
   display: none !important;
 }
+
+.session-btn.btn-checkout.ready-pulse {
+  background: #059669 !important;
+  color: #ffffff !important;
+  border-color: #10b981 !important;
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.6) !important;
+  animation: pulse-checkout 1.5s infinite ease-in-out;
+  cursor: pointer;
+  opacity: 1 !important;
+}
+
+.session-btn.btn-checkout.pending-look {
+  opacity: 0.75;
+  border-color: rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+}
+
+@keyframes pulse-checkout {
+  0%, 100% { box-shadow: 0 0 12px rgba(16, 185, 129, 0.4); transform: scale(1); }
+  50% { box-shadow: 0 0 24px rgba(16, 185, 129, 0.85); transform: scale(1.02); }
+}

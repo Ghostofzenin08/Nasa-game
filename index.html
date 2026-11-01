@@ -838,9 +838,21 @@
         </div>
 
         <!-- VIEW 2: Subtask 02 SADM Solar Drive -->
-        <div id="wbViewSubtask02" class="wb-subtask-view">
-          <div id="sadm3dCanvasContainer" class="wb3d-viewport-container">
-            <!-- SADM 3D Canvas, Step HUD, Tool Shelf, and Hex Latch Controls rendered by SADM3D -->
+        <div id="wbViewSubtask02" class="wb-subtask-view hidden">
+          <div id="wb3dCanvasContainerSadm" class="wb3d-viewport-container">
+            <!-- 3D Canvas, Step HUD, Tool Shelf, and Hex Latch Controls rendered by Sadm3D -->
+          </div>
+          <!-- Bottom Requisition Status Footer -->
+          <div class="wb-subtask-footer">
+            <div class="wb-footer-status">
+              <span class="status-indicator-dot" id="wbSadmOverallDot"></span>
+              <span id="sadmPartStatus">3D SOLAR DRIVE STATION ACTIVE</span>
+            </div>
+            <div class="wb-req-tags">
+              <span class="req-tag" id="reqSadmPart">SADM DRIVE HINGE</span>
+              <span class="req-tag" id="reqHexKey">HEX KEY [H]</span>
+              <span class="req-tag" id="reqDamperClip">DAMPER CLIP [C]</span>
+            </div>
           </div>
         </div>
       </div>
@@ -869,29 +881,6 @@
         </div>
       </div>
 
-    </div>
-  </div>
-
-        <!-- VIEW 2: Subtask 02 3D SADM Station -->
-        <div id="wbViewSubtask02" class="wb-subtask-view hidden">
-          <div id="wb3dCanvasContainerSadm" class="wb3d-viewport-container">
-            <!-- 3D Canvas, Task Panel, Cranking HUD, Damper Snap Outline, and Switch Toggle rendered by Sadm3D -->
-          </div>
-
-          <!-- Bottom Requisition Status Footer -->
-          <div class="wb-subtask-footer">
-            <div class="wb-footer-status">
-              <span class="status-indicator-dot" id="wbSadmOverallDot"></span>
-              <span id="sadmPartStatus">3D SOLAR DRIVE STATION ACTIVE</span>
-            </div>
-            <div class="wb-req-tags">
-              <span class="req-tag" id="reqSadmPart">SADM DRIVE HINGE</span>
-              <span class="req-tag" id="reqHexKey">HEX KEY [H]</span>
-              <span class="req-tag" id="reqDamperClip">DAMPER CLIP [C]</span>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -1031,7 +1020,7 @@
 
           <div class="session-actions-row">
             <button class="session-btn btn-checkin" id="btnPerformCheckInElec">CHECK IN</button>
-            <button class="session-btn btn-checkout disabled" id="btnPerformCheckOutElec" disabled>CHECK OUT</button>
+            <button class="session-btn btn-checkout pending-look" id="btnPerformCheckOutElec">CHECK OUT</button>
           </div>
         </div>
       </div>

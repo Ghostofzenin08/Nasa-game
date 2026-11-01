@@ -1267,6 +1267,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
       updateSessionSheetUI();
 
+      // Switch department & sync frame to Mechanical
+      setDepartment('mechanical');
+
       // Update Main Task: "Take control of mechanical department" -> COMPLETE!
       if (hudMainTaskCard) hudMainTaskCard.classList.add('completed');
       if (mainTaskStatusBadge) {
@@ -1411,11 +1414,12 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // Checkout button readiness
+    // Checkout button readiness (keep clickable so informative alert fires if prerequisites remain)
     if (btnPerformCheckOutElec) {
       const canCheckOut = gameState.elecCheckedIn && bothComplete && breakerOn && gameState.telemetryDiagRun;
-      btnPerformCheckOutElec.disabled = !canCheckOut;
-      btnPerformCheckOutElec.classList.toggle('disabled', !canCheckOut);
+      btnPerformCheckOutElec.disabled = false;
+      btnPerformCheckOutElec.classList.toggle('ready-pulse', canCheckOut);
+      btnPerformCheckOutElec.classList.toggle('pending-look', !canCheckOut);
     }
   }
 
@@ -1447,6 +1451,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }, 1000);
 
+      setDepartment('electronic');
       updateSessionSheetElecUI();
       updateMissionChecklistUI();
       showToast(`Welcome ${gameState.elecOperatorName}. Electronic Department control authorized!`, '⚡');
@@ -1494,22 +1499,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (btnPerformCheckOutElec) {
     btnPerformCheckOutElec.addEventListener('click', () => {
-      if (!gameState.elecCheckedIn) return;
+      playClick();
+      if (!gameState.elecCheckedIn) {
+        showCenterCalmAlert("NOT CHECKED IN", "Click [CHECK IN & AUTHORIZE TERMINAL] to initiate your shift first.", "ℹ️");
+        return;
+      }
       if (!gameState.subtaskE01Complete || !gameState.subtaskE02Complete) {
-        showCenterCalmAlert("TASKS INCOMPLETE", "Complete both [SUB-TSK-E-01] and [SUB-TSK-E-02] before check-out.", "⚠️");
+        showCenterCalmAlert("TASKS INCOMPLETE", "Complete both [SUB-TSK-E-01] (DF-224 Computer Repair) and [SUB-TSK-E-02] (FGS Calibration) before check-out.", "⚠️");
         return;
       }
       const breakerOn = gameState.breakerMasterOn || (electronicsWorkbenchInstance && electronicsWorkbenchInstance.breakerMasterOn);
       if (!breakerOn) {
-        showCenterCalmAlert("BREAKER DE-ENERGIZED", "Energize Master Circuit Breaker on Desk 02 before checking out.", "⚡");
+        showCenterCalmAlert("BREAKER DE-ENERGIZED", "Desk 02 Workbench: Flip safety cover and energize Master Circuit Breaker switch [ON].", "⚡");
         return;
       }
       if (!gameState.telemetryDiagRun) {
-        showCenterCalmAlert("DIAGNOSTIC REQUIRED", "Click [RUN SUBSYSTEM TELEMETRY DIAGNOSTIC] before checking out.", "📋");
+        showCenterCalmAlert("DIAGNOSTIC REQUIRED", "Click the pulsing blue button [RUN SUBSYSTEM TELEMETRY DIAGNOSTIC] to finalize checkout.", "📋");
         return;
       }
 
-      playClick();
       playCheckoutStamp();
       gameState.elecCheckedIn = false;
       if (gameState.elecDurationInterval) clearInterval(gameState.elecDurationInterval);
@@ -1723,6 +1731,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const isElec = gameState.activeDept === 'electronic';
     const activeFrame = isElec ? (gameState.elecPlayerFrame || []) : (gameState.playerFrame || []);
     const activeCatalog = isElec ? marketCatalogElec : marketCatalog;
+
+    if (activeFrame.length === 0) {
+      const notice = document.createElement('div');
+      notice.className = 'frame-empty-notice';
+      notice.textContent = isElec ? 'ELEC FRAME: VISIT LAPTOP TO EQUIP TOOLS' : 'MECH FRAME: VISIT LAPTOP TO EQUIP TOOLS';
+      playerFrameSlots.appendChild(notice);
+    }
 
     activeFrame.forEach((itemId, i) => {
       const item = activeCatalog.find(c => c.id === itemId);
@@ -2217,6 +2232,11 @@ document.addEventListener('DOMContentLoaded', () => {
       wbViewSubtask02.classList.remove('hidden');
       wbViewSubtask01.classList.add('hidden');
       initOrResizeSadm3D();
+      setTimeout(() => {
+        if (sadm3DInstance && typeof sadm3DInstance.onResize === 'function') {
+          sadm3DInstance.onResize();
+        }
+      }, 60);
     });
   }
 
