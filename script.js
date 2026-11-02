@@ -4603,17 +4603,18 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast(`CONNECTED: Joined cleanroom session ${room.roomId}`, '🚀');
 
       showScreen('facility');
-
-      // Spawn all existing players already in the room
-      setTimeout(() => {
-        if (facilityRoomInstance && room.players) {
+      if (facilityRoomInstance) {
+        if (typeof facilityRoomInstance.clearRemotePlayers === 'function') {
+          facilityRoomInstance.clearRemotePlayers();
+        }
+        if (room.players) {
           room.players.forEach((p) => {
             if (p.socketId !== window.multiplayerManager.socket?.id) {
               facilityRoomInstance.addRemotePlayer(p.socketId, p);
             }
           });
         }
-      }, 350);
+      }
     } catch (err) {
       console.warn('[MULTIPLAYER] Join error:', err);
       const msg = err.message || 'Cannot join room. Check Room Code and Passcode.';
@@ -4673,6 +4674,9 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast(`ROOM READY: Code [${room.roomId}]${pass ? ' | Pass: ' + pass : ''}`, '✨');
 
       showScreen('facility');
+      if (facilityRoomInstance && typeof facilityRoomInstance.clearRemotePlayers === 'function') {
+        facilityRoomInstance.clearRemotePlayers();
+      }
     } catch (err) {
       console.warn('[MULTIPLAYER] Launch room error:', err);
       const msg = `${err.message || 'Failed to start room. Check connection.'}`;

@@ -3307,6 +3307,7 @@ class FacilityFPSRoom {
 
     const loader = new gltfLoaderClass();
     const onParsed = (gltf) => {
+      if (rData.disposed) return;
       const model = gltf.scene;
       model.scale.set(1.0, 1.0, 1.0);
       const bones = {};
@@ -3366,6 +3367,7 @@ class FacilityFPSRoom {
     const rData = {
       name: pData.name || 'Remote Astronaut',
       socketId: socketId,
+      disposed: false,
       mesh: null,
       nameplate: null,
       bones: null,
@@ -3382,12 +3384,8 @@ class FacilityFPSRoom {
   }
 
   updateRemotePlayer(socketId, posData) {
-    let rData = this.remotePlayers.get(socketId);
-    if (!rData) {
-      this.addRemotePlayer(socketId, posData);
-      rData = this.remotePlayers.get(socketId);
-      if (!rData) return;
-    }
+    const rData = this.remotePlayers.get(socketId);
+    if (!rData) return;
 
     if (rData.targetPos) {
       rData.targetPos.set(posData.x, 0, posData.z);
@@ -3405,6 +3403,7 @@ class FacilityFPSRoom {
     const rData = this.remotePlayers.get(socketId);
     if (!rData) return;
 
+    rData.disposed = true;
     if (rData.mesh && this.scene) {
       this.scene.remove(rData.mesh);
     }
@@ -3415,6 +3414,7 @@ class FacilityFPSRoom {
   clearRemotePlayers() {
     if (!this.remotePlayers) return;
     for (const [sId, rData] of this.remotePlayers.entries()) {
+      rData.disposed = true;
       if (rData.mesh && this.scene) {
         this.scene.remove(rData.mesh);
       }
