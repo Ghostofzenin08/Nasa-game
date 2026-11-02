@@ -1479,22 +1479,32 @@
        MODAL: MARKETPLACE LAPTOP (Desk 03 - Network Department - South Wall)
        ========================================================================= -->
   <div id="modalLaptopMarketNet" class="facility-modal-backdrop hidden" aria-hidden="true">
-    <div class="facility-modal-window modal-marketplace">
+    <div class="facility-modal-window modal-wide">
       <div class="modal-header">
         <div class="modal-badge-title">
           <span class="modal-dot market-dot"></span>
-          <span>FLIGHT HARDWARE REQUISITION // NETWORK & RF TELEMETRY LOGISTICS</span>
-        </div>
-        <div class="market-budget-badge">
-          <span>REMAINING ALLOCATION: $</span>
-          <span id="marketRemainingBudgetNet">150000.00</span>
+          <span>NASA TECHNICAL LOGISTICS & PROCUREMENT // NETWORK & RF REQUISITION</span>
         </div>
         <button class="modal-close-btn" id="btnCloseLaptopModalNet" aria-label="Close Modal">&times;</button>
       </div>
 
       <div class="modal-content">
-        <div class="market-catalog-grid" id="marketCatalogGridNet">
-          <!-- Dynamically populated by renderMarketplaceNet() in script.js -->
+        <div class="market-top-banner">
+          <div class="market-budget-box">
+            <span class="budget-label">REMAINING ALLOCATED BUDGET</span>
+            <span class="budget-value" id="marketRemainingBudgetNet">$150,000</span>
+          </div>
+          <div class="market-req-tracker" id="netMarketReqTracker">
+            <span class="req-tracker-label">FLIGHT REQUISITION STATUS</span>
+            <span class="req-tracker-count" id="netReqCount">0 / 5 REQUIRED ACQUIRED</span>
+          </div>
+          <div class="market-info-note">
+            Procure specialized high-frequency RF tools, ruby laser sights, waveguide couplers, and fusion splice protection modules according to the network memorandum.
+          </div>
+        </div>
+
+        <div class="market-items-grid" id="marketCatalogGridNet">
+          <!-- Dynamically populated via renderMarketplaceNet() in script.js -->
         </div>
       </div>
     </div>
@@ -1510,42 +1520,69 @@
           <span class="modal-dot market-dot"></span>
           <span>GSFC TECHNICAL MEMORANDUM 93-10492 // HGA & OPTICAL BUS DIRECTIVES</span>
         </div>
+        <div class="paper-tabs">
+          <button class="paper-tab active" data-tab="paperNetTab1">DIRECTIVE 1.0 (HGA REALIGNMENT)</button>
+          <button class="paper-tab" data-tab="paperNetTab2">DIRECTIVE 2.0 (FIBER & HARDWARE REQUISITION)</button>
+        </div>
         <button class="modal-close-btn" id="btnClosePapersModalNet" aria-label="Close Modal">&times;</button>
       </div>
 
       <div class="modal-content paper-modal-body">
-        <div class="paper-page">
+        <!-- Page 1: HGA Realignment Directive -->
+        <div class="paper-page active" id="paperNetTab1">
           <div class="paper-header">
             <div class="paper-stamp">CONFIDENTIAL // GSFC FLIGHT DATA</div>
-            <div class="paper-doc-code">GSFC-HST-TEL-93-04</div>
+            <div class="paper-doc-code">GSFC-HST-TEL-93-04A</div>
           </div>
-          <h2 class="paper-title">HIGH-GAIN ANTENNA (HGA) & SI-C&DH FIBER BUS SPECIFICATION</h2>
+          <h2 class="paper-title">HIGH-GAIN ANTENNA (HGA) GIMBAL & RF TRANSCEIVER PROTOCOL</h2>
           
           <div class="paper-section">
             <h3>1.0 SUB-TSK-N-01: HIGH-GAIN ANTENNA REALIGNMENT</h3>
-            <p>The Hubble Space Telescope utilizes two steerable High-Gain Antennas (HGA) mounted on dual-axis gimbals to communicate with the Tracking and Data Relay Satellite System (TDRSS). Thermal stress has fractured the RF coaxial coupling collar, inducing a carrier phase misalignment.</p>
+            <p>The Hubble Space Telescope utilizes two steerable High-Gain Antennas (HGA) mounted on dual-axis knuckle gimbals to communicate with the Tracking and Data Relay Satellite System (TDRSS) in geosynchronous orbit. Thermal cycling has caused micro-fractures in the silver coaxial coupling collar, creating a 135° phase drift.</p>
             <div class="paper-instruction-box">
-              <strong>OPERATIONAL PROTOCOL:</strong>
+              <strong>OPERATIONAL PROTOCOL & SEQUENCE:</strong>
               <ol>
-                <li><strong>Torque Wrench Setting:</strong> Set RF torque wrench to [LOOSEN], unseat the damaged coaxial coupler, and extract.</li>
-                <li><strong>Gold Waveguide Seating:</strong> Seat replacement gold-plated waveguide coupler into port; toggle wrench to [TORQUE: 12 N·m] and hold until digital confirmation beep.</li>
-                <li><strong>Laser Sight Crosshairs:</strong> Snap ruby laser sight onto feed horn. Rotate Pitch/Yaw hand-cranks until laser point centers within ±0.5° crosshairs on TDRSS target wall.</li>
-                <li><strong>Phase Synchronization:</strong> Turn Vector Radar phase dial until carrier dots converge; trigger [CARRIER LOCK].</li>
+                <li><strong>Torque Wrench Setting:</strong> Equip the Pneumatic RF Torque Wrench. Set mode to [LOOSEN], unseat the damaged silver coaxial coupler, and extract it from the port.</li>
+                <li><strong>Gold Waveguide Seating:</strong> Seat replacement gold-plated RF waveguide coupler into port; toggle wrench to [TORQUE: 12 N·m] and hold until digital confirmation beep.</li>
+                <li><strong>Laser Sight Crosshairs:</strong> Snap ruby laser sight onto feed horn. Rotate Pitch/Yaw hand-cranks until laser point centers within ±0.5° crosshairs on TDRSS target wall grid.</li>
+                <li><strong>Vector Radar Phase Sync:</strong> Turn Vector Radar phase dial until carrier dots converge; trigger [CARRIER LOCK] to establish 1.024 Mbps baseline carrier.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <!-- Page 2: Fiber Bus Restoration & Hardware Manifest -->
+        <div class="paper-page" id="paperNetTab2">
+          <div class="paper-header">
+            <div class="paper-stamp">FLIGHT MANIFEST // REQUISITION DIRECTIVE</div>
+            <div class="paper-doc-code">GSFC-HST-TEL-93-04B</div>
+          </div>
+          <h2 class="paper-title">SI-C&DH FIBER BUS RESTORATION & FLIGHT HARDWARE REQUISITION</h2>
+          
+          <div class="paper-section">
+            <h3>2.0 SUB-TSK-N-02: SI-C&DH FIBER-OPTIC BUS RESTORATION</h3>
+            <p>The Science Instrument Command & Data Handling (SI-C&DH) optical distribution bus conveys scientific telemetry from instruments to the transmitter. One silica glass strand in the primary harness has sheared.</p>
+            <div class="paper-instruction-box">
+              <strong>OPERATIONAL PROTOCOL & SEQUENCE:</strong>
+              <ol>
+                <li><strong>Strip & Cleave:</strong> Strip orange buffer jacket with precision strippers; trigger micro-cleaver blade for 90° optical mirror face.</li>
+                <li><strong>V-Groove Alignment:</strong> Seat cleaved fibers in automated fusion splicer; align microscopic X/Y axes within ±3µm using D-pad.</li>
+                <li><strong>Electric Arc Discharge:</strong> Trigger high-voltage arc discharge to weld cores (&lt;0.02 dB loss).</li>
+                <li><strong>Thermal Protection Sleeve:</strong> Apply clear heat-shrink sleeve and bake in heating oven for 3 seconds.</li>
               </ol>
             </div>
           </div>
 
           <div class="paper-section">
-            <h3>2.0 SUB-TSK-N-02: SI-C&DH FIBER-OPTIC BUS RESTORATION</h3>
-            <p>The Science Instrument Command & Data Handling (SI-C&DH) optical distribution bus conveys scientific telemetry from instruments to the High-Rate Data transmitter. One silica glass strand in the primary harness has sheared.</p>
-            <div class="paper-instruction-box">
-              <strong>OPERATIONAL PROTOCOL:</strong>
-              <ol>
-                <li><strong>Strip & Cleave:</strong> Strip orange buffer jacket with precision strippers; trigger micro-cleaver blade for 90° optical mirror face.</li>
-                <li><strong>V-Groove Alignment:</strong> Seat cleaved fibers in automated fusion splicer; align microscopic X/Y axes within ±3µm.</li>
-                <li><strong>Electric Arc Discharge:</strong> Trigger high-voltage arc discharge to weld cores (<0.02 dB loss).</li>
-                <li><strong>Thermal Sleeve:</strong> Apply heat-shrink sleeve and bake in unit oven for 3 seconds.</li>
-              </ol>
+            <h3>3.0 REQUIRED FLIGHT HARDWARE MANIFEST (PROCURE FROM MARKETPLACE LAPTOP)</h3>
+            <div class="paper-instruction-box" style="border-left: 3px solid #10b981; background: rgba(16, 185, 129, 0.08);">
+              <ul style="margin: 0; padding-left: 18px; line-height: 1.7;">
+                <li><strong>1. Pneumatic RF Torque Wrench ($4,500)</strong>: Cordless power tool with hollow crescent socket to wrap around coaxial cables; features [LOOSEN] &amp; [TORQUE: 12 N·m] digital modes.</li>
+                <li><strong>2. Laser Alignment Sight ($3,200)</strong>: Anodized aluminum body with ruby collimating lens; clips to dish feed horn for spatial targeting.</li>
+                <li><strong>3. Precision Fiber Stripper &amp; Cleaver ($2,800)</strong>: Handheld micro-stripper with loupe lens and tungsten diamond blade for 90° core cleaving.</li>
+                <li><strong>4. Gold-Plated RF Waveguide Coupler ($8,500)</strong>: Flight replacement coaxial union block with hex locking nuts for HGA transceiver interface.</li>
+                <li><strong>5. Fiber-Optic Fusion Splice Modules ($5,000)</strong>: Radiation-hardened clear EVA heat-shrink sleeves and strength members for oven baking.</li>
+              </ul>
             </div>
           </div>
         </div>
