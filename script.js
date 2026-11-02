@@ -377,8 +377,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (screenKey === 'facility') {
         gameState.hasEnteredFacility = true;
-        if (!facilityRoomInstance && window.FacilityFPSRoom) {
-          facilityRoomInstance = new window.FacilityFPSRoom('facility3dCanvasContainer');
+        const FacClass = window.FacilityFPSRoom || (typeof FacilityFPSRoom !== 'undefined' ? FacilityFPSRoom : null);
+        if (!facilityRoomInstance && FacClass) {
+          facilityRoomInstance = new FacClass('facility3dCanvasContainer');
           window.facilityRoomInstance = facilityRoomInstance;
         }
         if (facilityRoomInstance) {

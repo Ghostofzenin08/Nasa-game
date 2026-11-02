@@ -3924,3 +3924,6 @@ class FacilityFPSRoom {
   }
 
 }
+
+// Attach to global window object
+window.FacilityFPSRoom = FacilityFPSRoom;
