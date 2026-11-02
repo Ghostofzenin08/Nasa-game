@@ -2470,7 +2470,9 @@ class FacilityFPSRoom {
         }
       }
 
-      this.renderer.render(this.scene, this.camera);
+      if (this.renderer && this.scene && this.camera) {
+        this.renderer.render(this.scene, this.camera);
+      }
 
       this.animationFrameId = requestAnimationFrame(loop);
     };
@@ -3256,6 +3258,7 @@ class FacilityFPSRoom {
 
   // --- Real 3D Humanoid Character Avatar for Remote Players ---
   createRealisticRemoteAvatar(socketId, pData, rData, retries = 0) {
+    if (rData && rData.disposed) return;
     const gltfLoaderClass = window.THREE?.GLTFLoader || THREE.GLTFLoader;
     if (typeof gltfLoaderClass === 'undefined' || (!window.AVATAR_GLB_DATA && retries < 80)) {
       setTimeout(() => this.createRealisticRemoteAvatar(socketId, pData, rData, retries + 1), 100);
@@ -3429,6 +3432,7 @@ class FacilityFPSRoom {
 
     if (typeof gltfLoaderClass === 'undefined') {
       setTimeout(() => this.loadLocalAvatarModel(retries), 80);
+      return;
     }
 
     // Wait for in-memory 3D avatar GLB data (up to 80 retries = 8s)
