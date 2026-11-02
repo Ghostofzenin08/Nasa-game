@@ -8,6 +8,12 @@
       ]
     },
     {
+      "source": "/(.*)\\.(js|html|css)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+      ]
+    },
+    {
       "source": "/3D-assets/(.*).glb",
       "headers": [
         { "key": "Content-Type", "value": "model/gltf-binary" }
