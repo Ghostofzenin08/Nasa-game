@@ -1994,8 +1994,9 @@ class FacilityFPSRoom {
     // KEYDOWN: Handles WASD + ALL ARROW KEYS + SHIFT + Q/C + E
     window.addEventListener('keydown', (e) => {
       // Don't capture keys if typing into an input field
-      const activeTag = document.activeElement?.tagName?.toLowerCase();
-      if (activeTag === 'input' || activeTag === 'textarea') return;
+      const activeEl = document.activeElement;
+      const activeTag = activeEl?.tagName?.toLowerCase();
+      if ((activeTag === 'input' || activeTag === 'textarea') && activeEl.offsetParent !== null) return;
 
       const code = e.code;
       const key = e.key;
@@ -2318,12 +2319,15 @@ class FacilityFPSRoom {
 
     // Broadcast local player movement to multiplayer relay
     if (window.multiplayerManager && window.multiplayerManager.isInRoom) {
+      const speed = Math.hypot(this.player.vel.x, this.player.vel.z);
+      const isMoving = speed > 0.001 || this.keys.forward || this.keys.backward || this.keys.left || this.keys.right;
       window.multiplayerManager.sendMovement({
         x: this.player.pos.x,
         y: this.player.pos.y,
         z: this.player.pos.z,
         yaw: this.player.yaw,
-        pitch: this.player.pitch
+        pitch: this.player.pitch,
+        isMoving: isMoving
       });
     }
   }
@@ -3378,8 +3382,12 @@ class FacilityFPSRoom {
   }
 
   updateRemotePlayer(socketId, posData) {
-    const rData = this.remotePlayers.get(socketId);
-    if (!rData) return;
+    let rData = this.remotePlayers.get(socketId);
+    if (!rData) {
+      this.addRemotePlayer(socketId, posData);
+      rData = this.remotePlayers.get(socketId);
+      if (!rData) return;
+    }
 
     if (rData.targetPos) {
       rData.targetPos.set(posData.x, 0, posData.z);

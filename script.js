@@ -376,6 +376,9 @@ document.addEventListener('DOMContentLoaded', () => {
       window.location.hash = screenKey;
 
       if (screenKey === 'facility') {
+        if (document.activeElement && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
         gameState.hasEnteredFacility = true;
         const FacClass = window.FacilityFPSRoom || (typeof FacilityFPSRoom !== 'undefined' ? FacilityFPSRoom : null);
         if (!facilityRoomInstance && FacClass) {

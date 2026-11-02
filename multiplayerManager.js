@@ -28,7 +28,8 @@ class MultiplayerManager {
 
     // Movement throttle timer (30 Hz)
     this.lastSentMovement = 0;
-    this.sendIntervalMs = 33; // ~30 packets/sec
+    this.sendIntervalMs = 33;
+    this.savedRoomSession = null; // ~30 packets/sec
   }
 
   // Parse server URL from input: handles raw IPs like "192.168.1.104:7777" or full URLs
@@ -148,6 +149,7 @@ class MultiplayerManager {
             this.currentRoom = res.room;
             this.isInRoom = true;
             this.isHost = true;
+            this.savedRoomSession = { roomId, passcode, playerName: this.localPlayerName };
             if (this.onRoomStateChanged) this.onRoomStateChanged(this.currentRoom);
             resolve(res.room);
           } else {
@@ -177,6 +179,7 @@ class MultiplayerManager {
             this.currentRoom = res.room;
             this.isInRoom = true;
             this.isHost = !!res.isHost;
+            this.savedRoomSession = { roomId, passcode, playerName: this.localPlayerName };
             if (this.onRoomStateChanged) this.onRoomStateChanged(this.currentRoom);
             resolve(res.room);
           } else {
@@ -204,6 +207,7 @@ class MultiplayerManager {
       z: Number(pos.z.toFixed(3)),
       yaw: Number(pos.yaw.toFixed(3)),
       pitch: Number(pos.pitch.toFixed(3)),
+      isMoving: !!pos.isMoving,
       activeDept: pos.activeDept || 'mechanical'
     });
   }
@@ -275,6 +279,7 @@ class MultiplayerManager {
     this.currentRoom = null;
     this.isInRoom = false;
     this.isHost = false;
+    this.savedRoomSession = null;
     if (this.onRoomStateChanged) this.onRoomStateChanged(null);
   }
 }
