@@ -22,7 +22,7 @@ class FacilityFPSRoom {
     // Player State
     this.player = {
       height: 1.7, // eye level in meters
-      pos: { x: 0, y: 1.7, z: 5.0 }, // Spawns near entrance facing North
+      pos: { x: 0, y: 1.7, z: 3.8 }, // Spawns in clear walkway facing North toward Hubble
       vel: { x: 0, y: 0, z: 0 },
       yaw: 0,   // Facing North (-Z)
       pitch: 0,
@@ -109,6 +109,15 @@ class FacilityFPSRoom {
       height: 0.88
     };
 
+    // Obstacle 4: Desk No 03 (South Wall - Network & Communication Department)
+    this.desk03Box = {
+      minX: -2.6,
+      maxX: 2.6,
+      minZ: 5.6,
+      maxZ: 6.8,
+      height: 0.88
+    };
+
     // Interactive target coordinates on Desk 01, Desk 02 & Center (3D positions + max reach)
     this.interactables = {
       // Desk 01 (East Wall - Mechanical Department)
@@ -127,6 +136,13 @@ class FacilityFPSRoom {
       papers_elec: { x: -4.8, y: 0.93, z: 0.8, maxDist: 3.5, label: 'READ ELECTRICAL RESEARCH PAPERS' },
       coffee_elec: { x: -4.3, y: 0.93, z: -1.8, maxDist: 1.8, label: 'COFFEE CUP (NIO - NOT INTERACT OBJECT)' },
       workbench_elec: { x: -4.8, y: 0.95, z: 1.8, maxDist: 3.5, label: 'ACCESS ELECTRONICS WORKBENCH' },
+
+      // Desk 03 (South Wall - Network & Communication Department)
+      computer_net: { x: -0.6, y: 1.15, z: 5.9, maxDist: 3.5, label: 'CHECK IN / ACCESS NETWORK SESSION SHEET' },
+      laptop_net: { x: -1.8, y: 0.95, z: 5.9, maxDist: 3.5, label: 'OPEN MARKETPLACE (NETWORK LOGISTICS)' },
+      papers_net: { x: 0.6, y: 0.93, z: 5.9, maxDist: 3.5, label: 'READ RF & TELEMETRY RESEARCH PAPERS' },
+      coffee_net: { x: -2.3, y: 0.93, z: 5.9, maxDist: 1.8, label: 'COFFEE CUP (NIO - NOT INTERACT OBJECT)' },
+      workbench_net: { x: 1.8, y: 0.95, z: 5.9, maxDist: 3.5, label: 'ACCESS 3D NETWORK WORKBENCH' },
 
       hubble: { x: 0.0, y: 1.25, z: 0.0, maxDist: 4.2, label: 'EXAMINE HUBBLE SPACE TELESCOPE' },
       science_screen: { x: 0.0, y: 2.2, z: -5.6, maxDist: 4.8, label: 'INSPECT HUBBLE SCIENCE CAMERA TELEMETRY [WFPC2 / COSTAR]' },
@@ -317,6 +333,9 @@ class FacilityFPSRoom {
 
     // --- 6. NEW DESK NO (01) (East Wall - Direction: East - Mechanical Department) ---
     this.createDesk01East();
+
+    // --- 6B. NEW DESK NO (03) (South Wall - Direction: South - Network Department) ---
+    this.createDesk03South();
 
     // --- 7. CENTER BLACK SLAB & HUBBLE STANDING ON TABLE ---
     this.createCenterBlackSlabWithCradle();
@@ -2104,6 +2123,12 @@ class FacilityFPSRoom {
       return true;
     }
 
+    // 5. Desk No 03 (South Wall - Network Department)
+    const d3 = this.desk03Box;
+    if (d3 && x >= (d3.minX - pad) && x <= (d3.maxX + pad) && z >= (d3.minZ - pad) && z <= (d3.maxZ + pad)) {
+      return true;
+    }
+
     return false;
   }
 
@@ -2685,6 +2710,27 @@ class FacilityFPSRoom {
       d2Anchor.add(this.desk02Sound);
       this.spatialAudioDesk02Gain = gainD2;
 
+      // 4. Desk 03 (South Wall - High Frequency RF Telemetry Carrier & Data Pulse: 800Hz / 2400Hz)
+      this.desk03Sound = new THREE.PositionalAudio(this.audioListener);
+      this.desk03Sound.setRefDistance(2.2);
+      this.desk03Sound.setMaxDistance(12.0);
+      this.desk03Sound.setRolloffFactor(1.2);
+
+      const oscD3 = ctx.createOscillator();
+      const gainD3 = ctx.createGain();
+      oscD3.type = 'sine';
+      oscD3.frequency.setValueAtTime(800, ctx.currentTime);
+      gainD3.gain.setValueAtTime(0.015, ctx.currentTime);
+      oscD3.connect(gainD3);
+      this.desk03Sound.setNodeSource(gainD3);
+      oscD3.start();
+
+      const d3Anchor = new THREE.Object3D();
+      d3Anchor.position.set(0, 1.0, 6.2);
+      this.scene.add(d3Anchor);
+      d3Anchor.add(this.desk03Sound);
+      this.spatialAudioDesk03Gain = gainD3;
+
       this.updateSpatialAudioGains();
     } catch (e) {
       console.warn('Spatial Audio initialization notice:', e);
@@ -2704,6 +2750,9 @@ class FacilityFPSRoom {
     }
     if (this.spatialAudioDesk02Gain && this.audioListener?.context) {
       this.spatialAudioDesk02Gain.gain.setValueAtTime(0.02 * factor, now);
+    }
+    if (this.spatialAudioDesk03Gain && this.audioListener?.context) {
+      this.spatialAudioDesk03Gain.gain.setValueAtTime(0.015 * factor, now);
     }
   }
 
@@ -3003,6 +3052,7 @@ class FacilityFPSRoom {
     if (!gs) return;
 
     const isElec = gs.activeDept === 'electronic';
+    const isNet = gs.activeDept === 'network';
     let stepKey = '';
     let targetX = 0, targetY = 1.15, targetZ = 0;
     let label = '';
@@ -3010,7 +3060,49 @@ class FacilityFPSRoom {
     let colorHex = '#38bdf8';
     let ringColor = 0x38bdf8;
 
-    if (isElec) {
+    if (isNet) {
+      // --- NETWORK & COMMUNICATION DEPARTMENT (DESK 03 - SOUTH WALL) OBJECTIVES ---
+      const bothDone = gs.subtaskN01Complete && gs.subtaskN02Complete;
+      const tdrssLinked = gs.tdrssLinkEstablished;
+      const commDiag = gs.commTelemetryRun;
+
+      if (!gs.netCheckedIn) {
+        stepKey = 'net_1';
+        targetX = -0.6; targetY = 1.15; targetZ = 5.9;
+        label = '[DESK 03] STEP 1: CHECK IN';
+        sub = 'Press [E] at Desk 03 Network Terminal';
+        colorHex = '#10b981';
+        ringColor = 0x10b981;
+      } else if (!bothDone) {
+        stepKey = 'net_2';
+        targetX = 1.8; targetY = 1.15; targetZ = 5.9;
+        label = '[DESK 03] STEP 2: WORKBENCH';
+        sub = 'Press [E] to realign HGA & splice fiber bus';
+        colorHex = '#06b6d4';
+        ringColor = 0x06b6d4;
+      } else if (!tdrssLinked) {
+        stepKey = 'net_3';
+        targetX = -0.6; targetY = 1.15; targetZ = 5.9;
+        label = '[DESK 03] STEP 3: TDRSS LINK';
+        sub = 'Press [E] at Terminal & establish TDRSS link';
+        colorHex = '#38bdf8';
+        ringColor = 0x38bdf8;
+      } else if (!commDiag) {
+        stepKey = 'net_4';
+        targetX = -0.6; targetY = 1.15; targetZ = 5.9;
+        label = '[DESK 03] STEP 4: TELEMETRY DOWNLINK';
+        sub = 'Run 4.096 Mbps Science Downlink Check';
+        colorHex = '#fbbf24';
+        ringColor = 0xfbbf24;
+      } else {
+        stepKey = 'net_5';
+        targetX = -0.6; targetY = 1.15; targetZ = 5.9;
+        label = '[DESK 03] STEP 5: CHECK OUT';
+        sub = 'Click Check-Out to certify Network Shift!';
+        colorHex = '#10b981';
+        ringColor = 0x10b981;
+      }
+    } else if (isElec) {
       // --- ELECTRONIC DEPARTMENT (DESK 02) OBJECTIVES ---
       const bothDone = gs.subtaskE01Complete && gs.subtaskE02Complete;
       const breakerOn = gs.breakerMasterOn || (window.electronicsWorkbenchInstance?.breakerMasterOn);
@@ -3478,6 +3570,330 @@ class FacilityFPSRoom {
     }
   }
 
-}
 
-window.FacilityFPSRoom = FacilityFPSRoom;
+  // =========================================================================
+  // DESK NO. 03 (SOUTH WALL - NETWORK & COMMUNICATION DEPARTMENT)
+  // =========================================================================
+  createDesk03South() {
+    const d = this.desk03Box;
+    const width = d.maxX - d.minX; // 5.2m
+    const length = d.maxZ - d.minZ; // 1.2m
+    const height = d.height; // 0.88m
+    const posX = d.minX + width / 2; // 0.0m
+    const posZ = d.minZ + length / 2; // 6.2m
+
+    const deskMat = new THREE.MeshStandardMaterial({
+      color: 0x141820,
+      roughness: 0.35,
+      metalness: 0.55
+    });
+
+    // Heavy main desktop slab
+    const topGeo = new THREE.BoxGeometry(width, 0.08, length);
+    const topMesh = new THREE.Mesh(topGeo, deskMat);
+    topMesh.position.set(posX, height, posZ);
+    topMesh.castShadow = true;
+    topMesh.receiveShadow = true;
+    this.scene.add(topMesh);
+
+    // Modern chassis legs
+    const legMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.75, roughness: 0.25 });
+    const legGeo = new THREE.BoxGeometry(0.1, height, length - 0.1);
+    const legLeft = new THREE.Mesh(legGeo, legMat);
+    legLeft.position.set(d.minX + 0.06, height / 2, posZ);
+    legLeft.castShadow = true;
+    this.scene.add(legLeft);
+
+    const legRight = new THREE.Mesh(legGeo, legMat);
+    legRight.position.set(d.maxX - 0.06, height / 2, posZ);
+    legRight.castShadow = true;
+    this.scene.add(legRight);
+
+    // Glowing Emerald/Cyan Fiber LED conduit strip along desk edge
+    const stripGeo = new THREE.BoxGeometry(width - 0.2, 0.03, 0.03);
+    const stripMat = new THREE.MeshStandardMaterial({
+      color: 0x10b981,
+      emissive: 0x10b981,
+      emissiveIntensity: 0.7
+    });
+    const stripMesh = new THREE.Mesh(stripGeo, stripMat);
+    stripMesh.position.set(posX, height - 0.04, d.minZ + 0.04);
+    this.scene.add(stripMesh);
+
+    // South Wall Digital Plaque Signage
+    this.createSouthWallDigitalSign(0, 2.3, 6.96);
+
+    // Surface Props (Facing North toward room center)
+    const deskY = height + 0.04;
+    this.create3DLaptopNet(-1.8, deskY, 6.1);
+    this.create3DComputerStationNet(-0.6, deskY, 6.1);
+    this.create3DResearchPapersNet(0.6, deskY, 6.1);
+    this.create3DCoffeeCup(-2.3, deskY, 6.1);
+    this.create3DWorkbenchZoneNet(1.8, deskY, 6.1);
+  }
+
+  createSouthWallDigitalSign(posX, posY, posZ) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(0, 0, 1024, 256);
+
+    ctx.strokeStyle = '#10b981';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(6, 6, 1012, 244);
+
+    ctx.fillStyle = '#065f46';
+    ctx.fillRect(12, 12, 1000, 36);
+
+    ctx.fillStyle = '#6ee7b7';
+    ctx.font = 'bold 22px monospace';
+    ctx.fillText('GSFC SPACE TELECOMMUNICATIONS // TRACKING & DATA RELAY SYSTEM', 24, 38);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 54px monospace';
+    ctx.fillText('NETWORK & COMM DEPARTMENT', 24, 115);
+
+    ctx.fillStyle = '#34d399';
+    ctx.font = 'bold 26px monospace';
+    ctx.fillText('DESK 03 [SOUTH WALL] // HGA S/KU-BAND & SI-C&DH FIBER BUS', 24, 165);
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '20px monospace';
+    ctx.fillText('STATUS: TDRSS SATELLITE CONSTELLATION LINK ACTIVE // FREQ 15.003 GHz', 24, 218);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    const signGeo = new THREE.PlaneGeometry(3.6, 0.9);
+    const signMat = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
+    const signMesh = new THREE.Mesh(signGeo, signMat);
+    signMesh.rotation.y = Math.PI; // Face North toward room center
+    signMesh.position.set(posX, posY, posZ);
+    this.scene.add(signMesh);
+  }
+
+  create3DLaptopNet(x, y, z) {
+    const group = new THREE.Group();
+    const toughMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.35 });
+    const accentMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.5 });
+
+    // Rugged base chassis
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.02, 0.30), toughMat);
+    base.position.y = 0.01;
+    group.add(base);
+
+    // Corner rubber bumpers
+    const bumper = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.024, 0.32), accentMat);
+    bumper.position.y = 0.01;
+    group.add(bumper);
+
+    // Screen (Angled facing North toward viewer standing at Z=5.0)
+    const screenGroup = new THREE.Group();
+    screenGroup.position.set(0, 0.02, 0.14);
+
+    const screenLid = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.016), toughMat);
+    screenLid.position.set(0, 0.14, 0);
+    screenGroup.add(screenLid);
+
+    // Screen display (Emerald logistics canvas)
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 340;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#064e3b';
+    ctx.fillRect(0, 0, 512, 340);
+    ctx.fillStyle = '#34d399';
+    ctx.font = 'bold 24px monospace';
+    ctx.fillText('GSFC NETWORK LOGISTICS [DESK 03]', 20, 42);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '18px monospace';
+    ctx.fillText('• RF Pneumatic Torque Wrench', 20, 95);
+    ctx.fillText('• Laser Alignment Sight Module', 20, 135);
+    ctx.fillText('• Fiber Stripper & Cleaver', 20, 175);
+    ctx.fillText('• Gold RF Waveguide Coupler', 20, 215);
+    ctx.fillText('• Fusion Splice Sleeve Modules', 20, 255);
+    ctx.fillStyle = '#a7f3d0';
+    ctx.fillText('[PRESS E TO OPEN MARKETPLACE]', 20, 310);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    const screenFace = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.24), new THREE.MeshBasicMaterial({ map: tex }));
+    screenFace.rotation.y = Math.PI; // Face North
+    screenFace.position.set(0, 0.14, -0.01);
+    screenGroup.add(screenFace);
+
+    screenGroup.rotation.x = -0.22; // Tilted slightly forward
+    group.add(screenGroup);
+
+    group.position.set(x, y, z);
+    this.scene.add(group);
+  }
+
+  create3DComputerStationNet(x, y, z) {
+    const group = new THREE.Group();
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.2 });
+
+    // Dual Flat Monitor Stand
+    const standBase = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.015, 0.25), metalMat);
+    standBase.position.y = 0.008;
+    group.add(standBase);
+
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.35, 16), metalMat);
+    pole.position.set(0, 0.18, 0.05);
+    group.add(pole);
+
+    // Left Monitor: TDRSS Orbital Tracking
+    const mCanvas1 = document.createElement('canvas');
+    mCanvas1.width = 512;
+    mCanvas1.height = 320;
+    const mctx1 = mCanvas1.getContext('2d');
+    mctx1.fillStyle = '#020617';
+    mctx1.fillRect(0, 0, 512, 320);
+    mctx1.strokeStyle = '#10b981';
+    mctx1.lineWidth = 4;
+    mctx1.strokeRect(4, 4, 504, 312);
+    mctx1.fillStyle = '#10b981';
+    mctx1.font = 'bold 22px monospace';
+    mctx1.fillText('TDRSS ORBITAL TRACKING // GEO-41°W', 20, 40);
+    mctx1.fillStyle = '#38bdf8';
+    mctx1.font = '18px monospace';
+    mctx1.fillText('HST ELEVATION: 42.8° | AZIMUTH: 184.2°', 20, 85);
+    mctx1.fillText('CARRIER FREQUENCY: 15.003 GHz (KU)', 20, 125);
+    mctx1.fillText('SIGNAL ATTENUATION: 0.018 dB/km', 20, 165);
+    mctx1.fillStyle = '#a7f3d0';
+    mctx1.fillText('STATUS: TELEMETRY READY FOR CHECK-IN', 20, 240);
+    mctx1.fillStyle = '#065f46';
+    mctx1.fillRect(20, 265, 472, 35);
+    mctx1.fillStyle = '#ffffff';
+    mctx1.font = 'bold 18px monospace';
+    mctx1.fillText('[PRESS E TO ACCESS TERMINAL]', 65, 290);
+
+    const mTex1 = new THREE.CanvasTexture(mCanvas1);
+    const mon1 = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.30), new THREE.MeshBasicMaterial({ map: mTex1 }));
+    mon1.rotation.y = Math.PI - 0.12;
+    mon1.position.set(-0.25, 0.28, 0.02);
+    group.add(mon1);
+
+    // Right Monitor: High-Rate Science Data Link
+    const mCanvas2 = document.createElement('canvas');
+    mCanvas2.width = 512;
+    mCanvas2.height = 320;
+    const mctx2 = mCanvas2.getContext('2d');
+    mctx2.fillStyle = '#020617';
+    mctx2.fillRect(0, 0, 512, 320);
+    mctx2.strokeStyle = '#0284c7';
+    mctx2.lineWidth = 4;
+    mctx2.strokeRect(4, 4, 504, 312);
+    mctx2.fillStyle = '#38bdf8';
+    mctx2.font = 'bold 22px monospace';
+    mctx2.fillText('HIGH-RATE DATA TRANSMITTER [HRD]', 20, 40);
+    mctx2.fillStyle = '#10b981';
+    mctx2.font = '18px monospace';
+    mctx2.fillText('THROUGHPUT: 4.096 Mbps BURST BUFFER', 20, 85);
+    mctx2.fillText('SI-C&DH FIBER BUS: WAITING SPLICING', 20, 125);
+    mctx2.fillText('TRANSMITTER TRANSCEIVER: REALIGNING', 20, 165);
+    mctx2.fillStyle = '#fbbf24';
+    mctx2.fillText('BER: 1.2e-6 [LOCK REQUIREMENT: <1e-8]', 20, 240);
+
+    const mTex2 = new THREE.CanvasTexture(mCanvas2);
+    const mon2 = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.30), new THREE.MeshBasicMaterial({ map: mTex2 }));
+    mon2.rotation.y = Math.PI + 0.12;
+    mon2.position.set(0.25, 0.28, 0.02);
+    group.add(mon2);
+
+    // Keyboard & Mouse
+    const kb = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.012, 0.14), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 }));
+    kb.position.set(0, 0.006, -0.15);
+    group.add(kb);
+
+    const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, 0.09), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.3 }));
+    mouse.position.set(0.28, 0.01, -0.15);
+    group.add(mouse);
+
+    group.position.set(x, y, z);
+    this.scene.add(group);
+  }
+
+  create3DResearchPapersNet(x, y, z) {
+    const group = new THREE.Group();
+    const folderMat = new THREE.MeshStandardMaterial({ color: 0x047857, roughness: 0.6 }); // Deep emerald technical folder
+
+    const folder = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.02, 0.44), folderMat);
+    folder.position.y = 0.01;
+    group.add(folder);
+
+    // White paper label sheet on top
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 320;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 0, 256, 320);
+    ctx.fillStyle = '#065f46';
+    ctx.font = 'bold 16px monospace';
+    ctx.fillText('GSFC TM-93-10492', 16, 32);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText('HGA S/KU-BAND REALIGNMENT', 16, 68);
+    ctx.fillText('& SI-C&DH FIBER SPLICING', 16, 92);
+    ctx.fillStyle = '#64748b';
+    ctx.font = '11px monospace';
+    ctx.fillText('1. Torque RF Coupler: 12 N-m', 16, 140);
+    ctx.fillText('2. Laser Target: ±0.5° crosshair', 16, 170);
+    ctx.fillText('3. Phase Delta: 0.0° sync lock', 16, 200);
+    ctx.fillText('4. Strip & Cleave 90° glass core', 16, 230);
+    ctx.fillText('5. Fusion Arc + 3s Oven seal', 16, 260);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.36), new THREE.MeshBasicMaterial({ map: tex }));
+    label.rotation.x = -Math.PI / 2;
+    label.position.set(0, 0.022, 0);
+    group.add(label);
+
+    group.rotation.y = 0.15;
+    group.position.set(x, y, z);
+    this.scene.add(group);
+  }
+
+  create3DWorkbenchZoneNet(x, y, z) {
+    const group = new THREE.Group();
+
+    // Dark technical workmat
+    const matGeo = new THREE.BoxGeometry(0.95, 0.01, 0.65);
+    const matMat = new THREE.MeshStandardMaterial({ color: 0x064e3b, roughness: 0.4 });
+    const matMesh = new THREE.Mesh(matGeo, matMat);
+    matMesh.position.y = 0.005;
+    group.add(matMesh);
+
+    // Miniature Parabolic Dish Model on test rig
+    const dishMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.9, roughness: 0.2 });
+
+    const dishBase = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.04, 16), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+    dishBase.position.set(-0.2, 0.025, 0);
+    group.add(dishBase);
+
+    const knuckle = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 16), goldMat);
+    knuckle.position.set(-0.2, 0.07, 0);
+    group.add(knuckle);
+
+    const miniDish = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 16, 0, Math.PI * 2, 0, Math.PI / 2.4), dishMat);
+    miniDish.rotation.x = -Math.PI / 2 + 0.3;
+    miniDish.position.set(-0.2, 0.12, 0);
+    group.add(miniDish);
+
+    // Automated Fusion Splicer Box Prop
+    const splicer = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.18), new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6, roughness: 0.4 }));
+    splicer.position.set(0.22, 0.065, 0);
+    group.add(splicer);
+
+    // Glowing blue inspection LED on splicer
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 12), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.8 }));
+    led.position.set(0.22, 0.126, 0.05);
+    group.add(led);
+
+    group.position.set(x, y, z);
+    this.scene.add(group);
+  }
+
+}
