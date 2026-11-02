@@ -493,7 +493,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // Station Concurrency Locks for Multiplayer (Requirement 2)
   const stationLocks = {
     mechanical_desk_01: null,
-    electronic_desk_02: null
+    electronic_desk_02: null,
+    network_desk_03: null
   };
   window.stationLocks = stationLocks;
 
@@ -548,7 +549,30 @@ document.addEventListener('DOMContentLoaded', () => {
     breakerMasterOn: false,
     telemetryDiagRun: false,
     staticShockIncidents: 0,
-    voltagePrecision: 100
+    voltagePrecision: 100,
+
+    // Network & Communication Department State (Desk 03 - South Wall)
+    netCheckedIn: false,
+    netOperatorName: 'Network Apprentice',
+    netCheckInTimestamp: null,
+    netDurationInterval: null,
+    netPurchased: {},
+    netPlayerFrame: [],
+    netSelectedSlot: 0,
+    netPapersChecked: false,
+    netInventory: {
+      rf_wrench: false,
+      laser_sight: false,
+      fiber_stripper: false,
+      coupler: false,
+      splice_module: false
+    },
+    subtaskN01Complete: false,
+    subtaskN02Complete: false,
+    tdrssLinkEstablished: false,
+    commTelemetryRun: false,
+    fiberAttenuation: 0.018,
+    downlinkDataRate: 4.096
   };
   window.getNasaGameState = () => gameState;
   window.hasPurchasedTool = (toolId) => {
@@ -563,7 +587,12 @@ document.addEventListener('DOMContentLoaded', () => {
       gameState.elecInventory?.[id] ||
       gameState.elecInventory?.[toolId] ||
       (gameState.playerFrame && (gameState.playerFrame.includes(id) || gameState.playerFrame.includes(toolId))) ||
-      (gameState.elecPlayerFrame && (gameState.elecPlayerFrame.includes(id) || gameState.elecPlayerFrame.includes(toolId)))
+      (gameState.elecPlayerFrame && (gameState.elecPlayerFrame.includes(id) || gameState.elecPlayerFrame.includes(toolId))) ||
+      gameState.netPurchased?.[id] ||
+      gameState.netPurchased?.[toolId] ||
+      gameState.netInventory?.[id] ||
+      gameState.netInventory?.[toolId] ||
+      (gameState.netPlayerFrame && (gameState.netPlayerFrame.includes(id) || gameState.netPlayerFrame.includes(toolId)))
     );
   };
 
@@ -571,6 +600,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let lastSavedWb3dState = null;
   let lastSavedSadmState = null;
   let lastSavedElectronicsWbState = null;
+  let lastSavedNetworkWbState = null;
 
   function resetGameState() {
     gameState.hasEnteredFacility = false;
@@ -631,6 +661,32 @@ document.addEventListener('DOMContentLoaded', () => {
     gameState.staticShockIncidents = 0;
     gameState.voltagePrecision = 100;
 
+    // Reset Network Department
+    gameState.netCheckedIn = false;
+    gameState.netOperatorName = 'Network Apprentice';
+    gameState.netCheckInTimestamp = null;
+    if (gameState.netDurationInterval) {
+      clearInterval(gameState.netDurationInterval);
+      gameState.netDurationInterval = null;
+    }
+    gameState.netPurchased = {};
+    gameState.netPlayerFrame = [];
+    gameState.netSelectedSlot = 0;
+    gameState.netPapersChecked = false;
+    gameState.netInventory = {
+      rf_wrench: false,
+      laser_sight: false,
+      fiber_stripper: false,
+      coupler: false,
+      splice_module: false
+    };
+    gameState.subtaskN01Complete = false;
+    gameState.subtaskN02Complete = false;
+    gameState.tdrssLinkEstablished = false;
+    gameState.commTelemetryRun = false;
+    gameState.fiberAttenuation = 0.018;
+    gameState.downlinkDataRate = 4.096;
+
     lastSavedFacilityPlayer = null;
     lastSavedWb3dState = null;
     lastSavedSadmState = null;
@@ -645,6 +701,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (electronicsWorkbenchInstance) {
       try { electronicsWorkbenchInstance.destroy(); } catch (e) {}
       electronicsWorkbenchInstance = null;
+    }
+    if (networkWorkbenchInstance) {
+      try { networkWorkbenchInstance.destroy(); } catch (e) {}
+      networkWorkbenchInstance = null;
+    }
+    if (networkWorkbenchInstance) {
+      try { networkWorkbenchInstance.destroy(); } catch (e) {}
+      networkWorkbenchInstance = null;
     }
   }
 
@@ -676,6 +740,9 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (electronicsWorkbenchInstance && electronicsWorkbenchInstance.getState) {
         lastSavedElectronicsWbState = electronicsWorkbenchInstance.getState();
+      }
+      if (networkWorkbenchInstance && networkWorkbenchInstance.getState) {
+        lastSavedNetworkWbState = networkWorkbenchInstance.getState();
       }
 
       const savePayload = {
@@ -712,12 +779,28 @@ document.addEventListener('DOMContentLoaded', () => {
           breakerMasterOn: !!gameState.breakerMasterOn,
           telemetryDiagRun: !!gameState.telemetryDiagRun,
           staticShockIncidents: gameState.staticShockIncidents || 0,
-          voltagePrecision: gameState.voltagePrecision || 100
+          voltagePrecision: gameState.voltagePrecision || 100,
+          // Network Department
+          netCheckedIn: !!gameState.netCheckedIn,
+          netOperatorName: gameState.netOperatorName || 'Network Apprentice',
+          netCheckInTimestamp: gameState.netCheckInTimestamp ? gameState.netCheckInTimestamp.toISOString() : null,
+          netPurchased: gameState.netPurchased || {},
+          netPlayerFrame: gameState.netPlayerFrame || [],
+          netSelectedSlot: gameState.netSelectedSlot || 0,
+          netPapersChecked: !!gameState.netPapersChecked,
+          netInventory: gameState.netInventory || {},
+          subtaskN01Complete: !!gameState.subtaskN01Complete,
+          subtaskN02Complete: !!gameState.subtaskN02Complete,
+          tdrssLinkEstablished: !!gameState.tdrssLinkEstablished,
+          commTelemetryRun: !!gameState.commTelemetryRun,
+          fiberAttenuation: gameState.fiberAttenuation || 0.018,
+          downlinkDataRate: gameState.downlinkDataRate || 4.096
         },
         facilityPlayer: currentFacilityPlayer,
         workbench3d: lastSavedWb3dState,
         sadm3d: lastSavedSadmState,
-        electronicsWb3d: lastSavedElectronicsWbState
+        electronicsWb3d: lastSavedElectronicsWbState,
+        networkWb3d: lastSavedNetworkWbState
       };
 
       localStorage.setItem(SAVE_KEY, JSON.stringify(savePayload));
@@ -818,11 +901,31 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
 
+      if (gameState.netCheckInTimestamp) {
+        gameState.netCheckInTimestamp = new Date(gameState.netCheckInTimestamp);
+        if (gameState.netCheckedIn) {
+          if (gameState.netDurationInterval) clearInterval(gameState.netDurationInterval);
+          gameState.netDurationInterval = setInterval(() => {
+            if (!gameState.netCheckedIn || !gameState.netCheckInTimestamp) return;
+            const diffMs = Date.now() - gameState.netCheckInTimestamp.getTime();
+            const totalSec = Math.floor(diffMs / 1000);
+            const hh = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+            const mm = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+            const ss = String(totalSec % 60).padStart(2, '0');
+            const durNet = document.getElementById('sessionLogDurationNet');
+            if (durNet) {
+              durNet.innerHTML = `<span>Active Working Duration:</span> <span>${hh}:${mm}:${ss}</span>`;
+            }
+          }, 1000);
+        }
+      }
+
       // 2. Cache 3D states
       lastSavedFacilityPlayer = data.facilityPlayer || null;
       lastSavedWb3dState = data.workbench3d || null;
       lastSavedSadmState = data.sadm3d || null;
       lastSavedElectronicsWbState = data.electronicsWb3d || null;
+      lastSavedNetworkWbState = data.networkWb3d || null;
 
       // 3. Switch directly to Facility room
       showScreen('facility');
@@ -858,10 +961,13 @@ document.addEventListener('DOMContentLoaded', () => {
       updateMissionChecklistUI();
       updateSessionSheetUI();
       updateSessionSheetElecUI();
+      updateSessionSheetNetUI();
       renderMarketplace();
       renderMarketplaceElec();
+      renderMarketplaceNet();
       updateWorkbenchUI();
       updateElecWorkbenchUI();
+      updateNetWorkbenchUI();
 
       // 7. Update HUD Tasks
       if (gameState.isCheckedIn) {
@@ -1025,10 +1131,18 @@ document.addEventListener('DOMContentLoaded', () => {
     papers_elec: document.getElementById('modalResearchPapersElec'),
     workbench_elec: document.getElementById('modalElectronicsWorkbench'),
     debrief_elec: document.getElementById('modalMissionAccomplishedElec'),
-    science_camera: document.getElementById('modalScienceCamera')
+    science_camera: document.getElementById('modalScienceCamera'),
+
+    // Network Department (Desk 03 - South Wall)
+    computer_net: document.getElementById('modalComputerSessionNet'),
+    laptop_net: document.getElementById('modalLaptopMarketNet'),
+    papers_net: document.getElementById('modalResearchPapersNet'),
+    workbench_net: document.getElementById('modalNetworkWorkbench'),
+    debrief_net: document.getElementById('modalMissionAccomplishedNet')
   };
 
   let electronicsWorkbenchInstance = null;
+  let networkWorkbenchInstance = null;
 
   function openModal(modalKey) {
     playClick();
@@ -1075,6 +1189,21 @@ document.addEventListener('DOMContentLoaded', () => {
         setDepartment('electronic');
         updateElecWorkbenchUI();
         initOrResizeElectronicsWorkbench3D();
+      } else if (modalKey === 'computer_net') {
+        setDepartment('network');
+        updateSessionSheetNetUI();
+      } else if (modalKey === 'laptop_net') {
+        setDepartment('network');
+        renderMarketplaceNet();
+      } else if (modalKey === 'papers_net') {
+        setDepartment('network');
+        gameState.netPapersChecked = true;
+        updateMissionChecklistUI();
+        autoSaveGame();
+      } else if (modalKey === 'workbench_net') {
+        setDepartment('network');
+        updateNetWorkbenchUI();
+        initOrResizeNetworkWorkbench3D();
       }
       else if (modalKey === 'science_camera') {
         updateScienceCameraTelemetry();
@@ -1097,7 +1226,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const type = detail.type;
 
     // Automatically align department with whichever station the user interacts with
-    if (type && type.includes('_elec')) {
+    if (type && type.includes('_net')) {
+      setDepartment('network');
+    } else if (type && type.includes('_elec')) {
       setDepartment('electronic');
     } else if (type && ['computer', 'laptop', 'papers', 'workbench'].includes(type)) {
       setDepartment('mechanical');
@@ -1185,6 +1316,45 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast('Desk 02 Electronics Workbench Active: DF-224 Flight Board Ready!', '⚡');
     }
 
+    // --- Network Department (Desk 03 - South Wall) ---
+    else if (type === 'computer_net') {
+      openModal('computer_net');
+    } else if (type === 'laptop_net') {
+      if (!gameState.netCheckedIn) {
+        gameState.netCheckedIn = true;
+        gameState.netOperatorName = gameState.netOperatorName || 'Network Apprentice';
+        gameState.netCheckInTimestamp = new Date();
+        window.multiplayerManager?.syncStationLock('network_desk_03', true);
+        stationLocks.network_desk_03 = { lockedBy: window.multiplayerManager?.socket?.id, playerName: gameState.netOperatorName };
+        updateSessionSheetNetUI();
+        updateMissionChecklistUI();
+        showToast(`Desk 03 Check-In Authorized for ${gameState.netOperatorName}!`, '📡');
+      }
+      openModal('laptop_net');
+    } else if (type === 'papers_net') {
+      openModal('papers_net');
+    } else if (type === 'coffee_net') {
+      showToast('Hot Coffee. Keeps telemetry packets flowing and carrier locked. (NIO)', '☕');
+    } else if (type === 'workbench_net') {
+      if (!gameState.netCheckedIn) {
+        gameState.netCheckedIn = true;
+        gameState.netOperatorName = gameState.netOperatorName || 'Network Apprentice';
+        gameState.netCheckInTimestamp = new Date();
+        window.multiplayerManager?.syncStationLock('network_desk_03', true);
+        stationLocks.network_desk_03 = { lockedBy: window.multiplayerManager?.socket?.id, playerName: gameState.netOperatorName };
+        updateSessionSheetNetUI();
+        updateMissionChecklistUI();
+        showToast(`Desk 03 Check-In Authorized for ${gameState.netOperatorName}!`, '📡');
+      }
+      const requiredNetTools = ['rf_wrench', 'laser_sight', 'fiber_stripper', 'coupler', 'splice_module'];
+      requiredNetTools.forEach(t => {
+        gameState.netPurchased[t] = true;
+        gameState.netInventory[t] = true;
+      });
+      openModal('workbench_net');
+      showToast('Desk 03 Network Workbench Active: HGA Rig & Splicer Ready!', '📡');
+    }
+
     // --- North Wall Science Telemetry Display ---
     else if (type === 'science_screen') {
       openModal('science_camera');
@@ -1192,7 +1362,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Central Hubble Space Telescope ---
     else if (type === 'hubble') {
-      if (gameState.activeDept === 'electronic') {
+      if (gameState.activeDept === 'network') {
+        if (!gameState.netCheckedIn) {
+          showCenterCalmAlert("EXAMINATION NOTICE", "Check in at Desk 03 Computer Terminal to view authorized network telemetry diagnostics.", "📡");
+        } else if (!gameState.subtaskN01Complete) {
+          showCenterCalmAlert("HST DIAGNOSTICS", "High-Gain Antenna (HGA) gimbal is misaligned and coaxial coupler is degraded. Realign at Desk 03 Workbench.", "📡");
+        } else if (!gameState.subtaskN02Complete) {
+          showCenterCalmAlert("HST DIAGNOSTICS", "SI-C&DH High-Speed Fiber Bus is severed. Splicing required at Desk 03 Workbench.", "🔬");
+        } else {
+          showToast("Hubble Space Telescope: Network & communication telemetry locked to TDRSS Ku-Band! Log checkout at Desk 03.", "✅");
+        }
+      } else if (gameState.activeDept === 'electronic') {
         if (!gameState.elecCheckedIn) {
           showCenterCalmAlert("EXAMINATION NOTICE", "Check in at Desk 02 Computer Terminal to view authorized electrical telemetry diagnostics.", "🔭");
         } else if (!gameState.subtaskE01Complete) {
@@ -1222,7 +1402,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Close buttons on all modals
   ['btnCloseComputerModal', 'btnCloseLaptopModal', 'btnClosePapersModal', 'btnCloseWorkbenchModal', 'btnCloseDebriefModal',
-   'btnCloseComputerModalElec', 'btnCloseLaptopModalElec', 'btnClosePapersModalElec', 'btnCloseElectronicsWorkbenchModal', 'btnCloseDebriefModalElec', 'btnCloseScienceCameraModal'].forEach(id => {
+   'btnCloseComputerModalElec', 'btnCloseLaptopModalElec', 'btnClosePapersModalElec', 'btnCloseElectronicsWorkbenchModal', 'btnCloseDebriefModalElec', 'btnCloseScienceCameraModal',
+   'btnCloseComputerModalNet', 'btnCloseLaptopModalNet', 'btnClosePapersModalNet', 'btnCloseNetworkWorkbenchModal', 'btnCloseDebriefModalNet'].forEach(id => {
     const btn = document.getElementById(id);
     if (btn) btn.addEventListener('click', closeAllModals);
   });
@@ -1702,6 +1883,231 @@ document.addEventListener('DOMContentLoaded', () => {
     if (modal) modal.classList.remove('hidden');
   }
 
+
+  // =========================================================================
+  // 1C. COMPUTER TERMINAL & SESSION SHEET (Desk 03 - Network Department)
+  // =========================================================================
+  const sessionSheetClockNet = document.getElementById('sessionSheetClockNet');
+  const inputOperatorNameNet = document.getElementById('inputOperatorNameNet');
+  const btnPerformCheckInNet = document.getElementById('btnPerformCheckInNet');
+  const btnPerformCheckOutNet = document.getElementById('btnPerformCheckOutNet');
+  const sessionStatusBannerNet = document.getElementById('sessionStatusBannerNet');
+  const sessionStatusLabelNet = document.getElementById('sessionStatusLabelNet');
+  const sessionLogCheckinTimeNet = document.getElementById('sessionLogCheckinTimeNet');
+  const sessionLogDurationNet = document.getElementById('sessionLogDurationNet');
+  const diagNetCarrierLock = document.getElementById('diagNetCarrierLock');
+  const diagNetFiberLoss = document.getElementById('diagNetFiberLoss');
+  const diagNetDownlink = document.getElementById('diagNetDownlink');
+
+  function updateSessionClockNet() {
+    if (!sessionSheetClockNet) return;
+    const now = new Date();
+    const hh = String(now.getUTCHours()).padStart(2, '0');
+    const mm = String(now.getUTCMinutes()).padStart(2, '0');
+    const ss = String(now.getUTCSeconds()).padStart(2, '0');
+    sessionSheetClockNet.value = `${hh}:${mm}:${ss} UTC`;
+  }
+  setInterval(updateSessionClockNet, 1000);
+  updateSessionClockNet();
+
+  function updateSessionSheetNetUI() {
+    if (inputOperatorNameNet) inputOperatorNameNet.value = gameState.netOperatorName;
+
+    // Check-In Concurrency Lock Enforcement
+    const lock3 = stationLocks.network_desk_03;
+    const isLocked3 = lock3 && lock3.lockedBy && lock3.lockedBy !== window.multiplayerManager?.socket?.id;
+    if (isLocked3) {
+      if (btnPerformCheckInNet) {
+        btnPerformCheckInNet.disabled = true;
+        btnPerformCheckInNet.classList.add('disabled');
+        btnPerformCheckInNet.textContent = `OCCUPIED BY ${(lock3.playerName || 'ENGINEER').toUpperCase()}`;
+      }
+      if (inputOperatorNameNet) inputOperatorNameNet.disabled = true;
+    } else if (!gameState.netCheckedIn && btnPerformCheckInNet) {
+      btnPerformCheckInNet.disabled = false;
+      btnPerformCheckInNet.classList.remove('disabled');
+      btnPerformCheckInNet.textContent = 'CHECK IN & LOG ARRIVAL';
+      if (inputOperatorNameNet) inputOperatorNameNet.disabled = false;
+    }
+
+    if (gameState.netCheckedIn) {
+      if (sessionStatusBannerNet) {
+        sessionStatusBannerNet.classList.add('checked');
+        const dot = sessionStatusBannerNet.querySelector('.status-indicator-dot');
+        if (dot) {
+          dot.classList.remove('not-checked');
+          dot.classList.add('checked');
+        }
+      }
+      if (sessionStatusLabelNet) sessionStatusLabelNet.textContent = 'STATUS: CHECKED IN (ACTIVE WORK SHIFT)';
+      if (btnPerformCheckInNet) {
+        btnPerformCheckInNet.disabled = true;
+        btnPerformCheckInNet.classList.add('disabled');
+      }
+    } else {
+      if (sessionStatusBannerNet) {
+        sessionStatusBannerNet.classList.remove('checked');
+        const dot = sessionStatusBannerNet.querySelector('.status-indicator-dot');
+        if (dot) {
+          dot.classList.remove('checked');
+          dot.classList.add('not-checked');
+        }
+      }
+      if (sessionStatusLabelNet) sessionStatusLabelNet.textContent = 'STATUS: NOT CHECKED IN (PENDING AUTHORIZATION)';
+      if (btnPerformCheckInNet) {
+        btnPerformCheckInNet.disabled = false;
+        btnPerformCheckInNet.classList.remove('disabled');
+      }
+    }
+
+    // Telemetry Diagnostics Indicators
+    const hgaDone = !!gameState.subtaskN01Complete;
+    const fiberDone = !!gameState.subtaskN02Complete;
+
+    if (diagNetCarrierLock) {
+      if (hgaDone) {
+        diagNetCarrierLock.textContent = 'LOCKED (TDRSS KU-BAND // 15.0 GHz)';
+        diagNetCarrierLock.style.color = '#10b981';
+      } else {
+        diagNetCarrierLock.textContent = 'UNLOCKED (Δφ: 135° PHASE DRIFT)';
+        diagNetCarrierLock.style.color = '#f59e0b';
+      }
+    }
+
+    if (diagNetFiberLoss) {
+      if (fiberDone) {
+        diagNetFiberLoss.textContent = 'ATTENUATION: < 0.02 dB [EXCELLENT]';
+        diagNetFiberLoss.style.color = '#10b981';
+      } else {
+        diagNetFiberLoss.textContent = 'ATTENUATION: SEVERED (CORE SPLICE REQ)';
+        diagNetFiberLoss.style.color = '#ef4444';
+      }
+    }
+
+    if (diagNetDownlink) {
+      if (hgaDone && fiberDone) {
+        diagNetDownlink.textContent = '4.096 Mbps [100% TELEMETRY LOCK]';
+        diagNetDownlink.style.color = '#10b981';
+      } else if (hgaDone) {
+        diagNetDownlink.textContent = '1.024 Mbps [CARRIER LOCKED]';
+        diagNetDownlink.style.color = '#38bdf8';
+      } else if (fiberDone) {
+        diagNetDownlink.textContent = '0.512 Mbps [FIBER BUS NOMINAL]';
+        diagNetDownlink.style.color = '#38bdf8';
+      } else {
+        diagNetDownlink.textContent = '0.000 Mbps [STANDBY / DEGRADED]';
+        diagNetDownlink.style.color = '#f59e0b';
+      }
+    }
+
+    // Check-out Button Readiness
+    if (btnPerformCheckOutNet) {
+      const canCheckOut = gameState.netCheckedIn && hgaDone && fiberDone;
+      btnPerformCheckOutNet.disabled = false;
+      btnPerformCheckOutNet.classList.toggle('ready-pulse', canCheckOut);
+      btnPerformCheckOutNet.classList.toggle('pending-look', !canCheckOut);
+    }
+  }
+
+  if (btnPerformCheckInNet) {
+    btnPerformCheckInNet.addEventListener('click', () => {
+      playClick();
+      playSuccessChime();
+
+      gameState.netCheckedIn = true;
+      if (inputOperatorNameNet && inputOperatorNameNet.value.trim()) {
+        gameState.netOperatorName = inputOperatorNameNet.value.trim();
+      }
+      gameState.netCheckInTimestamp = new Date();
+
+      if (sessionLogCheckinTimeNet) {
+        sessionLogCheckinTimeNet.innerHTML = `<span>Check-in Timestamp:</span> <span>${gameState.netCheckInTimestamp.toLocaleTimeString()} UTC</span>`;
+      }
+
+      if (gameState.netDurationInterval) clearInterval(gameState.netDurationInterval);
+      gameState.netDurationInterval = setInterval(() => {
+        if (!gameState.netCheckedIn || !gameState.netCheckInTimestamp) return;
+        const diffMs = Date.now() - gameState.netCheckInTimestamp.getTime();
+        const totalSec = Math.floor(diffMs / 1000);
+        const hh = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+        const mm = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+        const ss = String(totalSec % 60).padStart(2, '0');
+        if (sessionLogDurationNet) {
+          sessionLogDurationNet.innerHTML = `<span>Active Working Duration:</span> <span>${hh}:${mm}:${ss}</span>`;
+        }
+      }, 1000);
+
+      window.multiplayerManager?.syncStationLock('network_desk_03', true);
+      stationLocks.network_desk_03 = { lockedBy: window.multiplayerManager?.socket?.id, playerName: gameState.netOperatorName };
+
+      setDepartment('network');
+      updateSessionSheetNetUI();
+      updateMissionChecklistUI();
+      showToast(`Welcome ${gameState.netOperatorName}. Network & Comm Department control authorized!`, '📡');
+      autoSaveGame();
+    });
+  }
+
+  if (btnPerformCheckOutNet) {
+    btnPerformCheckOutNet.addEventListener('click', () => {
+      playClick();
+      if (!gameState.netCheckedIn) {
+        showCenterCalmAlert("NOT CHECKED IN", "Click [CHECK IN & AUTHORIZE TERMINAL] to initiate your shift first.", "ℹ️");
+        return;
+      }
+      if (!gameState.subtaskN01Complete || !gameState.subtaskN02Complete) {
+        showCenterCalmAlert("TASKS INCOMPLETE", "Complete both [SUB-TSK-N-01] (HGA Realignment) and [SUB-TSK-N-02] (SI-C&DH Fiber Repair) before check-out.", "⚠️");
+        return;
+      }
+
+      playCheckoutStamp();
+      gameState.netCheckedIn = false;
+      if (gameState.netDurationInterval) clearInterval(gameState.netDurationInterval);
+      closeAllModals();
+      showMissionAccomplishedDebriefNet();
+      autoSaveGame();
+    });
+  }
+
+  function showMissionAccomplishedDebriefNet() {
+    playMissionAccomplished();
+    const modal = document.getElementById('modalMissionAccomplishedNet');
+    const opEl = document.getElementById('debriefOperatorNameNet');
+    const durEl = document.getElementById('debriefDurationNet');
+    const attEl = document.getElementById('debriefAttenuationNet');
+    const rateEl = document.getElementById('debriefDataRateNet');
+
+    if (opEl) opEl.textContent = gameState.netOperatorName;
+    if (durEl && sessionLogDurationNet) {
+      durEl.textContent = sessionLogDurationNet.querySelector('span:last-child')?.textContent || '00:06:45';
+    }
+    if (attEl) {
+      attEl.textContent = '< 0.02 dB (GRADE A)';
+    }
+    if (rateEl) {
+      rateEl.textContent = '4.096 Mbps (100% LOCK)';
+    }
+
+    if (modal) modal.classList.remove('hidden');
+  }
+
+  const btnDebriefExploreNet = document.getElementById('btnDebriefExploreNet');
+  const btnDebriefMainMenuNet = document.getElementById('btnDebriefMainMenuNet');
+  if (btnDebriefExploreNet) {
+    btnDebriefExploreNet.addEventListener('click', () => {
+      playClick();
+      closeAllModals();
+      showToast('Mission certified! Feel free to explore the cleanroom facility.', '🚀');
+    });
+  }
+  if (btnDebriefMainMenuNet) {
+    btnDebriefMainMenuNet.addEventListener('click', () => {
+      playClick();
+      closeAllModals();
+      showScreen('menu');
+      updateContinueButtonState();
+    });
+  }
   // =========================================================================
   // 2. LAPTOP MARKETPLACE & THE PLAYER'S FRAME (MAX 5 INSTRUMENTS)
   // =========================================================================
@@ -1859,6 +2265,61 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   ];
 
+
+  // --- Network Department (Desk 03) Flight Procurement Catalog ---
+  const marketCatalogNet = [
+    {
+      id: 'rf_wrench',
+      name: 'Pneumatic RF Torque Wrench (Coaxial Collar)',
+      shortName: 'RF Torque Wrench',
+      keyLabel: '1',
+      category: 'tool',
+      price: 4500,
+      image: 'assets/images/tool_rf_wrench.svg',
+      desc: 'Cordless power tool with digital torque read-out and specialized hollow crescent socket head for coaxial cables.'
+    },
+    {
+      id: 'laser_sight',
+      name: 'Laser Alignment Sight (Ruby Optics)',
+      shortName: 'Laser Sight',
+      keyLabel: '2',
+      category: 'tool',
+      price: 3200,
+      image: 'assets/images/tool_laser_sight.svg',
+      desc: 'Anodized silver cylinder with ruby laser emitter that snaps onto antenna feed horn for spatial targeting.'
+    },
+    {
+      id: 'fiber_stripper',
+      name: 'Precision Fiber Stripper & Cleaver Tool',
+      shortName: 'Fiber Cleaver',
+      keyLabel: '3',
+      category: 'tool',
+      price: 2800,
+      image: 'assets/images/tool_fiber_stripper.svg',
+      desc: 'Neon-yellow micro-stripper with integrated loupe lens and diamond blade for 90-degree flat core cleaving.'
+    },
+    {
+      id: 'coupler',
+      name: 'Gold-Plated RF Waveguide Coaxial Coupler',
+      shortName: 'RF Waveguide Coupler',
+      keyLabel: '4',
+      category: 'part',
+      price: 8500,
+      image: 'assets/images/part_coupler.svg',
+      desc: 'High-frequency gold-plated coaxial union block with hex fastening nuts for HGA transceiver feed.'
+    },
+    {
+      id: 'splice_module',
+      name: 'Fiber-Optic Fusion Splice Protection Modules',
+      shortName: 'Splice Modules & Sleeves',
+      keyLabel: '5',
+      category: 'part',
+      price: 5000,
+      image: 'assets/images/part_splice_module.svg',
+      desc: 'Radiation-hardened optical fiber splice sleeves with EVA thermal shrink tube and steel strength member.'
+    }
+  ];
+
   // --- THE PLAYER'S FRAME CONTROLLER ---
   function updatePlayerFrameUI() {
     if (hudTopBudget) {
@@ -1872,41 +2333,65 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const marketRemainingBudgetElec = document.getElementById('marketRemainingBudgetElec');
     if (marketRemainingBudgetElec) {
-      marketRemainingBudgetElec.textContent = `$${gameState.budget.toLocaleString()}`;
+      marketRemainingBudgetElec.textContent = `${gameState.budget.toLocaleString()}`;
+    }
+    const marketRemainingBudgetNet = document.getElementById('marketRemainingBudgetNet');
+    if (marketRemainingBudgetNet) {
+      marketRemainingBudgetNet.textContent = `${gameState.budget.toLocaleString()}`;
     }
 
-    // Always sync BOTH inventory caches with frame & purchases so workbenches never miss items
+    // Always sync ALL inventory caches with frame & purchases so workbenches never miss items
     marketCatalog.forEach(it => {
       gameState.inventory[it.id] = (gameState.playerFrame || []).includes(it.id) || !!gameState.purchased[it.id];
     });
     marketCatalogElec.forEach(it => {
       gameState.elecInventory[it.id] = (gameState.elecPlayerFrame || []).includes(it.id) || !!gameState.elecPurchased[it.id];
     });
+    marketCatalogNet.forEach(it => {
+      gameState.netInventory[it.id] = (gameState.netPlayerFrame || []).includes(it.id) || !!gameState.netPurchased[it.id];
+    });
 
     // Update Player Frame department pills
     const pillMech = document.getElementById('pillFrameMech');
     const pillElec = document.getElementById('pillFrameElec');
+    const pillNet = document.getElementById('pillFrameNet');
     const pillCountMech = document.getElementById('pillCountMech');
     const pillCountElec = document.getElementById('pillCountElec');
+    const pillCountNet = document.getElementById('pillCountNet');
     const mechCount = (gameState.playerFrame || []).length;
     const elecCount = (gameState.elecPlayerFrame || []).length;
+    const netCount = (gameState.netPlayerFrame || []).length;
     if (pillCountMech) pillCountMech.textContent = `[${mechCount}/5]`;
     if (pillCountElec) pillCountElec.textContent = `[${elecCount}/5]`;
+    if (pillCountNet) pillCountNet.textContent = `[${netCount}/5]`;
 
+    const isNet = gameState.activeDept === 'network';
     const isElec = gameState.activeDept === 'electronic';
-    if (pillMech) pillMech.classList.toggle('active', !isElec);
+    if (pillMech) pillMech.classList.toggle('active', !isNet && !isElec);
     if (pillElec) pillElec.classList.toggle('active', isElec);
+    if (pillNet) pillNet.classList.toggle('active', isNet);
 
     if (!playerFrameSlots) return;
     playerFrameSlots.innerHTML = '';
 
-    const activeFrame = isElec ? (gameState.elecPlayerFrame || []) : (gameState.playerFrame || []);
-    const activeCatalog = isElec ? marketCatalogElec : marketCatalog;
+    let activeFrame = gameState.playerFrame || [];
+    let activeCatalog = marketCatalog;
+    let selectedIndex = gameState.selectedSlot;
+
+    if (isNet) {
+      activeFrame = gameState.netPlayerFrame || [];
+      activeCatalog = marketCatalogNet;
+      selectedIndex = gameState.netSelectedSlot;
+    } else if (isElec) {
+      activeFrame = gameState.elecPlayerFrame || [];
+      activeCatalog = marketCatalogElec;
+      selectedIndex = gameState.elecSelectedSlot;
+    }
 
     if (activeFrame.length === 0) {
       const notice = document.createElement('div');
       notice.className = 'frame-empty-notice';
-      notice.textContent = isElec ? 'ELEC FRAME: VISIT LAPTOP TO EQUIP TOOLS' : 'MECH FRAME: VISIT LAPTOP TO EQUIP TOOLS';
+      notice.textContent = isNet ? 'NET FRAME: VISIT LAPTOP TO EQUIP TOOLS' : (isElec ? 'ELEC FRAME: VISIT LAPTOP TO EQUIP TOOLS' : 'MECH FRAME: VISIT LAPTOP TO EQUIP TOOLS');
       playerFrameSlots.appendChild(notice);
     }
 
@@ -1916,7 +2401,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const slotEl = document.createElement('div');
       slotEl.className = 'frame-slot-item';
-      if ((isElec && gameState.elecSelectedSlot === i) || (!isElec && gameState.selectedSlot === i)) {
+      if (selectedIndex === i) {
         slotEl.classList.add('selected');
       }
       slotEl.setAttribute('data-slot', i);
@@ -1930,7 +2415,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // Click on tool drops it
       slotEl.addEventListener('click', () => {
-        if (isElec) {
+        if (isNet) {
+          gameState.netSelectedSlot = i;
+          dropInstrumentNet(item.id);
+        } else if (isElec) {
           gameState.elecSelectedSlot = i;
           dropInstrumentElec(item.id);
         } else {
@@ -2107,6 +2595,89 @@ document.addEventListener('DOMContentLoaded', () => {
     autoSaveGame();
   }
 
+
+  // --- DROP INSTRUMENT ACTION (NET) ---
+  function dropInstrumentNet(itemId) {
+    if (!gameState.netPlayerFrame) gameState.netPlayerFrame = [];
+    const idx = gameState.netPlayerFrame.indexOf(itemId);
+    if (idx === -1) return;
+
+    const item = marketCatalogNet.find(c => c.id === itemId);
+    const itemName = item ? item.shortName : itemId;
+
+    gameState.netPlayerFrame.splice(idx, 1);
+    gameState.netInventory[itemId] = false;
+
+    if (gameState.netSelectedSlot >= gameState.netPlayerFrame.length) {
+      gameState.netSelectedSlot = Math.max(0, gameState.netPlayerFrame.length - 1);
+    }
+
+    playRadioBeep(520, 0.12, 'sine');
+    showToast(`Dropped ${itemName}. Available to EQUIP in Market.`, '📦');
+
+    updatePlayerFrameUI();
+    renderMarketplaceNet();
+    updateNetWorkbenchUI();
+    autoSaveGame();
+  }
+
+  // --- EQUIP INSTRUMENT ACTION (FROM NET MARKET) ---
+  function equipInstrumentNet(itemId) {
+    if (!gameState.netPlayerFrame) gameState.netPlayerFrame = [];
+    if (gameState.netPlayerFrame.length >= 5) {
+      alert("Inventory frame full (maximum 5 instruments). Press [R] to drop an instrument first!");
+      return;
+    }
+
+    if (!gameState.netPlayerFrame.includes(itemId)) {
+      gameState.netPlayerFrame.push(itemId);
+      gameState.netInventory[itemId] = true;
+    }
+
+    const item = marketCatalogNet.find(c => c.id === itemId);
+    const itemName = item ? item.shortName : itemId;
+
+    playSuccessChime();
+    showToast(`Equipped ${itemName} to frame.`, '🎒');
+
+    updatePlayerFrameUI();
+    renderMarketplaceNet();
+    updateNetWorkbenchUI();
+    autoSaveGame();
+  }
+
+  // --- BUY MARKET ITEM ACTION (NET) ---
+  function buyMarketItemNet(item) {
+    if (gameState.budget < item.price) {
+      alert(`Requisition Denied: Insufficient budget for ${item.name}. Remaining: ${gameState.budget.toLocaleString()}`);
+      return;
+    }
+
+    playClick();
+    playRadioBeep(980, 0.1, 'sine');
+
+    gameState.budget -= item.price;
+    gameState.netPurchased[item.id] = true;
+    if (window.multiplayerManager?.syncBudget) {
+      window.multiplayerManager.syncBudget(gameState.budget, item, 'network');
+    }
+
+    if (!gameState.netPlayerFrame) gameState.netPlayerFrame = [];
+    if (gameState.netPlayerFrame.length < 5) {
+      gameState.netPlayerFrame.push(item.id);
+      gameState.netInventory[item.id] = true;
+      showToast(`Acquired & equipped: ${item.shortName} to frame.`, '📦');
+    } else {
+      showToast(`Acquired: ${item.shortName}. Frame is full (5/5) — use [R] to drop a tool to equip it.`, '⚠️');
+    }
+
+    setDepartment('network');
+    renderMarketplaceNet();
+    updatePlayerFrameUI();
+    updateNetWorkbenchUI();
+    autoSaveGame();
+  }
+
   // --- RENDER MARKETPLACE (MECH) ---
   function renderMarketplace() {
     if (marketRemainingBudget) {
@@ -2274,6 +2845,87 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+
+  // --- RENDER MARKETPLACE (NET) ---
+  const marketCatalogGridNet = document.getElementById('marketCatalogGridNet');
+  const requiredNetTools = ['rf_wrench', 'laser_sight', 'fiber_stripper', 'coupler', 'splice_module'];
+
+  function renderMarketplaceNet() {
+    const marketRemainingBudgetNet = document.getElementById('marketRemainingBudgetNet');
+    if (marketRemainingBudgetNet) {
+      marketRemainingBudgetNet.textContent = `${gameState.budget.toLocaleString()}`;
+    }
+
+    if (!marketCatalogGridNet) return;
+    marketCatalogGridNet.innerHTML = '';
+
+    marketCatalogNet.forEach((item) => {
+      const isPurchased = window.hasPurchasedTool(item.id);
+      const isEquipped = (gameState.netPlayerFrame || []).includes(item.id);
+      const isRequired = requiredNetTools.includes(item.id);
+
+      const card = document.createElement('div');
+      card.className = `market-item-card ${isRequired ? 'required-flight-item' : 'optional-flight-item'} ${isPurchased ? 'item-acquired' : ''}`;
+
+      let buttonHtml = '';
+      if (!isPurchased) {
+        buttonHtml = `
+          <button class="btn-buy-item" data-action="buy" data-id="${item.id}">
+            REQUISITION [-$${item.price.toLocaleString()}]
+          </button>
+        `;
+      } else if (isEquipped) {
+        buttonHtml = `
+          <div class="market-equipped-group">
+            <span class="market-equipped-tag">EQUIPPED (IN FRAME)</span>
+            <button class="btn-drop-market" data-action="drop" data-id="${item.id}" title="Drop this tool [R]">
+              DROP [R]
+            </button>
+          </div>
+        `;
+      } else {
+        buttonHtml = `
+          <button class="btn-buy-item btn-equip-item" data-action="equip" data-id="${item.id}">
+            EQUIP TO FRAME
+          </button>
+        `;
+      }
+
+      const reqBadgeHtml = isRequired
+        ? (isPurchased ? '<span class="flight-req-badge acquired">ACQUIRED ✓</span>' : '<span class="flight-req-badge">REQUIRED FOR FLIGHT</span>')
+        : '<span class="flight-optional-badge">OPTIONAL</span>';
+
+      card.innerHTML = `
+        <div style="display: flex; gap: 14px; align-items: center;">
+          <img src="${item.image}" alt="${item.name}" style="width: 48px; height: 64px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));">
+          <div style="flex: 1; min-width: 0;">
+            <div class="item-badge-row" style="flex-wrap: wrap; gap: 6px;">
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <span class="item-category-tag ${item.category}">${item.category.toUpperCase()}</span>
+                ${reqBadgeHtml}
+              </div>
+              <span class="item-price">${isPurchased ? 'OWNED' : `$${item.price.toLocaleString()}`}</span>
+            </div>
+            <h4 class="item-name">${item.name}</h4>
+            <p class="item-desc">${item.desc}</p>
+          </div>
+        </div>
+        ${buttonHtml}
+      `;
+
+      const btnBuy = card.querySelector('[data-action="buy"]');
+      if (btnBuy) btnBuy.addEventListener('click', () => buyMarketItemNet(item));
+
+      const btnEquip = card.querySelector('[data-action="equip"]');
+      if (btnEquip) btnEquip.addEventListener('click', () => equipInstrumentNet(item.id));
+
+      const btnDrop = card.querySelector('[data-action="drop"]');
+      if (btnDrop) btnDrop.addEventListener('click', () => dropInstrumentNet(item.id));
+
+      marketCatalogGridNet.appendChild(card);
+    });
+  }
+
   // =========================================================================
   // 3. RESEARCH & ASSEMBLY PAPERS (Technical Memorandum)
   // =========================================================================
@@ -2314,6 +2966,28 @@ document.addEventListener('DOMContentLoaded', () => {
       if (targetPage) targetPage.classList.add('active');
 
       gameState.elecPapersChecked = true;
+      updateMissionChecklistUI();
+      autoSaveGame();
+    });
+  });
+
+
+  // Desk 03 (Network & Communication Department)
+  const paperTabsNet = document.querySelectorAll('#modalResearchPapersNet .paper-tab');
+  const paperPagesNet = document.querySelectorAll('#modalResearchPapersNet .paper-page');
+
+  paperTabsNet.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      playClick();
+      paperTabsNet.forEach(t => t.classList.remove('active'));
+      paperPagesNet.forEach(p => p.classList.remove('active'));
+
+      tab.classList.add('active');
+      const targetId = tab.getAttribute('data-tab');
+      const targetPage = document.getElementById(targetId);
+      if (targetPage) targetPage.classList.add('active');
+
+      gameState.netPapersChecked = true;
       updateMissionChecklistUI();
       autoSaveGame();
     });
@@ -2706,6 +3380,78 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+
+  function initOrResizeNetworkWorkbench3D() {
+    const container = document.getElementById('wb3dCanvasContainerNet');
+    if (!container) return;
+
+    if (!networkWorkbenchInstance && window.NetworkWorkbench3D) {
+      networkWorkbenchInstance = new window.NetworkWorkbench3D('wb3dCanvasContainerNet', {
+        initialTask: 'subtask01',
+        onCompleteTask01: () => {
+          gameState.subtaskN01Complete = true;
+          updateMissionChecklistUI();
+          updateNetWorkbenchUI();
+          updateSessionSheetNetUI();
+          showToast('SUBTASK N-01 COMPLETE: HGA Coupler Replaced & Gimbal Aligned!', '📡');
+          autoSaveGame();
+        },
+        onCompleteTask02: () => {
+          gameState.subtaskN02Complete = true;
+          updateMissionChecklistUI();
+          updateNetWorkbenchUI();
+          updateSessionSheetNetUI();
+          showToast('SUBTASK N-02 COMPLETE: SI-C&DH Fiber Core Spliced & Protected!', '🔬');
+          autoSaveGame();
+        }
+      });
+      if (lastSavedNetworkWbState && networkWorkbenchInstance.restoreState) {
+        networkWorkbenchInstance.restoreState(lastSavedNetworkWbState);
+      }
+    } else if (networkWorkbenchInstance) {
+      if (lastSavedNetworkWbState && networkWorkbenchInstance.restoreState) {
+        networkWorkbenchInstance.restoreState(lastSavedNetworkWbState);
+      }
+      setTimeout(() => networkWorkbenchInstance.resize(), 60);
+    }
+  }
+
+  function updateNetWorkbenchUI() {
+    const wbNetOverallDot = document.getElementById('wbNetOverallDot');
+    const netPartStatus = document.getElementById('netPartStatus');
+
+    if (netPartStatus) {
+      if (gameState.subtaskN01Complete && gameState.subtaskN02Complete) {
+        netPartStatus.textContent = 'ALL REPAIRS VERIFIED // TELEMETRY LOCKED [PROCEED TO CHECK-OUT]';
+        netPartStatus.style.color = '#10b981';
+        if (wbNetOverallDot) wbNetOverallDot.style.background = '#10b981';
+      } else if (gameState.subtaskN01Complete) {
+        netPartStatus.textContent = '[SUB-TSK-N-02] SI-C&DH FIBER CORE SPLICING IN PROGRESS';
+        netPartStatus.style.color = '#38bdf8';
+        if (wbNetOverallDot) wbNetOverallDot.style.background = '#38bdf8';
+      } else {
+        netPartStatus.textContent = '[SUB-TSK-N-01] HGA GIMBAL REALIGNMENT & COAXIAL COUPLER SWAP';
+        netPartStatus.style.color = '#f59e0b';
+        if (wbNetOverallDot) wbNetOverallDot.style.background = '#f59e0b';
+      }
+    }
+  }
+
+  const btnWbNetRestart = document.getElementById('btnWbNetRestart');
+  const btnWbNetQuit = document.getElementById('btnWbNetQuit');
+  if (btnWbNetRestart) {
+    btnWbNetRestart.addEventListener('click', (e) => {
+      e.stopPropagation();
+      performFullMissionRestart();
+    });
+  }
+  if (btnWbNetQuit) {
+    btnWbNetQuit.addEventListener('click', (e) => {
+      e.stopPropagation();
+      performQuitToMenu();
+    });
+  }
+
   // --- Mission Checklist Syncer ---
   const chkCheckIn = document.getElementById('chkCheckIn');
   const chkCheckInIcon = document.getElementById('chkCheckInIcon');
@@ -2797,16 +3543,21 @@ document.addEventListener('DOMContentLoaded', () => {
     if (marketRemainingBudget) marketRemainingBudget.textContent = '$150,000';
     const marketRemainingBudgetElec = document.getElementById('marketRemainingBudgetElec');
     if (marketRemainingBudgetElec) marketRemainingBudgetElec.textContent = '$150,000';
+    const marketRemainingBudgetNet = document.getElementById('marketRemainingBudgetNet');
+    if (marketRemainingBudgetNet) marketRemainingBudgetNet.textContent = '$150,000';
 
     setDepartment('electronic');
     updatePlayerFrameUI();
     updateMissionChecklistUI();
     updateSessionSheetUI();
     updateSessionSheetElecUI();
+    updateSessionSheetNetUI();
     renderMarketplace();
     renderMarketplaceElec();
+    renderMarketplaceNet();
     updateWorkbenchUI();
     updateElecWorkbenchUI();
+    updateNetWorkbenchUI();
     updateContinueButtonState();
 
     // Reset comms dialogue sequencer
@@ -2932,30 +3683,33 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- Department Switcher Controller ---
   function setDepartment(dept) {
     gameState.activeDept = dept;
+    const isNet = dept === 'network';
     const isElec = dept === 'electronic';
 
     // HUD department switcher pills
     const btnHudElec = document.getElementById('btnHudDeptElec');
     const btnHudMech = document.getElementById('btnHudDeptMech');
     if (btnHudElec) btnHudElec.classList.toggle('active', isElec);
-    if (btnHudMech) btnHudMech.classList.toggle('active', !isElec);
+    if (btnHudMech) btnHudMech.classList.toggle('active', !isElec && !isNet);
 
     // Objective screen chips
     const chipElec = document.getElementById('chipDeptElec');
     const chipMech = document.getElementById('chipDeptMech');
     if (chipElec) chipElec.classList.toggle('active', isElec);
-    if (chipMech) chipMech.classList.toggle('active', !isElec);
+    if (chipMech) chipMech.classList.toggle('active', !isElec && !isNet);
 
     // Switch active checklist in HUD
+    const chkListNet = document.getElementById('hudChecklistNet');
     const chkListElec = document.getElementById('hudChecklistElec');
     const chkListMech = document.getElementById('hudChecklistMech');
+    if (chkListNet) chkListNet.classList.toggle('hidden', !isNet);
     if (chkListElec) chkListElec.classList.toggle('hidden', !isElec);
-    if (chkListMech) chkListMech.classList.toggle('hidden', isElec);
+    if (chkListMech) chkListMech.classList.toggle('hidden', isNet || isElec);
 
     // Update HUD active department title
     const activeDeptTitle = document.getElementById('hudActiveDeptTitle');
     if (activeDeptTitle) {
-      activeDeptTitle.textContent = isElec ? 'DEPARTMENT: ELECTRONIC [DESK 02]' : 'DEPARTMENT: MECHANICAL [DESK 01]';
+      activeDeptTitle.textContent = isNet ? 'DEPARTMENT: NETWORK & COMM [DESK 03]' : (isElec ? 'DEPARTMENT: ELECTRONIC [DESK 02]' : 'DEPARTMENT: MECHANICAL [DESK 01]');
     }
 
     updateMissionChecklistUI();
@@ -2979,8 +3733,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- Mission Checklist Syncer ---
   const pillFrameMech = document.getElementById('pillFrameMech');
   const pillFrameElec = document.getElementById('pillFrameElec');
+  const pillFrameNet = document.getElementById('pillFrameNet');
   if (pillFrameMech) pillFrameMech.addEventListener('click', () => { playClick(); setDepartment('mechanical'); });
   if (pillFrameElec) pillFrameElec.addEventListener('click', () => { playClick(); setDepartment('electronic'); });
+  if (pillFrameNet) pillFrameNet.addEventListener('click', () => { playClick(); setDepartment('network'); });
 
   const chkCheckInElec = document.getElementById('chkCheckInElec');
   const chkCheckInElecIcon = document.getElementById('chkCheckInElecIcon');
@@ -2993,7 +3749,64 @@ document.addEventListener('DOMContentLoaded', () => {
   const chkDiagElec = document.getElementById('chkDiagElec');
   const chkDiagElecIcon = document.getElementById('chkDiagElecIcon');
 
+  const chkCheckInNet = document.getElementById('chkCheckInNet');
+  const chkCheckInNetIcon = document.getElementById('chkCheckInNetIcon');
+  const chkPapersNet = document.getElementById('chkPapersNet');
+  const chkPapersNetIcon = document.getElementById('chkPapersNetIcon');
+  const chkSubtaskN01 = document.getElementById('chkSubtaskN01');
+  const chkSubtaskN01Icon = document.getElementById('chkSubtaskN01Icon');
+  const chkSubtaskN02 = document.getElementById('chkSubtaskN02');
+  const chkSubtaskN02Icon = document.getElementById('chkSubtaskN02Icon');
+  const chkDiagNet = document.getElementById('chkDiagNet');
+  const chkDiagNetIcon = document.getElementById('chkDiagNetIcon');
+
   function updateMissionChecklistUI() {
+    // 0. Network Department Checklist
+    if (chkCheckInNet && chkCheckInNetIcon) {
+      if (gameState.netCheckedIn) {
+        chkCheckInNetIcon.textContent = '✓';
+        chkCheckInNet.classList.add('done');
+      } else {
+        chkCheckInNetIcon.textContent = '○';
+        chkCheckInNet.classList.remove('done');
+      }
+    }
+    if (chkPapersNet && chkPapersNetIcon) {
+      if (gameState.netPapersChecked) {
+        chkPapersNetIcon.textContent = '✓';
+        chkPapersNet.classList.add('done');
+      } else {
+        chkPapersNetIcon.textContent = '○';
+        chkPapersNet.classList.remove('done');
+      }
+    }
+    if (chkSubtaskN01 && chkSubtaskN01Icon) {
+      if (gameState.subtaskN01Complete) {
+        chkSubtaskN01Icon.textContent = '✓';
+        chkSubtaskN01.classList.add('done');
+      } else {
+        chkSubtaskN01Icon.textContent = '○';
+        chkSubtaskN01.classList.remove('done');
+      }
+    }
+    if (chkSubtaskN02 && chkSubtaskN02Icon) {
+      if (gameState.subtaskN02Complete) {
+        chkSubtaskN02Icon.textContent = '✓';
+        chkSubtaskN02.classList.add('done');
+      } else {
+        chkSubtaskN02Icon.textContent = '○';
+        chkSubtaskN02.classList.remove('done');
+      }
+    }
+    if (chkDiagNet && chkDiagNetIcon) {
+      if (gameState.subtaskN01Complete && gameState.subtaskN02Complete) {
+        chkDiagNetIcon.textContent = '✓';
+        chkDiagNet.classList.add('done');
+      } else {
+        chkDiagNetIcon.textContent = '○';
+        chkDiagNet.classList.remove('done');
+      }
+    }
     // 1. Electronic Department Checklist
     if (chkCheckInElec && chkCheckInElecIcon) {
       if (gameState.elecCheckedIn) {
@@ -3094,7 +3907,40 @@ document.addEventListener('DOMContentLoaded', () => {
     const mainTaskEl = document.getElementById('hudMainTaskText');
     const subTaskEl = document.getElementById('hudSubTaskText');
 
-    if (gameState.activeDept === 'electronic') {
+    if (gameState.activeDept === 'network') {
+      if (gameState.subtaskN01Complete && gameState.subtaskN02Complete) {
+        if (mainTaskEl) {
+          mainTaskEl.textContent = "COMMUNICATION & TELEMETRY 100% OPERATIONAL";
+          mainTaskEl.style.color = "#10b981";
+        }
+        if (subTaskEl) {
+          subTaskEl.textContent = "TDRSS Ku-Band locked. Log checkout at Desk 03.";
+          subTaskEl.style.color = "#38bdf8";
+        }
+      } else if (gameState.netCheckedIn) {
+        if (mainTaskEl) {
+          mainTaskEl.textContent = "[MAIN TASK]: Network & Communication Department";
+          mainTaskEl.style.color = "#38bdf8";
+        }
+        if (subTaskEl) {
+          if (!gameState.subtaskN01Complete) {
+            subTaskEl.textContent = "[SUB-TSK-N-01] High-Gain Antenna Gimbal & Transceiver Realignment";
+          } else {
+            subTaskEl.textContent = "[SUB-TSK-N-02] SI-C&DH Fiber-Optic Bus Splicing";
+          }
+          subTaskEl.style.color = "";
+        }
+      } else {
+        if (mainTaskEl) {
+          mainTaskEl.textContent = "[MAIN TASK]: Take control of Network & Comm Department";
+          mainTaskEl.style.color = "";
+        }
+        if (subTaskEl) {
+          subTaskEl.textContent = "Walk to Desk 03 (South Wall) and check in at Computer Terminal";
+          subTaskEl.style.color = "";
+        }
+      }
+    } else if (gameState.activeDept === 'electronic') {
       const breakerOn = gameState.breakerMasterOn || (electronicsWorkbenchInstance && electronicsWorkbenchInstance.breakerMasterOn);
       if (gameState.telemetryDiagRun) {
         if (mainTaskEl) {
@@ -3182,7 +4028,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const sadmDone = !!(state.subtask02Complete || (state.tasks && state.tasks.sadmAssembly));
     const df224Done = !!(state.subtaskE01Complete || (state.electronicTasks && state.electronicTasks.subtaskE01));
     const fgsDone = !!(state.subtaskE02Complete || (state.electronicTasks && state.electronicTasks.subtaskE02));
-    const allDone = gyroDone && sadmDone && df224Done && fgsDone;
+    const hgaDone = !!(state.subtaskN01Complete || (state.networkTasks && state.networkTasks.subtaskN01));
+    const fiberDone = !!(state.subtaskN02Complete || (state.networkTasks && state.networkTasks.subtaskN02));
+    const allDone = gyroDone && sadmDone && df224Done && fgsDone && hgaDone && fiberDone;
 
     // FWHM starts at 1.400" (Uncorrected 2.2µm primary mirror spherical aberration)
     let fwhm = 1.400;
@@ -3226,8 +4074,8 @@ document.addEventListener('DOMContentLoaded', () => {
       fgsPercent = 45;
     }
 
-    const completedCount = (gyroDone ? 1 : 0) + (sadmDone ? 1 : 0) + (df224Done ? 1 : 0) + (fgsDone ? 1 : 0);
-    const clearancePercent = Math.round((completedCount / 4) * 100);
+    const completedCount = (gyroDone ? 1 : 0) + (sadmDone ? 1 : 0) + (df224Done ? 1 : 0) + (fgsDone ? 1 : 0) + (hgaDone ? 1 : 0) + (fiberDone ? 1 : 0);
+    const clearancePercent = Math.round((completedCount / 6) * 100);
 
     return {
       gyroDone,
@@ -3444,7 +4292,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // [R] Key to DROP active/selected instrument from frame
     if (code === 'KeyR' || key === 'r' || key === 'R') {
-      if (gameState.activeDept === 'electronic') {
+      if (gameState.activeDept === 'network') {
+        if (gameState.netPlayerFrame && gameState.netPlayerFrame.length > 0) {
+          const targetId = gameState.netPlayerFrame[gameState.netSelectedSlot] || gameState.netPlayerFrame[0];
+          if (targetId) {
+            e.preventDefault();
+            dropInstrumentNet(targetId);
+          }
+        }
+      } else if (gameState.activeDept === 'electronic') {
         if (gameState.elecPlayerFrame && gameState.elecPlayerFrame.length > 0) {
           const targetId = gameState.elecPlayerFrame[gameState.elecSelectedSlot] || gameState.elecPlayerFrame[0];
           if (targetId) {
@@ -3466,7 +4322,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // Keys 1 to 5 to select hotbar slot
     if (['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].includes(code) || ['1', '2', '3', '4', '5'].includes(key)) {
       const slotNum = parseInt(key) - 1;
-      if (gameState.activeDept === 'electronic') {
+      if (gameState.activeDept === 'network') {
+        if (slotNum >= 0 && slotNum < (gameState.netPlayerFrame || []).length) {
+          gameState.netSelectedSlot = slotNum;
+          updatePlayerFrameUI();
+        }
+      } else if (gameState.activeDept === 'electronic') {
         if (slotNum >= 0 && slotNum < (gameState.elecPlayerFrame || []).length) {
           gameState.elecSelectedSlot = slotNum;
           updatePlayerFrameUI();
@@ -3481,7 +4342,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Key [U] to inspect/use
     if (code === 'KeyU' || key === 'u' || key === 'U') {
-      if (gameState.activeDept === 'electronic') {
+      if (gameState.activeDept === 'network') {
+        if (gameState.netPlayerFrame && gameState.netPlayerFrame.length > 0) {
+          const activeId = gameState.netPlayerFrame[gameState.netSelectedSlot];
+          const activeItem = marketCatalogNet.find(c => c.id === activeId);
+          if (activeItem) {
+            showToast(`Active Instrument: ${activeItem.name}. Ready for network telemetry on Desk 03.`, '📡');
+          }
+        }
+      } else if (gameState.activeDept === 'electronic') {
         if (gameState.elecPlayerFrame && gameState.elecPlayerFrame.length > 0) {
           const activeId = gameState.elecPlayerFrame[gameState.elecSelectedSlot];
           const activeItem = marketCatalogElec.find(c => c.id === activeId);
