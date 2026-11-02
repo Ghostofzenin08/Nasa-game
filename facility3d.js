@@ -22,7 +22,7 @@ class FacilityFPSRoom {
     // Player State
     this.player = {
       height: 1.7, // eye level in meters
-      pos: { x: 0, y: 1.7, z: 3.8 }, // Spawns in clear walkway facing North toward Hubble
+      pos: { x: 0, y: 1.7, z: 2.4 }, // Spawns in clear walkway facing North toward Hubble
       vel: { x: 0, y: 0, z: 0 },
       yaw: 0,   // Facing North (-Z)
       pitch: 0,
@@ -2264,9 +2264,36 @@ class FacilityFPSRoom {
       let camZ = this.player.pos.z + Math.cos(this.player.yaw) * horizDist;
       let camY = Math.max(0.45, this.cameraHeightOffset - vertDist);
 
-      // Clamp inside cleanroom walls so camera never clips outside perimeter
-      const boundX = (this.room.width / 2) - 0.35;
-      const boundZ = (this.room.depth / 2) - 0.35;
+      // 1. Prevent camera from clipping through Desk 03 (South Wall Station)
+      const d3 = this.desk03Box;
+      if (d3) {
+        const camPad = 0.45;
+        if (camX >= d3.minX - camPad && camX <= d3.maxX + camPad && camZ >= d3.minZ - camPad) {
+          const safeZ = d3.minZ - camPad;
+          if (camZ > safeZ) {
+            const pull = Math.max(0.1, (safeZ - this.player.pos.z) / (camZ - this.player.pos.z));
+            camX = this.player.pos.x + (camX - this.player.pos.x) * pull;
+            camZ = safeZ;
+            camY = 1.45 + (camY - 1.45) * pull;
+          }
+        }
+      }
+
+      // 2. Prevent camera from clipping into Desk 01 (East Wall)
+      const d1 = this.desk01Box;
+      if (d1 && camX >= d1.minX - 0.45 && camZ >= d1.minZ - 0.45 && camZ <= d1.maxZ + 0.45) {
+        camX = Math.min(camX, d1.minX - 0.45);
+      }
+
+      // 3. Prevent camera from clipping into Desk 02 (West Wall)
+      const d2 = this.desk02Box;
+      if (d2 && camX <= d2.maxX + 0.45 && camZ >= d2.minZ - 0.45 && camZ <= d2.maxZ + 0.45) {
+        camX = Math.max(camX, d2.maxX + 0.45);
+      }
+
+      // 4. Clamp inside cleanroom walls with safe 0.65m clearance so camera near-plane never clips into wall geometry
+      const boundX = (this.room.width / 2) - 0.65;
+      const boundZ = (this.room.depth / 2) - 0.65;
       camX = Math.max(-boundX, Math.min(boundX, camX));
       camZ = Math.max(-boundZ, Math.min(boundZ, camZ));
 
