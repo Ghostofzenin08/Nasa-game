@@ -462,7 +462,7 @@ document.addEventListener('DOMContentLoaded', () => {
         showScreen('facility');
         if (facilityRoomInstance && facilityRoomInstance.player) {
           facilityRoomInstance.player.pos.x = 0;
-          facilityRoomInstance.player.pos.z = 5.0;
+          facilityRoomInstance.player.pos.z = 2.4;
           facilityRoomInstance.player.yaw = 0;
           facilityRoomInstance.player.pitch = 0;
         }
@@ -934,7 +934,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (lastSavedFacilityPlayer && facilityRoomInstance && facilityRoomInstance.player) {
         facilityRoomInstance.player.pos.x = lastSavedFacilityPlayer.x;
         facilityRoomInstance.player.pos.y = lastSavedFacilityPlayer.y || 1.7;
-        facilityRoomInstance.player.pos.z = lastSavedFacilityPlayer.z;
+        facilityRoomInstance.player.pos.z = Math.min(3.2, lastSavedFacilityPlayer.z);
         if (typeof lastSavedFacilityPlayer.yaw === 'number') {
           facilityRoomInstance.player.yaw = lastSavedFacilityPlayer.yaw;
           facilityRoomInstance.player.pitch = lastSavedFacilityPlayer.pitch || 0;
@@ -3584,12 +3584,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // 4. Reset Facility 3D room player coordinates and telemetry visuals
     if (facilityRoomInstance) {
       if (facilityRoomInstance.player) {
-        facilityRoomInstance.player.pos.set(0, 1.7, 4.2);
+        facilityRoomInstance.player.pos.set(0, 1.7, 2.4);
         facilityRoomInstance.player.yaw = 0;
         facilityRoomInstance.player.pitch = 0;
       }
       if (facilityRoomInstance.camera) {
-        facilityRoomInstance.camera.position.set(0, 1.7, 4.2);
+        facilityRoomInstance.camera.position.set(0, 1.7, 2.4);
         facilityRoomInstance.camera.rotation.set(0, 0, 0);
       }
       if (typeof facilityRoomInstance.updateMissionVisuals === 'function') {
