@@ -385,7 +385,7 @@
             <div class="obj-stats-row">
               <div class="obj-stat"><span class="obj-lbl">Target:</span> HST Avionics & Mechanical Subsystems</div>
               <div class="obj-stat"><span class="obj-lbl">Allocated Budget:</span> $150,000.00</div>
-              <div class="obj-stat"><span class="obj-lbl">Stations:</span> Desk 01 (East) & Desk 02 (West)</div>
+              <div class="obj-stat"><span class="obj-lbl">Stations:</span> Desk 01 (East), Desk 02 (West) & Desk 03 (South)</div>
             </div>
           </div>
         </div>
@@ -532,6 +532,30 @@
           <div class="hud-check-item" id="chkSadmAssembly">
             <span class="check-label">Service & Latch SADM Drive:</span>
             <span class="check-icon" id="chkSadmIcon">○</span>
+          </div>
+        </div>
+
+        <!-- Network Department Checklist (Desk 03 - South Wall) -->
+        <div class="hud-checklist hidden" id="hudChecklistNet">
+          <div class="hud-check-item" id="chkCheckInNet">
+            <span class="check-label">Check-in Network Dep:</span>
+            <span class="check-icon" id="chkCheckInNetIcon">○</span>
+          </div>
+          <div class="hud-check-item" id="chkPapersNet">
+            <span class="check-label">Check RF & Comm Notes:</span>
+            <span class="check-icon" id="chkPapersNetIcon">○</span>
+          </div>
+          <div class="hud-check-item" id="chkSubtaskN01">
+            <span class="check-label">[SUB-N-01] HGA Realignment:</span>
+            <span class="check-icon" id="chkSubtaskN01Icon">○</span>
+          </div>
+          <div class="hud-check-item" id="chkSubtaskN02">
+            <span class="check-label">[SUB-N-02] Fiber Bus Splicing:</span>
+            <span class="check-icon" id="chkSubtaskN02Icon">○</span>
+          </div>
+          <div class="hud-check-item" id="chkDiagNet">
+            <span class="check-label">TDRSS Link & Comm Check-Out:</span>
+            <span class="check-icon" id="chkDiagNetIcon">○</span>
           </div>
         </div>
       </div>
@@ -1363,6 +1387,290 @@
   </div>
 
   <!-- =========================================================================
+       MODAL: COMPUTER CHECK-IN (Desk 03 - Network Department - South Wall)
+       ========================================================================= -->
+  <div id="modalComputerSessionNet" class="facility-modal-backdrop hidden" aria-hidden="true">
+    <div class="facility-modal-window">
+      <div class="modal-header">
+        <div class="modal-badge-title">
+          <span class="modal-dot market-dot"></span>
+          <span>GSFC TERMINAL // NETWORK & TELECOMMUNICATIONS SESSION SHEET</span>
+        </div>
+        <button class="modal-close-btn" id="btnCloseComputerModalNet" aria-label="Close Modal">&times;</button>
+      </div>
+
+      <div class="modal-content">
+        <div class="session-sheet-form">
+          <div class="session-status-banner" id="sessionStatusBannerNet">
+            <span class="status-indicator-dot not-checked"></span>
+            <span id="sessionStatusLabelNet">STATUS: NOT CHECKED IN</span>
+          </div>
+
+          <div class="session-form-grid">
+            <div class="form-group">
+              <label>DATE & SYSTEM TIME</label>
+              <input type="text" id="sessionSheetClockNet" class="sheet-input-readonly" readonly value="--:--:-- UTC">
+            </div>
+
+            <div class="form-group">
+              <label>PROFESSION</label>
+              <input type="text" class="sheet-input-readonly" readonly value="Network Apprentice (RF Telemetry & Optical Fiber Bus)">
+            </div>
+
+            <div class="form-group">
+              <label>DEPARTMENT</label>
+              <input type="text" class="sheet-input-readonly" readonly value="Network & Comm Department (Desk 03 // Cleanroom South)">
+            </div>
+
+            <div class="form-group">
+              <label for="inputOperatorNameNet">OPERATOR / APPRENTICE NAME</label>
+              <input type="text" id="inputOperatorNameNet" class="sheet-input-editable" value="Network Apprentice" spellcheck="false">
+            </div>
+          </div>
+
+          <div class="session-log-card" id="sessionLogCardNet">
+            <div class="log-title">SESSION LOG SHEET // GSFC TELECOMMUNICATIONS DIVISION</div>
+            <div class="log-row"><span>Assigned Duty:</span> <span>HGA Realignment & SI-C&DH Fiber Bus Splicing</span></div>
+            <div class="log-row"><span>Supervising Division:</span> <span>NASA Goddard Space Flight Center</span></div>
+            <div class="log-row" id="sessionLogCheckinTimeNet"><span>Check-in Timestamp:</span> <span>PENDING</span></div>
+            <div class="log-row" id="sessionLogDurationNet"><span>Active Working Duration:</span> <span>00:00:00</span></div>
+          </div>
+
+          <!-- Phase 3 Telemetry Diagnostic Subsystem -->
+          <div class="session-diag-card" id="sessionDiagCardNet">
+            <div class="diag-header">
+              <span class="diag-icon">📡</span>
+              <span class="diag-title">TDRSS KU-BAND SATELLITE LINK STATUS</span>
+            </div>
+            <div class="diag-body">
+              <div class="diag-item">
+                <span class="diag-lbl">CARRIER LOCK:</span>
+                <span class="diag-val" id="diagNetCarrierLock">UNLOCKED (Δφ: 135°)</span>
+              </div>
+              <div class="diag-item">
+                <span class="diag-lbl">SI-C&DH FIBER BUS:</span>
+                <span class="diag-val" id="diagNetFiberLoss">ATTENUATION: SEVERED</span>
+              </div>
+              <div class="diag-item">
+                <span class="diag-lbl">DOWNLINK BANDWIDTH:</span>
+                <span class="diag-val highlight" id="diagNetDownlink">0.000 Mbps [STANDBY]</span>
+              </div>
+            </div>
+            <button class="sheet-action-btn diag-btn" id="btnRunCommDiag" disabled>
+              RUN TDRSS COMM CHECK-OUT DIAGNOSTIC
+            </button>
+          </div>
+
+          <div class="session-actions">
+            <button class="sheet-action-btn primary" id="btnPerformCheckInNet">
+              CHECK IN & AUTHORIZE TERMINAL
+            </button>
+            <button class="sheet-action-btn secondary" id="btnPerformCheckOutNet" disabled>
+              MANDATORY PROTOCOL: CHECK-OUT
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL: MARKETPLACE LAPTOP (Desk 03 - Network Department - South Wall)
+       ========================================================================= -->
+  <div id="modalLaptopMarketNet" class="facility-modal-backdrop hidden" aria-hidden="true">
+    <div class="facility-modal-window modal-marketplace">
+      <div class="modal-header">
+        <div class="modal-badge-title">
+          <span class="modal-dot market-dot"></span>
+          <span>FLIGHT HARDWARE REQUISITION // NETWORK & RF TELEMETRY LOGISTICS</span>
+        </div>
+        <div class="market-budget-badge">
+          <span>REMAINING ALLOCATION: $</span>
+          <span id="marketRemainingBudgetNet">150000.00</span>
+        </div>
+        <button class="modal-close-btn" id="btnCloseLaptopModalNet" aria-label="Close Modal">&times;</button>
+      </div>
+
+      <div class="modal-content">
+        <div class="market-catalog-grid" id="marketCatalogGridNet">
+          <!-- Dynamically populated by renderMarketplaceNet() in script.js -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL: RESEARCH PAPERS (Desk 03 - Network Department - South Wall)
+       ========================================================================= -->
+  <div id="modalResearchPapersNet" class="facility-modal-backdrop hidden" aria-hidden="true">
+    <div class="facility-modal-window modal-research-papers">
+      <div class="modal-header">
+        <div class="modal-badge-title">
+          <span class="modal-dot market-dot"></span>
+          <span>GSFC TECHNICAL MEMORANDUM 93-10492 // HGA & OPTICAL BUS DIRECTIVES</span>
+        </div>
+        <button class="modal-close-btn" id="btnClosePapersModalNet" aria-label="Close Modal">&times;</button>
+      </div>
+
+      <div class="modal-content paper-modal-body">
+        <div class="paper-page">
+          <div class="paper-header">
+            <div class="paper-stamp">CONFIDENTIAL // GSFC FLIGHT DATA</div>
+            <div class="paper-doc-code">GSFC-HST-TEL-93-04</div>
+          </div>
+          <h2 class="paper-title">HIGH-GAIN ANTENNA (HGA) & SI-C&DH FIBER BUS SPECIFICATION</h2>
+          
+          <div class="paper-section">
+            <h3>1.0 SUB-TSK-N-01: HIGH-GAIN ANTENNA REALIGNMENT</h3>
+            <p>The Hubble Space Telescope utilizes two steerable High-Gain Antennas (HGA) mounted on dual-axis gimbals to communicate with the Tracking and Data Relay Satellite System (TDRSS). Thermal stress has fractured the RF coaxial coupling collar, inducing a carrier phase misalignment.</p>
+            <div class="paper-instruction-box">
+              <strong>OPERATIONAL PROTOCOL:</strong>
+              <ol>
+                <li><strong>Torque Wrench Setting:</strong> Set RF torque wrench to [LOOSEN], unseat the damaged coaxial coupler, and extract.</li>
+                <li><strong>Gold Waveguide Seating:</strong> Seat replacement gold-plated waveguide coupler into port; toggle wrench to [TORQUE: 12 N·m] and hold until digital confirmation beep.</li>
+                <li><strong>Laser Sight Crosshairs:</strong> Snap ruby laser sight onto feed horn. Rotate Pitch/Yaw hand-cranks until laser point centers within ±0.5° crosshairs on TDRSS target wall.</li>
+                <li><strong>Phase Synchronization:</strong> Turn Vector Radar phase dial until carrier dots converge; trigger [CARRIER LOCK].</li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="paper-section">
+            <h3>2.0 SUB-TSK-N-02: SI-C&DH FIBER-OPTIC BUS RESTORATION</h3>
+            <p>The Science Instrument Command & Data Handling (SI-C&DH) optical distribution bus conveys scientific telemetry from instruments to the High-Rate Data transmitter. One silica glass strand in the primary harness has sheared.</p>
+            <div class="paper-instruction-box">
+              <strong>OPERATIONAL PROTOCOL:</strong>
+              <ol>
+                <li><strong>Strip & Cleave:</strong> Strip orange buffer jacket with precision strippers; trigger micro-cleaver blade for 90° optical mirror face.</li>
+                <li><strong>V-Groove Alignment:</strong> Seat cleaved fibers in automated fusion splicer; align microscopic X/Y axes within ±3µm.</li>
+                <li><strong>Electric Arc Discharge:</strong> Trigger high-voltage arc discharge to weld cores (<0.02 dB loss).</li>
+                <li><strong>Thermal Sleeve:</strong> Apply heat-shrink sleeve and bake in unit oven for 3 seconds.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL: NETWORK WORKBENCH STATION (Desk 03 - Network Department - South Wall)
+       ========================================================================= -->
+  <div id="modalNetworkWorkbench" class="facility-modal-backdrop hidden" aria-hidden="true">
+    <div class="facility-modal-window modal-workbench-interactive">
+      <div class="modal-header">
+        <div class="modal-badge-title">
+          <span class="modal-dot market-dot"></span>
+          <span>NETWORK & COMM DEPARTMENT // GSFC RF & OPTICAL WORKBENCH</span>
+        </div>
+        <div class="wb-nav-tabs">
+          <button class="wb-nav-tab active" id="tabSubtaskN01">[SUB-TSK-N-01] HGA TRANSCEIVER & GIMBAL</button>
+          <button class="wb-nav-tab" id="tabSubtaskN02">[SUB-TSK-N-02] SI-C&DH FIBER BUS SPLICING</button>
+        </div>
+        <div class="wb-modal-actions">
+          <button id="btnWbNetRestart" class="hud-action-pill-btn restart" title="Restart Mission" aria-label="Restart Mission">
+            <svg class="hud-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            <span>RESTART</span>
+          </button>
+          <button id="btnWbNetQuit" class="hud-action-pill-btn quit" title="Quit to Main Menu" aria-label="Quit to Main Menu">
+            <svg class="hud-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span>QUIT</span>
+          </button>
+        </div>
+        <button class="modal-close-btn" id="btnCloseNetworkWorkbenchModal" aria-label="Close Modal">&times;</button>
+      </div>
+
+      <div class="modal-content wb-modal-body">
+        <div id="wb3dCanvasContainerNet" class="wb3d-viewport-container">
+          <!-- 3D Canvas rendered by NetworkWorkbench3D -->
+        </div>
+
+        <!-- Bottom Requisition Status Footer -->
+        <div class="wb-subtask-footer">
+          <div class="wb-footer-status">
+            <span class="status-indicator-dot" id="wbNetOverallDot"></span>
+            <span id="netPartStatus">3D NETWORK WORKBENCH ACTIVE</span>
+          </div>
+          <div class="wb-req-tags">
+            <span class="req-tag" id="reqRfWrench">RF TORQUE WRENCH [1]</span>
+            <span class="req-tag" id="reqLaserSight">LASER SIGHT [2]</span>
+            <span class="req-tag" id="reqFiberStripper">FIBER STRIPPER [3]</span>
+            <span class="req-tag" id="reqRfCoupler">GOLD RF COUPLER</span>
+            <span class="req-tag" id="reqSpliceModule">FUSION SLEEVE</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL: MISSION ACCOMPLISHED DEBRIEF (Desk 03 - Network Department)
+       ========================================================================= -->
+  <div id="modalMissionAccomplishedNet" class="facility-modal-backdrop hidden" aria-hidden="true">
+    <div class="facility-modal-window modal-debrief">
+      <div class="modal-header">
+        <div class="modal-badge-title">
+          <span class="modal-dot debrief-dot"></span>
+          <span>MISSION DEBRIEF // NETWORK & TELECOMMUNICATIONS CERTIFICATION</span>
+        </div>
+        <button class="modal-close-btn" id="btnCloseDebriefModalNet" aria-label="Close Modal">&times;</button>
+      </div>
+
+      <div class="modal-content debrief-modal-body">
+        <div class="debrief-banner">
+          <h2 class="debrief-title">QUALIFICATION CERTIFIED: NETWORK SPECIALIST</h2>
+          <p class="debrief-sub">All High-Gain Antenna links and SI-C&DH fiber data channels certified nominal.</p>
+        </div>
+
+        <div class="debrief-stats-grid">
+          <div class="debrief-stat-card">
+            <span class="debrief-stat-lbl">ASSIGNED DIVISION</span>
+            <span class="debrief-stat-val highlight">NETWORK & COMM (DESK 03)</span>
+          </div>
+          <div class="debrief-stat-card">
+            <span class="debrief-stat-lbl">ACTIVE SHIFT TIME</span>
+            <span class="debrief-stat-val" id="debriefDurationNet">00:06:45</span>
+          </div>
+          <div class="debrief-stat-card">
+            <span class="debrief-stat-lbl">OPTICAL ATTENUATION</span>
+            <span class="debrief-stat-val status-green" id="debriefAttenuationNet">&lt; 0.02 dB (GRADE A)</span>
+          </div>
+          <div class="debrief-stat-card">
+            <span class="debrief-stat-lbl">DOWNLINK DATA RATE</span>
+            <span class="debrief-stat-val highlight" id="debriefDataRateNet">4.096 Mbps (100% LOCK)</span>
+          </div>
+        </div>
+
+        <div class="debrief-tasks-list">
+          <div class="debrief-task-row done">
+            <span class="debrief-task-check">✓</span>
+            <span class="debrief-task-desc">[SUB-TSK-N-01] High-Gain Antenna: Fractured coaxial coupler replaced, torqued to 12 N·m, gimbal laser-aligned (±0.5°), and TDRSS carrier locked.</span>
+          </div>
+          <div class="debrief-task-row done">
+            <span class="debrief-task-check">✓</span>
+            <span class="debrief-task-desc">[SUB-TSK-N-02] SI-C&DH Fiber Bus: Sheared silica core stripped, 90° mirror cleaved, sub-micron aligned in V-grooves, arc-fused, and thermal-sleeved.</span>
+          </div>
+          <div class="debrief-task-row done">
+            <span class="debrief-task-check">✓</span>
+            <span class="debrief-task-desc">Phase 3 Comm Check-Out: Full TDRSS Ku-Band satellite constellation loop diagnostic executed and telemetry downlink archived.</span>
+          </div>
+        </div>
+
+        <div class="debrief-actions">
+          <button class="wb3d-btn" id="btnDebriefExploreNet">EXPLORE FACILITY</button>
+          <button class="wb3d-btn primary" id="btnDebriefMainMenuNet">RETURN TO MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
        MODAL: SCIENCE CAMERA & OPTICAL CLEARANCE TELEMETRY (NASA WFPC2 / COSTAR)
        ========================================================================= -->
   <div id="modalScienceCamera" class="facility-modal-backdrop hidden" aria-hidden="true">
@@ -1706,6 +2014,7 @@
   <script src="workbench3d.js"></script>
   <script src="sadm3d.js"></script>
   <script src="electronicsWorkbench3d.js"></script>
+  <script src="networkWorkbench3d.js"></script>
   <script src="authManager.js?v=2.5"></script>
   <script src="script.js?v=2.5"></script>
 </body>
