@@ -5807,3 +5807,221 @@ html, body {
   background: rgba(239, 68, 68, 0.4) !important;
   color: #ffffff !important;
 }
+
+
+/* =========================================================================
+   NETWORK & COMMUNICATION DEPARTMENT (DESK 03 - SOUTH WALL)
+   ========================================================================= */
+
+/* --- DOM Overlay inside 3D Network Workbench --- */
+.wb-net-dom-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: var(--font-family-base);
+  z-index: 10;
+}
+
+.wb-net-ticket-banner {
+  position: absolute;
+  top: 14px;
+  left: 20px;
+  right: 20px;
+  background: rgba(10, 16, 26, 0.92);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), inset 0 0 12px rgba(16, 185, 129, 0.08);
+  border-radius: 6px;
+  padding: 10px 16px;
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+
+.wb-net-ticket-banner .ticket-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.wb-net-ticket-banner .ticket-badge {
+  background: #065f46;
+  border: 1px solid #10b981;
+  color: #a7f3d0;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 3px;
+  letter-spacing: 0.8px;
+}
+
+.wb-net-ticket-banner .ticket-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #34d399;
+  letter-spacing: 0.8px;
+}
+
+.wb-net-ticket-banner .ticket-instructions {
+  font-size: 12px;
+  color: #e2e8f0;
+  line-height: 1.4;
+}
+
+/* Floating Controls Panel (Bottom Left/Center) */
+.wb-net-controls-panel {
+  position: absolute;
+  bottom: 16px;
+  left: 20px;
+  background: rgba(10, 16, 26, 0.9);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  border-radius: 6px;
+  padding: 12px 16px;
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 440px;
+}
+
+.net-ctrl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.net-ctrl-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  color: #34d399;
+  letter-spacing: 0.8px;
+}
+
+.net-toggle-btn {
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: #94a3b8;
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.net-toggle-btn.active {
+  background: rgba(16, 185, 129, 0.25);
+  border-color: #10b981;
+  color: #a7f3d0;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+}
+
+.net-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+.net-range-input {
+  flex: 1;
+  accent-color: #10b981;
+  cursor: pointer;
+}
+
+.net-action-btn {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #38bdf8;
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  letter-spacing: 0.5px;
+}
+
+.net-action-btn:hover:not(:disabled) {
+  background: rgba(56, 189, 248, 0.25);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);
+  color: #ffffff;
+}
+
+.net-action-btn.primary {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: #10b981;
+  color: #34d399;
+}
+
+.net-action-btn.primary:hover:not(:disabled) {
+  background: rgba(16, 185, 129, 0.35);
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
+  color: #ffffff;
+}
+
+.net-action-btn.nominal {
+  background: rgba(16, 185, 129, 0.3) !important;
+  border-color: #10b981 !important;
+  color: #ffffff !important;
+}
+
+.net-action-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  border-color: #475569;
+  color: #64748b;
+}
+
+/* Microscopic D-Pad */
+.net-dpad-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 0;
+}
+
+.dpad-mid {
+  display: flex;
+  gap: 28px;
+}
+
+.dpad-btn {
+  width: 32px;
+  height: 28px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: #10b981;
+  font-size: 12px;
+  font-weight: bold;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.dpad-btn:hover {
+  background: rgba(16, 185, 129, 0.3);
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
+  color: #ffffff;
+}
+
+/* Network Department Theme Accents */
+.market-dot.net-dot,
+.science-dot.net-dot {
+  background: #10b981;
+  box-shadow: 0 0 10px #10b981;
+}
+
+#btnHudDeptNet.active {
+  background: rgba(16, 185, 129, 0.25);
+  border-color: #10b981;
+  color: #34d399;
+}
