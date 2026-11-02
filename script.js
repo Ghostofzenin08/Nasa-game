@@ -2856,6 +2856,17 @@ document.addEventListener('DOMContentLoaded', () => {
       marketRemainingBudgetNet.textContent = `${gameState.budget.toLocaleString()}`;
     }
 
+    const netReqCount = document.getElementById('netReqCount');
+    if (netReqCount) {
+      const acquiredCount = requiredNetTools.filter(id => window.hasPurchasedTool(id)).length;
+      netReqCount.textContent = `${acquiredCount} / ${requiredNetTools.length} REQUIRED ACQUIRED`;
+      if (acquiredCount === requiredNetTools.length) {
+        netReqCount.classList.add('complete');
+      } else {
+        netReqCount.classList.remove('complete');
+      }
+    }
+
     if (!marketCatalogGridNet) return;
     marketCatalogGridNet.innerHTML = '';
 
@@ -3395,6 +3406,13 @@ document.addEventListener('DOMContentLoaded', () => {
           updateSessionSheetNetUI();
           showToast('SUBTASK N-01 COMPLETE: HGA Coupler Replaced & Gimbal Aligned!', '📡');
           autoSaveGame();
+          if (tabSubtaskN01 && tabSubtaskN02) {
+            tabSubtaskN01.classList.remove('active');
+            tabSubtaskN02.classList.add('active');
+            if (networkWorkbenchInstance) {
+              networkWorkbenchInstance.setTaskView('subtask02');
+            }
+          }
         },
         onCompleteTask02: () => {
           gameState.subtaskN02Complete = true;
@@ -3416,7 +3434,53 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+
+  // Workbench Navigation Tabs for Desk 03 (Network Department)
+  const tabSubtaskN01 = document.getElementById('tabSubtaskN01');
+  const tabSubtaskN02 = document.getElementById('tabSubtaskN02');
+
+  if (tabSubtaskN01 && tabSubtaskN02) {
+    tabSubtaskN01.addEventListener('click', () => {
+      playClick();
+      tabSubtaskN01.classList.add('active');
+      tabSubtaskN02.classList.remove('active');
+      if (networkWorkbenchInstance) {
+        networkWorkbenchInstance.setTaskView('subtask01');
+      }
+    });
+
+    tabSubtaskN02.addEventListener('click', () => {
+      playClick();
+      if (!gameState.subtaskN01Complete) {
+        showCenterCalmAlert("SEQUENCE PROTOCOL", "Complete Subtask [SUB-TSK-N-01] (HGA Realignment) before SI-C&DH Fiber Bus Splicing.", "⚠️");
+        return;
+      }
+      tabSubtaskN02.classList.add('active');
+      tabSubtaskN01.classList.remove('active');
+      if (networkWorkbenchInstance) {
+        networkWorkbenchInstance.setTaskView('subtask02');
+      }
+    });
+  }
+
+  const reqRfWrench = document.getElementById('reqRfWrench');
+  const reqLaserSight = document.getElementById('reqLaserSight');
+  const reqFiberStripper = document.getElementById('reqFiberStripper');
+  const reqRfCoupler = document.getElementById('reqRfCoupler');
+  const reqSpliceModule = document.getElementById('reqSpliceModule');
   function updateNetWorkbenchUI() {
+    const hasWrench = window.hasPurchasedTool('rf_wrench');
+    const hasLaser = window.hasPurchasedTool('laser_sight');
+    const hasStripper = window.hasPurchasedTool('fiber_stripper');
+    const hasCoupler = window.hasPurchasedTool('coupler');
+    const hasSplice = window.hasPurchasedTool('splice_module');
+
+    if (reqRfWrench) reqRfWrench.classList.toggle('ready', hasWrench);
+    if (reqLaserSight) reqLaserSight.classList.toggle('ready', hasLaser);
+    if (reqFiberStripper) reqFiberStripper.classList.toggle('ready', hasStripper);
+    if (reqRfCoupler) reqRfCoupler.classList.toggle('ready', hasCoupler);
+    if (reqSpliceModule) reqSpliceModule.classList.toggle('ready', hasSplice);
+
     const wbNetOverallDot = document.getElementById('wbNetOverallDot');
     const netPartStatus = document.getElementById('netPartStatus');
 
