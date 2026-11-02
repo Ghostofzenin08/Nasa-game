@@ -1305,6 +1305,7 @@ class NetworkWorkbench3D {
 
   onPointerDown(e) {
     if (!this.renderer || !this.camera) return;
+    if (e.target && e.target.closest && e.target.closest('.wb-net-controls-panel')) return;
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
