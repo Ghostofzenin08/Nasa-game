@@ -688,16 +688,19 @@ class NetworkWorkbench3D {
     `;
     this.container.appendChild(this.ui.toolShelf);
 
-    // 3. Circular Timing Torque Gauge (.wb3d-circular-gauge-wrap matching workbench3d.js)
+    // 3. Circular Timing Torque Gauge (.wb3d-circular-gauge-wrap matching workbench3d.js 1:1)
     this.ui.circularGauge = document.createElement('div');
     this.ui.circularGauge.className = 'wb3d-circular-gauge-wrap hidden';
     this.ui.circularGauge.innerHTML = `
-      <div class="gauge-card">
+      <div class="gauge-card" style="position:relative;">
+        <button type="button" class="gauge-close-btn" id="btnCloseNetGauge" style="position:absolute; top:8px; right:12px; background:transparent; border:none; color:#94a3b8; font-size:22px; font-weight:700; cursor:pointer; line-height:1;" title="Close Gauge">&times;</button>
         <div class="gauge-title">RF WAVEGUIDE TORQUE LOCK</div>
         <svg class="gauge-svg" viewBox="0 0 160 160">
           <circle cx="80" cy="80" r="65" class="gauge-track"></circle>
-          <circle cx="80" cy="80" r="65" class="gauge-target-zone" style="stroke-dasharray: 60 400; stroke-dashoffset: -120; stroke: #10b981;"></circle>
-          <circle cx="80" cy="80" r="65" class="gauge-fill" id="gaugeNetFillCircle"></circle>
+          <!-- Green Target Zone Arc (10.5 to 13.5 N·m on an 18 N·m scale, perfectly aligned) -->
+          <circle cx="80" cy="80" r="65" class="gauge-target-zone" style="stroke-dasharray: 68 340.4; stroke-dashoffset: -238; stroke: #10b981; stroke-width: 14;"></circle>
+          <!-- Dynamic fill circle (starts at 408.4 = 0%) -->
+          <circle cx="80" cy="80" r="65" class="gauge-fill" id="gaugeNetFillCircle" style="stroke-dasharray: 408.4; stroke-dashoffset: 408.4; stroke-linecap: round;"></circle>
         </svg>
         <div class="gauge-readout">
           <span class="gauge-num" id="gaugeNetTorqueNum">0.0</span>
@@ -713,6 +716,14 @@ class NetworkWorkbench3D {
     this.ui.gaugeFill = this.ui.circularGauge.querySelector('#gaugeNetFillCircle');
     this.ui.gaugeHint = this.ui.circularGauge.querySelector('#gaugeNetLiveStatus');
     this.ui.gaugeBtn = this.ui.circularGauge.querySelector('#btnGaugeNetHoldTorque');
+    this.ui.gaugeClose = this.ui.circularGauge.querySelector('#btnCloseNetGauge');
+
+    if (this.ui.gaugeClose) {
+      this.ui.gaugeClose.onclick = () => {
+        this.n01.isHoldingTorque = false;
+        if (this.ui.circularGauge) this.ui.circularGauge.classList.add('hidden');
+      };
+    }
 
     // 4. Interactive Tactile Controls Panel (.wb-net-controls-panel)
     this.ui.controlsPanel = document.createElement('div');
@@ -962,12 +973,45 @@ class NetworkWorkbench3D {
       else if (!this.n02.ovenComplete) this.startOvenBake();
     };
 
-    // Circular Torque Gauge Holding Events
+    // Circular Torque Gauge Holding Events (Precision Pointer Capture & Window Fallbacks)
     if (this.ui.gaugeBtn) {
-      this.ui.gaugeBtn.onpointerdown = (e) => { e.preventDefault(); this.startTorqueGauge(); };
-      this.ui.gaugeBtn.onpointerup = (e) => { e.preventDefault(); this.finishTorqueGauge(); };
-      this.ui.gaugeBtn.onpointerleave = () => { if (this.n01.torqueGaugeActive) this.finishTorqueGauge(); };
+      this.ui.gaugeBtn.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        this.startHoldingTorque(e);
+      });
+      this.ui.gaugeBtn.addEventListener('pointerup', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        this.finishHoldingTorque(e);
+      });
+      this.ui.gaugeBtn.addEventListener('pointercancel', (e) => {
+        this.finishHoldingTorque(e);
+      });
     }
+
+    // Window-level release safety so releasing anywhere outside button is captured
+    window.addEventListener('pointerup', (e) => {
+      if (this.n01 && this.n01.isHoldingTorque) {
+        this.finishHoldingTorque(e);
+      }
+    });
+
+    // Spacebar hold support
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && !e.repeat) {
+        if (this.ui.circularGauge && !this.ui.circularGauge.classList.contains('hidden') && !this.n01.isHoldingTorque && !this.n01.newCouplerTorqued) {
+          e.preventDefault();
+          this.startHoldingTorque();
+        }
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space' && this.n01 && this.n01.isHoldingTorque) {
+        e.preventDefault();
+        this.finishHoldingTorque();
+      }
+    });
   }
 
   // -------------------------------------------------------------------------
@@ -1171,49 +1215,110 @@ class NetworkWorkbench3D {
     }
   }
 
-  startTorqueGauge() {
+  openTorqueGauge() {
     if (!this.n01.newCouplerSeated || this.n01.newCouplerTorqued) return;
-    this.n01.torqueGaugeActive = true;
+    if (this.ui.circularGauge) {
+      this.ui.circularGauge.classList.remove('hidden');
+    }
+    this.n01.isHoldingTorque = false;
     this.n01.torqueValue = 0.0;
-    if (this.ui.circularGauge) this.ui.circularGauge.classList.remove('hidden');
-
-    this.torqueInterval = setInterval(() => {
-      this.n01.torqueValue += 0.45;
-      if (this.n01.torqueValue > 18.0) this.n01.torqueValue = 0.0;
-
-      if (this.ui.gaugeNum) this.ui.gaugeNum.textContent = this.n01.torqueValue.toFixed(1);
-      if (this.ui.gaugeFill) {
-        const pct = Math.min(1.0, this.n01.torqueValue / 18.0);
-        this.ui.gaugeFill.style.strokeDashoffset = (400 - (pct * 280)).toString();
-      }
-      this.playBeep(400 + this.n01.torqueValue * 90, 0.04);
-    }, 45);
+    this.n01.hasPlayedSweetSpotTone = false;
+    if (this.ui.gaugeNum) this.ui.gaugeNum.textContent = '0.0';
+    if (this.ui.gaugeFill) {
+      this.ui.gaugeFill.style.strokeDashoffset = '408.4';
+      this.ui.gaugeFill.style.stroke = '#38bdf8';
+      this.ui.gaugeFill.style.filter = 'none';
+    }
+    if (this.ui.gaugeHint) {
+      this.ui.gaugeHint.innerHTML = '<span style="color: #38bdf8; font-size: 11px;">HOLD [MOUSE or SPACE] &amp; RELEASE IN GREEN ZONE (12 N·m)</span>';
+    }
   }
 
-  finishTorqueGauge() {
-    if (!this.n01.torqueGaugeActive) return;
-    this.n01.torqueGaugeActive = false;
-    clearInterval(this.torqueInterval);
+  startHoldingTorque(e) {
+    if (!this.n01.newCouplerSeated || this.n01.newCouplerTorqued) return;
+    if (e && e.pointerId && e.target && e.target.setPointerCapture) {
+      try { e.target.setPointerCapture(e.pointerId); } catch(err) {}
+    }
+    this.n01.isHoldingTorque = true;
+    this.n01.torqueHoldStartTime = performance.now();
+    this.n01.torqueValue = 0.0;
+    this.n01.hasPlayedSweetSpotTone = false;
+    this.playMotorSound(false);
+  }
 
-    // Target: 10.5 to 13.5 N-m
+  finishHoldingTorque(e) {
+    if (!this.n01 || !this.n01.isHoldingTorque) return;
+    this.n01.isHoldingTorque = false;
+
+    if (e && e.pointerId && e.target && e.target.releasePointerCapture) {
+      try { e.target.releasePointerCapture(e.pointerId); } catch(err) {}
+    }
+
+    // Sweet Spot Green Zone: 10.5 N·m to 13.5 N·m (centered on 12.0 N·m)
     if (this.n01.torqueValue >= 10.5 && this.n01.torqueValue <= 13.5) {
+      // Perfect Torque Lock!
       this.n01.newCouplerTorqued = true;
-      this.playBeep(2525, 0.3); // Confirmation lock chime
-      if (this.models.newCoupler) this.models.newCoupler.material.emissiveIntensity = 0.6;
-      if (this.ui.circularGauge) this.ui.circularGauge.classList.add('hidden');
+      this.playTorqueClick();
+      this.playBeep(2525, 0.35); // Confirmation lock chime
 
-      this.n01Step = 2; // Advance to step 2!
-      if (window.showCenterCalmAlert) {
-        window.showCenterCalmAlert('TORQUED: 12 N·m', 'RF Waveguide Coupler torqued! Step 2 Laser Sight unlocked.', '✓');
+      if (this.models.newCoupler) {
+        this.models.newCoupler.material.emissiveIntensity = 0.8;
       }
+
+      if (this.ui.gaugeHint) {
+        this.ui.gaugeHint.innerHTML = '<span style="color: #10b981; font-weight: 700; font-size: 13px;">✓ TORQUE LOCKED: 12.0 N·m!</span>';
+      }
+      if (this.ui.gaugeFill) {
+        this.ui.gaugeFill.style.stroke = '#10b981';
+        this.ui.gaugeFill.style.filter = 'drop-shadow(0 0 10px #10b981)';
+      }
+
+      this.n01Step = 2; // Advance to Step 2
       this.updateTaskPanel();
-    } else {
-      this.playBeep(800, 0.2, 'sawtooth');
-      if (this.ui.gaugeHint) this.ui.gaugeHint.textContent = 'MISSED TARGET ZONE! TRY AGAIN';
+
+      if (window.showCenterCalmAlert) {
+        window.showCenterCalmAlert('TORQUED: 12.0 N·m', 'RF Waveguide Coupler flight-locked! Proceed to Step 2 (Laser Sight).', '✓');
+      }
+
+      // Close gauge modal smoothly after showing success
       setTimeout(() => {
         if (this.ui.circularGauge) this.ui.circularGauge.classList.add('hidden');
-      }, 700);
+      }, 750);
+
+    } else if (this.n01.torqueValue < 10.5) {
+      this.playBeep(500, 0.2, 'sawtooth');
+      if (this.ui.gaugeHint) {
+        this.ui.gaugeHint.innerHTML = '<span style="color: #f59e0b; font-weight: 700;">UNDER-TORQUED (' + this.n01.torqueValue.toFixed(1) + ' N·m). HOLD LONGER UNTIL GREEN ZONE!</span>';
+      }
+      // DO NOT HIDE GAUGE! Let the player try again immediately
+      setTimeout(() => {
+        if (!this.n01.isHoldingTorque && !this.n01.newCouplerTorqued) {
+          if (this.ui.gaugeFill) this.ui.gaugeFill.style.strokeDashoffset = '408.4';
+          if (this.ui.gaugeNum) this.ui.gaugeNum.textContent = '0.0';
+        }
+      }, 500);
+
+    } else {
+      this.playBeep(400, 0.25, 'sawtooth');
+      if (this.ui.gaugeHint) {
+        this.ui.gaugeHint.innerHTML = '<span style="color: #ef4444; font-weight: 700;">OVER-TORQUED (' + this.n01.torqueValue.toFixed(1) + ' N·m). RELEASE EARLIER IN GREEN ZONE!</span>';
+      }
+      // DO NOT HIDE GAUGE!
+      setTimeout(() => {
+        if (!this.n01.isHoldingTorque && !this.n01.newCouplerTorqued) {
+          if (this.ui.gaugeFill) this.ui.gaugeFill.style.strokeDashoffset = '408.4';
+          if (this.ui.gaugeNum) this.ui.gaugeNum.textContent = '0.0';
+        }
+      }, 500);
     }
+  }
+
+  // Alias for backward compatibility
+  startTorqueGauge() {
+    this.openTorqueGauge();
+  }
+  finishTorqueGauge() {
+    this.finishHoldingTorque();
   }
 
   handleFeedHornClick() {
@@ -1545,6 +1650,52 @@ class NetworkWorkbench3D {
       this.renderRadarScreen();
     } else {
       this.renderMicroscopicScreen();
+    }
+
+    // Frame-by-frame smooth Torque Gauge holding calculation
+    if (this.n01 && this.n01.isHoldingTorque) {
+      const elapsed = (performance.now() - this.n01.torqueHoldStartTime) / 1000;
+      // Reaches 12.0 N·m at ~1.85 seconds, maxes out at 18.0 N·m at ~2.8 seconds
+      this.n01.torqueValue = Math.min(18.0, elapsed * 6.5);
+
+      if (this.ui && this.ui.gaugeNum) {
+        this.ui.gaugeNum.textContent = this.n01.torqueValue.toFixed(1);
+      }
+
+      const inSweetSpot = (this.n01.torqueValue >= 10.5 && this.n01.torqueValue <= 13.5);
+
+      if (inSweetSpot && !this.n01.hasPlayedSweetSpotTone) {
+        this.n01.hasPlayedSweetSpotTone = true;
+        this.playBeep(2475, 0.15); // NASA Quindar sweet spot tone cue
+      }
+
+      if (this.ui && this.ui.gaugeHint) {
+        if (inSweetSpot) {
+          this.ui.gaugeHint.innerHTML = '<span style="color: #10b981; font-weight: 700; font-size: 13px; text-shadow: 0 0 10px #10b981;">★★★ RELEASE NOW! [12 N·m TARGET] ★★★</span>';
+        } else if (this.n01.torqueValue > 13.5) {
+          this.ui.gaugeHint.innerHTML = '<span style="color: #ef4444; font-weight: 700; font-size: 12px;">⚠️ OVER-TORQUED! RELEASE TO RETRY</span>';
+        } else {
+          this.ui.gaugeHint.innerHTML = '<span style="color: #38bdf8; font-size: 11px;">HOLDING... REACHING GREEN ZONE (12 N·m)</span>';
+        }
+      }
+
+      if (this.ui && this.ui.gaugeFill) {
+        const maxVal = 18.0;
+        const pct = Math.min(1.0, this.n01.torqueValue / maxVal);
+        const offset = 408.4 * (1 - pct);
+        this.ui.gaugeFill.style.strokeDashoffset = offset.toString();
+
+        if (inSweetSpot) {
+          this.ui.gaugeFill.style.stroke = '#10b981';
+          this.ui.gaugeFill.style.filter = 'drop-shadow(0 0 10px #10b981)';
+        } else if (this.n01.torqueValue > 13.5) {
+          this.ui.gaugeFill.style.stroke = '#ef4444';
+          this.ui.gaugeFill.style.filter = 'drop-shadow(0 0 6px #ef4444)';
+        } else {
+          this.ui.gaugeFill.style.stroke = '#38bdf8';
+          this.ui.gaugeFill.style.filter = 'none';
+        }
+      }
     }
 
     // Pulse Highlight Rings
