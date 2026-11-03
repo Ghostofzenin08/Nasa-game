@@ -24,10 +24,10 @@
   </script>
   <script src="assets/js/STLLoader.js"></script>
   <!-- Embedded Real NASA Hubble GLB Data (Ensures 100% original textures load even without network) -->
-  <script src="assets/js/hubbleGlbData.js?v=4.9"></script>
+  <script src="assets/js/hubbleGlbData.js?v=5.0"></script>
   <!-- Embedded ReadyPlayerMe 3D Character Avatar Data (Zero-latency instant spawn on both Firebase & Vercel) -->
-  <script src="assets/js/avatarGlbData.js?v=4.9"></script>
-  <link rel="stylesheet" href="style.css?v=4.9">
+  <script src="assets/js/avatarGlbData.js?v=5.0"></script>
+  <link rel="stylesheet" href="style.css?v=5.0">
 </head>
 <body>
 
@@ -2142,146 +2142,105 @@
   </script>
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  <script src="multiplayerManager.js?v=4.9"></script>
-  <script src="voiceManager.js?v=4.9"></script>
-  <script src="facility3d.js?v=4.9"></script>
-  <script src="workbench3d.js?v=4.9"></script>
-  <script src="sadm3d.js?v=4.9"></script>
-  <script src="electronicsWorkbench3d.js?v=4.9"></script>
-  <script src="networkWorkbench3d.js?v=4.9"></script>
-  <script src="assembly3d.js?v=4.9"></script>
-  <script src="authManager.js?v=4.9"></script>
-  <script src="script.js?v=4.9"></script>
+  <script src="multiplayerManager.js?v=5.0"></script>
+  <script src="voiceManager.js?v=5.0"></script>
+  <script src="facility3d.js?v=5.0"></script>
+  <script src="workbench3d.js?v=5.0"></script>
+  <script src="sadm3d.js?v=5.0"></script>
+  <script src="electronicsWorkbench3d.js?v=5.0"></script>
+  <script src="networkWorkbench3d.js?v=5.0"></script>
+  <script src="assembly3d.js?v=5.0"></script>
+  <script src="authManager.js?v=5.0"></script>
+  <script src="script.js?v=5.0"></script>
 
   <!-- =========================================================================
-       PHASE 02: HUBBLE SUBSYSTEM ASSEMBLY & INTEGRATION FACILITY (Figma Node 427:2)
+       PHASE 02: FIGMA NODE 427:2 ASSEMBLY SCREEN (Exact 1:1 Pixel Match)
        ========================================================================= -->
-  <div id="modalHubbleAssembly" class="facility-modal-backdrop hidden" aria-hidden="true">
-    <div class="facility-modal-window modal-assembly-window">
-      <!-- Assembly Header -->
-      <div class="modal-header assembly-modal-header">
-        <div class="modal-badge-title">
-          <span class="modal-dot assembly-dot"></span>
-          <span>GSFC ASTROPHYSICS DIVISION // HST SUBSYSTEM ASSEMBLY & INTEGRATION</span>
-        </div>
-        <!-- Department Selection Tabs -->
-        <div class="assembly-dept-tabs-bar">
-          <button class="assembly-dept-tab active" id="btnAssemblyDept_mech" data-dept="mech">
-            <span class="dept-step-num">STAGE 01</span>
-            <span class="dept-step-title">MECHANICAL (GYROS & AFT SHROUD)</span>
+  <div id="modalHubbleAssembly" class="facility-modal-backdrop hidden" aria-hidden="true" data-node-id="427:2">
+    <div class="assembly-figma-container">
+      
+      <!-- TOP HEADER BAR (Height: 98px) (Figma: 427:11, 427:19, 427:33, 427:15, 427:23) -->
+      <header class="assembly-figma-topbar">
+        <div class="assembly-figma-brand">Assembly</div>
+        <div class="assembly-figma-title">Hubble  Space telescope</div>
+        <div class="assembly-figma-top-actions">
+          <button id="btnAssemblyRestart" class="assembly-figma-action-btn" title="Reset View" aria-label="Reset View">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+            </svg>
           </button>
-          <button class="assembly-dept-tab" id="btnAssemblyDept_elec" data-dept="elec">
-            <span class="dept-step-num">STAGE 02</span>
-            <span class="dept-step-title">ELECTRONICS (SOLAR DRIVE & AVIONICS)</span>
-          </button>
-          <button class="assembly-dept-tab" id="btnAssemblyDept_net" data-dept="net">
-            <span class="dept-step-num">STAGE 03</span>
-            <span class="dept-step-title">NETWORK (HGA ANTENNA & FIBER BUS)</span>
+          <button id="btnCloseAssemblyModal" class="assembly-figma-action-btn" title="Close" aria-label="Close Assembly Screen">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
           </button>
         </div>
-        <button class="modal-close-btn" id="btnCloseAssemblyModal" aria-label="Close Modal">&times;</button>
+      </header>
+
+      <!-- SUB-HEADER BAR (Height: 58px) (Figma: 427:12, 427:47, 427:77) -->
+      <div class="assembly-figma-subheader">
+        <div class="assembly-figma-dept-title" id="assemblyDeptTitle">MECHANICAL DEPARTMENT</div>
+        <button class="assembly-figma-launch-btn" id="btnAssemblyLaunch" disabled>Launch</button>
       </div>
 
-      <!-- Assembly Main Viewport Grid -->
-      <div class="modal-content assembly-modal-content">
-        <div class="assembly-grid">
-          <!-- Left: 3D Hubble Telescope View -->
-          <div class="assembly-panel assembly-left-panel">
-            <div class="assembly-panel-header">
-              <span class="panel-tag">PRIMARY OBSERVATORY METROLOGY</span>
-              <h3>HUBBLE SPACE TELESCOPE [FLIGHT ARTICLE]</h3>
+      <!-- MAIN WORKSPACE BODY (Grid: Left 3D Hubble, Right Two Task Cards) -->
+      <main class="assembly-figma-main">
+        <!-- Left: Large Hubble Telescope 3D View & Examine (Figma: 427:25, 434:7) -->
+        <div class="assembly-figma-left-box">
+          <div class="assembly-figma-watermark">Hubble telescope 3d view &amp; examie</div>
+          <canvas id="assemblyTelescopeCanvas"></canvas>
+          <div class="assembly-orbit-hint">DRAG TO ORBIT 360° | SCROLL TO ZOOM</div>
+        </div>
+
+        <!-- Right: Two Task Cards Stacked (Figma: 427:65, 427:67, 434:11, 434:13) -->
+        <div class="assembly-figma-right-box">
+          <!-- Card 1: Task 01 Part of WORKBENCH -->
+          <div class="assembly-figma-task-card" id="assemblyCard1">
+            <div class="assembly-figma-watermark task-watermark" id="assemblyCard1Watermark">Task _01 Part of WORKBECH</div>
+            <div class="assembly-figma-card-canvas-wrap">
+              <canvas id="assemblyPart1Canvas"></canvas>
             </div>
-            <div class="assembly-canvas-wrap">
-              <canvas id="assemblyTelescopeCanvas"></canvas>
-              <div class="viewport-overlay-hint">DRAG TO ORBIT 360° | INSPECT ATTACHMENT PORTS</div>
-            </div>
-            <div class="assembly-status-bar" id="assemblyOverallStatus">
-              METROLOGY ALIGNED // AWAITING SUBSYSTEM INTEGRATION
+            <div class="assembly-figma-card-bottom">
+              <div class="assembly-card-status-text" id="assemblyCard1StatusText">READY FOR INTEGRATION</div>
+              <button class="assembly-figma-assemble-btn" id="btnAssemblePart1">Assemble</button>
             </div>
           </div>
 
-          <!-- Right: Repaired Subsystem STL Part & Calibration Controls -->
-          <div class="assembly-panel assembly-right-panel">
-            <div class="assembly-panel-header">
-              <span class="panel-tag">REPAIRED COMPONENT STAGING</span>
-              <h3 id="assemblyPartTitle">AFT SHROUD COVER HATCH [.STL]</h3>
+          <!-- Card 2: Task 02 Part of WORKBENCH -->
+          <div class="assembly-figma-task-card" id="assemblyCard2">
+            <div class="assembly-figma-watermark task-watermark" id="assemblyCard2Watermark">Task _02 Part of WORKBECH</div>
+            <div class="assembly-figma-card-canvas-wrap">
+              <canvas id="assemblyPart2Canvas"></canvas>
             </div>
-            <div class="assembly-canvas-wrap part-viewport">
-              <canvas id="assemblyPartCanvas"></canvas>
-              <div class="viewport-overlay-hint">DRAG TO ROTATE COMPONENT</div>
-            </div>
-
-            <!-- Mini-Game: Alignment & Fastener Torque Drive -->
-            <div class="assembly-mini-game-card">
-              <div class="mini-game-header">
-                <h4>SUBSYSTEM INTERFACE CALIBRATION</h4>
-                <div class="mini-game-status pending" id="assemblyAlignStatus">
-                  ALIGNMENT: 0.0° [SEEK 45.0°]
-                </div>
-              </div>
-
-              <!-- Alignment Slider -->
-              <div class="mini-game-control-row">
-                <label>GIMBAL / GAUGE ROTATION</label>
-                <input type="range" id="assemblyAlignSlider" min="0" max="90" value="0" class="assembly-slider">
-              </div>
-
-              <!-- Torque Progress Gauge -->
-              <div class="torque-gauge-wrap">
-                <div class="torque-gauge-header">
-                  <span>FASTENER TORQUE TENSION:</span>
-                  <span id="assemblyTorqueValText" class="torque-val-text">0.0 Nm / 14.5 Nm</span>
-                </div>
-                <div class="torque-progress-bar-bg">
-                  <div class="torque-progress-bar-fill" id="assemblyTorqueProgressBar" style="width: 0%;"></div>
-                </div>
-              </div>
-
-              <!-- Hold-to-drive button -->
-              <button id="btnDriveAssemblyTorque" class="btn-drive-torque" disabled>
-                PRESS & HOLD TO DRIVE FLIGHT BOLTS [14.5 Nm]
-              </button>
+            <div class="assembly-figma-card-bottom">
+              <div class="assembly-card-status-text" id="assemblyCard2StatusText">READY FOR INTEGRATION</div>
+              <button class="assembly-figma-assemble-btn" id="btnAssemblePart2">Assemble</button>
             </div>
           </div>
         </div>
+      </main>
 
-        <!-- Bottom 6-Resource Telemetry Constraints Dashboard -->
-        <div class="assembly-telemetry-dashboard">
-          <div class="telemetry-box">
-            <span class="telem-label">PAYLOAD MASS</span>
-            <span class="telem-val" id="telemetryMass">11,110 kg / 11,600 kg</span>
-            <span class="telem-sub">MARGIN: +490 kg (PASS)</span>
-          </div>
-          <div class="telemetry-box">
-            <span class="telem-label">BUS POWER BALANCE</span>
-            <span class="telem-val" id="telemetryPower">+2,400W / -1,850W</span>
-            <span class="telem-sub">SURPLUS: +550W MARGIN</span>
-          </div>
-          <div class="telemetry-box">
-            <span class="telem-label">RF TELEMETRY DOWNLINK</span>
-            <span class="telem-val" id="telemetryDataRate">1.0 Mbps</span>
-            <span class="telem-sub">KU-BAND TDRSS TRACKING</span>
-          </div>
-          <div class="telemetry-box">
-            <span class="telem-label">MISSION EXPENDITURE</span>
-            <span class="telem-val" id="telemetryBudget">$150,000.00</span>
-            <span class="telem-sub">FISCAL BUDGET APPROVED</span>
-          </div>
-          <div class="telemetry-box">
-            <span class="telem-label">STAGE READINESS</span>
-            <div class="stage-pills-row">
-              <span class="stage-badge pending" id="stageBadge_mech">STAGE 1: MECH</span>
-              <span class="stage-badge pending" id="stageBadge_elec">STAGE 2: ELEC</span>
-              <span class="stage-badge pending" id="stageBadge_net">STAGE 3: NET</span>
-            </div>
-          </div>
-          <div class="telemetry-box action-box">
-            <button id="btnCertifyAndLaunch" class="btn-certify-launch disabled" disabled>
-              CERTIFY & LAUNCH STS-61 MISSION
-            </button>
-          </div>
+      <!-- BOTTOM TELEMETRY BAR (Height: 65px) (Figma: 427:49, 427:51, 427:53, 427:55, 427:57) -->
+      <footer class="assembly-figma-footer">
+        <div class="assembly-telem-group">
+          <span class="assembly-telem-label">MASS</span>
+          <span class="assembly-telem-val" id="telemMassVal">--</span>
         </div>
-      </div>
+        <div class="assembly-telem-group">
+          <span class="assembly-telem-label">Power</span>
+          <span class="assembly-telem-val" id="telemPowerVal">--</span>
+        </div>
+        <div class="assembly-telem-group">
+          <span class="assembly-telem-label">Data &amp; Transmission  rate</span>
+          <span class="assembly-telem-val" id="telemDataVal">--</span>
+        </div>
+        <div class="assembly-telem-group">
+          <span class="assembly-telem-label">Expenditure</span>
+          <span class="assembly-telem-val" id="telemBudgetVal">--</span>
+        </div>
+      </footer>
+
     </div>
   </div>
 

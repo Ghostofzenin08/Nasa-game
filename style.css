@@ -6291,377 +6291,358 @@ html, body {
 
 
 /* =========================================================================
-   PHASE 02: HUBBLE SUBSYSTEM ASSEMBLY & INTEGRATION (Figma Node 427:2)
+   PHASE 02: FIGMA NODE 427:2 ASSEMBLY SCREEN (Exact 1:1 Pixel Match)
    ========================================================================= */
-.modal-assembly-window {
-  width: 95vw !important;
-  max-width: 1360px !important;
-  height: 90vh !important;
-  max-height: 880px !important;
-  background: #060b13 !important;
-  border: 1px solid rgba(56, 189, 248, 0.35) !important;
-  box-shadow: 0 0 50px rgba(14, 165, 233, 0.25), inset 0 0 20px rgba(14, 165, 233, 0.08) !important;
-  display: flex !important;
-  flex-direction: column !important;
-}
 
-.assembly-modal-header {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  background: rgba(15, 23, 42, 0.95) !important;
-  border-bottom: 1px solid rgba(56, 189, 248, 0.25) !important;
-  padding: 12px 20px !important;
-}
-
-.assembly-dot {
-  background: #38bdf8 !important;
-  box-shadow: 0 0 10px #38bdf8 !important;
-}
-
-.assembly-dept-tabs-bar {
+#modalHubbleAssembly {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(0, 0, 0, 0.88);
+  backdrop-filter: blur(10px);
   display: flex;
-  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  opacity: 1;
+  transition: opacity 0.25s ease;
 }
 
-.assembly-dept-tab {
-  background: rgba(30, 41, 59, 0.7);
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  color: #94a3b8;
-  padding: 6px 14px;
-  border-radius: 4px;
-  font-family: 'Share Tech Mono', monospace;
-  font-size: 11px;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  transition: all 0.2s ease;
-}
-
-.assembly-dept-tab:hover {
-  background: rgba(56, 189, 248, 0.15);
-  color: #f8fafc;
-  border-color: #38bdf8;
-}
-
-.assembly-dept-tab.active {
-  background: rgba(14, 165, 233, 0.25);
-  border-color: #38bdf8;
-  color: #38bdf8;
-  box-shadow: 0 0 15px rgba(56, 189, 248, 0.25);
-}
-
-.dept-step-num {
-  font-weight: bold;
-  font-size: 10px;
-  color: #0284c7;
-}
-
-.assembly-modal-content {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  padding: 16px !important;
-  gap: 14px;
-  overflow: hidden;
-}
-
-.assembly-grid {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 1.35fr 1fr;
-  gap: 16px;
-  min-height: 0;
-}
-
-.assembly-panel {
-  background: rgba(11, 17, 32, 0.85);
-  border: 1px solid rgba(56, 189, 248, 0.2);
-  border-radius: 6px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.assembly-panel-header {
-  padding: 10px 14px;
-  background: rgba(15, 23, 42, 0.7);
-  border-bottom: 1px solid rgba(56, 189, 248, 0.15);
-}
-
-.panel-tag {
-  font-size: 10px;
-  letter-spacing: 1px;
-  color: #38bdf8;
-  font-weight: bold;
-}
-
-.assembly-panel-header h3 {
-  margin: 3px 0 0 0;
-  font-size: 14px;
-  color: #f1f5f9;
-  font-family: 'Share Tech Mono', monospace;
-}
-
-.assembly-canvas-wrap {
-  flex: 1;
-  position: relative;
-  background: radial-gradient(circle at center, #0b1329 0%, #040711 100%);
-  min-height: 220px;
-}
-
-.assembly-canvas-wrap canvas {
-  width: 100% !important;
-  height: 100% !important;
-  display: block;
-}
-
-.viewport-overlay-hint {
-  position: absolute;
-  bottom: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(0, 0, 0, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  padding: 3px 10px;
-  border-radius: 4px;
-  font-size: 10px;
-  color: #94a3b8;
+#modalHubbleAssembly.hidden {
+  display: none !important;
+  opacity: 0;
   pointer-events: none;
-  white-space: nowrap;
 }
 
-.assembly-status-bar {
-  padding: 8px 12px;
-  background: rgba(6, 78, 59, 0.5);
-  border-top: 1px solid #10b981;
-  color: #34d399;
-  font-size: 11px;
-  font-family: 'Share Tech Mono', monospace;
+.assembly-figma-container {
+  width: 96vw;
+  max-width: 1440px;
+  height: 92vh;
+  max-height: 900px;
+  background: #010006;
+  border: 2px solid #d1d0dd;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: 'Tektur', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.95), 0 0 30px rgba(209, 208, 221, 0.15);
+  box-sizing: border-box;
+  color: #ffffff;
+  user-select: none;
+}
+
+/* 1. TOP HEADER (Height: 98px) */
+.assembly-figma-topbar {
+  height: 98px;
+  min-height: 98px;
+  border-bottom: 2px solid #d1d0dd;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+  background: #010006;
+  box-sizing: border-box;
+}
+
+.assembly-figma-brand {
+  font-size: 32px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.5px;
+}
+
+.assembly-figma-title {
+  font-size: 26px;
+  font-weight: 600;
+  color: #ffffff;
+  letter-spacing: 0.5px;
   text-align: center;
 }
 
-/* Assembly Mini-game card */
-.assembly-mini-game-card {
-  padding: 12px 14px;
-  background: rgba(15, 23, 42, 0.9);
-  border-top: 1px solid rgba(56, 189, 248, 0.2);
+.assembly-figma-top-actions {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.mini-game-header {
-  display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: 16px;
 }
 
-.mini-game-header h4 {
-  margin: 0;
-  font-size: 12px;
-  color: #e2e8f0;
-}
-
-.mini-game-status {
-  font-size: 11px;
-  padding: 2px 8px;
-  border-radius: 3px;
-  font-family: 'Share Tech Mono', monospace;
-}
-
-.mini-game-status.pending {
-  background: rgba(245, 158, 11, 0.2);
-  color: #fbbf24;
-  border: 1px solid #f59e0b;
-}
-
-.mini-game-status.ok {
-  background: rgba(16, 185, 129, 0.2);
-  color: #34d399;
-  border: 1px solid #10b981;
-}
-
-.mini-game-control-row {
+.assembly-figma-action-btn {
+  background: transparent;
+  border: none;
+  color: #d1d0dd;
+  cursor: pointer;
+  padding: 6px;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  transition: all 0.2s ease;
 }
 
-.mini-game-control-row label {
-  font-size: 10px;
-  color: #94a3b8;
+.assembly-figma-action-btn:hover {
+  color: #ffffff;
+  background: rgba(209, 208, 221, 0.15);
+  transform: scale(1.08);
+}
+
+/* 2. SUB-HEADER (Height: 58px) */
+.assembly-figma-subheader {
+  height: 58px;
+  min-height: 58px;
+  border-bottom: 2px solid #d1d0dd;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 0 32px;
+  background: #010006;
+  box-sizing: border-box;
+}
+
+.assembly-figma-dept-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #ffffff;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.assembly-figma-launch-btn {
+  position: absolute;
+  right: 32px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 140px;
+  height: 38px;
+  background: #d9d9d9;
+  color: #010006;
+  font-family: 'Tektur', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  border: none;
+  border-radius: 8px;
+  cursor: not-allowed;
+  opacity: 0.25;
+  transition: all 0.3s ease;
   letter-spacing: 0.5px;
 }
 
-.assembly-slider {
-  width: 100%;
-  accent-color: #38bdf8;
+.assembly-figma-launch-btn.ready {
+  opacity: 1;
+  background: #22c55e;
+  color: #010006;
   cursor: pointer;
+  box-shadow: 0 0 20px rgba(34, 197, 94, 0.6);
+  animation: pulseFigmaLaunch 2s infinite ease-in-out;
 }
 
-.torque-gauge-wrap {
+.assembly-figma-launch-btn.ready:hover {
+  background: #4ade80;
+  transform: translateY(-50%) scale(1.04);
+}
+
+@keyframes pulseFigmaLaunch {
+  0% { transform: translateY(-50%) scale(1); box-shadow: 0 0 15px rgba(34, 197, 94, 0.4); }
+  50% { transform: translateY(-50%) scale(1.04); box-shadow: 0 0 30px rgba(34, 197, 94, 0.8); }
+  100% { transform: translateY(-50%) scale(1); box-shadow: 0 0 15px rgba(34, 197, 94, 0.4); }
+}
+
+/* 3. MAIN WORKSPACE (Left: 3D Hubble, Right: 2 Stacked Task Cards) */
+.assembly-figma-main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.62fr 1fr;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+.assembly-figma-left-box {
+  border-right: 2px solid #d1d0dd;
+  position: relative;
+  background: #010006;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.torque-gauge-header {
-  display: flex;
-  justify-content: space-between;
-  font-size: 11px;
-  color: #cbd5e1;
-}
-
-.torque-val-text {
-  font-family: 'Share Tech Mono', monospace;
-  color: #38bdf8;
-  font-weight: bold;
-}
-
-.torque-progress-bar-bg {
-  width: 100%;
-  height: 12px;
-  background: rgba(30, 41, 59, 0.8);
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  border-radius: 3px;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
 }
 
-.torque-progress-bar-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #0284c7 0%, #10b981 100%);
-  transition: width 0.05s ease;
-}
-
-.btn-drive-torque {
-  background: #0284c7;
+.assembly-figma-watermark {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  font-size: 19px;
+  font-weight: 500;
   color: #ffffff;
-  border: 1px solid #38bdf8;
-  padding: 10px;
+  opacity: 0.25;
+  letter-spacing: 0.5px;
+  pointer-events: none;
+  z-index: 5;
+}
+
+#assemblyTelescopeCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+}
+
+#assemblyTelescopeCanvas:active {
+  cursor: grabbing;
+}
+
+.assembly-orbit-hint {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
   font-family: 'Share Tech Mono', monospace;
-  font-size: 12px;
-  font-weight: bold;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: all 0.15s ease;
+  font-size: 11px;
+  color: rgba(209, 208, 221, 0.4);
+  letter-spacing: 1.5px;
+  pointer-events: none;
+  z-index: 5;
 }
 
-.btn-drive-torque:not(:disabled):active,
-.btn-drive-torque.active {
-  background: #16a34a;
-  border-color: #4ade80;
-  box-shadow: 0 0 20px rgba(74, 222, 128, 0.6);
-  transform: scale(0.99);
-}
-
-.btn-drive-torque:disabled {
-  background: rgba(30, 41, 59, 0.5);
-  border-color: rgba(148, 163, 184, 0.2);
-  color: #64748b;
-  cursor: not-allowed;
-}
-
-/* 6-Resource Telemetry Constraints Dashboard */
-.assembly-telemetry-dashboard {
-  background: rgba(15, 23, 42, 0.95);
-  border: 1px solid rgba(56, 189, 248, 0.25);
-  border-radius: 6px;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr) 1.2fr;
-  gap: 10px;
-  padding: 12px;
-}
-
-.telemetry-box {
-  background: rgba(2, 6, 23, 0.6);
-  border: 1px solid rgba(56, 189, 248, 0.15);
-  border-radius: 4px;
-  padding: 8px 10px;
+/* Right Column: Stacked Task Cards */
+.assembly-figma-right-box {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  min-height: 0;
+  background: #010006;
 }
 
-.telem-label {
-  font-size: 9px;
-  color: #94a3b8;
+.assembly-figma-task-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  padding: 18px 24px;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+.assembly-figma-task-card:first-child {
+  border-bottom: 2px solid #d1d0dd;
+}
+
+.assembly-figma-card-header {
+  font-size: 18px;
+  font-weight: 600;
+  color: #ffffff;
   letter-spacing: 0.5px;
 }
 
-.telem-val {
-  font-family: 'Share Tech Mono', monospace;
-  font-size: 12px;
-  font-weight: bold;
-  color: #f8fafc;
-  margin: 2px 0;
-}
-
-.telem-sub {
-  font-size: 9px;
-  color: #34d399;
-}
-
-.stage-pills-row {
+.assembly-figma-part-canvas-wrap {
+  flex: 1;
+  position: relative;
+  width: 100%;
+  min-height: 110px;
   display: flex;
-  gap: 4px;
-  margin-top: 4px;
+  align-items: center;
+  justify-content: center;
+  margin: 8px 0;
 }
 
-.stage-badge {
-  font-size: 9px;
-  padding: 2px 6px;
-  border-radius: 3px;
-  font-family: 'Share Tech Mono', monospace;
-}
-
-.stage-badge.pending {
-  background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
-  border: 1px solid rgba(239, 68, 68, 0.4);
-}
-
-.stage-badge.completed {
-  background: rgba(16, 185, 129, 0.25);
-  color: #34d399;
-  border: 1px solid #10b981;
-}
-
-.btn-certify-launch {
+.assembly-figma-part-canvas-wrap canvas {
   width: 100%;
   height: 100%;
-  border-radius: 4px;
-  font-family: 'Share Tech Mono', monospace;
-  font-size: 12px;
-  font-weight: bold;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  padding: 6px 12px;
+  display: block;
+  cursor: grab;
 }
 
-.btn-certify-launch.disabled {
-  background: rgba(30, 41, 59, 0.6);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  color: #64748b;
+.assembly-figma-part-canvas-wrap canvas:active {
+  cursor: grabbing;
+}
+
+.assembly-figma-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.assembly-card-status-text {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 12px;
+  color: #a1a1aa;
+  letter-spacing: 0.5px;
+}
+
+.assembly-card-status-text.assembled,
+.assembly-card-status-text.done {
+  color: #22c55e;
+  font-weight: 700;
+}
+
+.assembly-figma-assemble-btn {
+  width: 153px;
+  height: 40px;
+  background: #d9d9d9;
+  color: #010006;
+  font-family: 'Tektur', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  letter-spacing: 0.5px;
+}
+
+.assembly-figma-assemble-btn:hover:not(:disabled) {
+  background: #ffffff;
+  box-shadow: 0 0 15px rgba(255, 255, 255, 0.4);
+  transform: translateY(-2px);
+}
+
+.assembly-figma-assemble-btn:disabled {
+  opacity: 0.4;
   cursor: not-allowed;
 }
 
-.btn-certify-launch.ready {
-  background: #16a34a;
-  border: 1px solid #4ade80;
+.assembly-figma-assemble-btn.assembled,
+.assembly-figma-assemble-btn.done {
+  background: #22c55e !important;
+  color: #010006 !important;
+  opacity: 1 !important;
+  cursor: default !important;
+  box-shadow: 0 0 12px rgba(34, 197, 94, 0.4);
+}
+
+/* 4. FOOTER TELEMETRY (Height: 65px) */
+.assembly-figma-footer {
+  height: 65px;
+  min-height: 65px;
+  border-top: 2px solid #d1d0dd;
+  background: #010006;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 0 24px;
+  box-sizing: border-box;
+}
+
+.assembly-telem-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.assembly-telem-label {
+  font-size: 16px;
+  font-weight: 600;
   color: #ffffff;
-  box-shadow: 0 0 25px rgba(74, 222, 128, 0.5);
-  animation: pulseLaunch 1.5s infinite;
+  letter-spacing: 0.5px;
 }
 
-@keyframes pulseLaunch {
-  0% { transform: scale(1); box-shadow: 0 0 15px rgba(74, 222, 128, 0.4); }
-  50% { transform: scale(1.02); box-shadow: 0 0 30px rgba(74, 222, 128, 0.8); }
-  100% { transform: scale(1); box-shadow: 0 0 15px rgba(74, 222, 128, 0.4); }
+.assembly-telem-val {
+  font-size: 16px;
+  font-weight: 700;
+  color: #fba505;
+  font-family: 'Share Tech Mono', monospace;
+  letter-spacing: 1px;
 }
 
-/* =========================================================================
+
    PHASE 02: TIERED MARKETPLACE STYLES (Figma Node 419:46)
    ========================================================================= */
 .tier-selector-container {
