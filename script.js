@@ -3410,6 +3410,36 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
 
+  
+  // Facility Controller Voice Dispatch for Desk No. 03 (Network & Comm)
+  function triggerNetworkDepartmentDispatchAudio() {
+    const msg = "Apprentice, ground control has lost the high-gain data link with Hubble. The main transmitter antenna is misaligned, and the fiber data bus is showing critical attenuation. Get the telemetry stream back online.";
+    
+    // 1. Update HUD Active Task Banner
+    const hudMainTask = document.getElementById('hudMainTaskText');
+    if (hudMainTask) {
+      hudMainTask.textContent = '[MAIN TASK]: Take control of the Network & Communication Department.';
+    }
+
+    // 2. Show Calm Center Notification
+    if (window.showCenterCalmAlert) {
+      window.showCenterCalmAlert('GROUND CONTROL DISPATCH', msg, '📡');
+    }
+
+    // 3. Play Web Speech Synthesis Radio Dispatch Voice
+    try {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(msg);
+        utter.rate = 1.05;
+        utter.pitch = 0.95;
+        utter.volume = 0.9;
+        window.speechSynthesis.speak(utter);
+      }
+    } catch (e) {}
+  }
+  window.triggerNetworkDepartmentDispatchAudio = triggerNetworkDepartmentDispatchAudio;
+
   function initOrResizeNetworkWorkbench3D() {
     const container = document.getElementById('wb3dCanvasContainerNet');
     if (!container) return;

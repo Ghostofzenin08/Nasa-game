@@ -995,6 +995,260 @@ class NetworkWorkbench3D {
     this.bindOverlayEvents();
   }
 
+    // -------------------------------------------------------------------------
+  // DEDICATED MINI-GAME ACTION METHODS (Direct 3D Click & Tool Shelf Handlers)
+  // -------------------------------------------------------------------------
+  handleSilverCouplerClick() {
+    if (!this.n01.oldCouplerLoosened) {
+      if (this.n01.wrenchMode === 'loosen') {
+        this.n01.oldCouplerLoosened = true;
+        this.playTorqueClick();
+        if (this.models.oldCoupler) this.models.oldCoupler.position.y += 0.04;
+        this.updateInstructions();
+      } else {
+        this.playBeep(800, 0.15, 'sawtooth');
+        if (window.showCenterCalmAlert) {
+          window.showCenterCalmAlert('WRENCH MODE REQUIRED', 'Toggle RF Wrench to [LOOSEN] mode first!', '🔧');
+        }
+      }
+    } else if (!this.n01.oldCouplerExtracted) {
+      this.n01.oldCouplerExtracted = true;
+      this.playTorqueClick();
+      if (this.models.oldCoupler) this.models.oldCoupler.visible = false;
+      if (this.models.newCoupler) this.models.newCoupler.visible = true;
+      this.updateInstructions();
+    }
+  }
+
+  handleGoldCouplerClick() {
+    if (!this.n01.oldCouplerExtracted) {
+      if (window.showCenterCalmAlert) {
+        window.showCenterCalmAlert('COUPLER SEAT BLOCKED', 'Extract cracked silver coupler before inserting new waveguide!', '⚠️');
+      }
+      return;
+    }
+
+    if (!this.n01.newCouplerSeated) {
+      this.n01.newCouplerSeated = true;
+      this.playTorqueClick();
+      this.updateInstructions();
+    } else if (!this.n01.newCouplerTorqued) {
+      if (this.n01.wrenchMode === 'torque') {
+        this.n01.newCouplerTorqued = true;
+        this.playBeep(2525, 0.2); // Digital confirmation beep
+        if (this.models.newCoupler) this.models.newCoupler.material.emissiveIntensity = 0.5;
+
+        // Unlock step 2: Laser sight mountable on horn tip
+        if (this.models.hornTip) {
+          this.models.hornTip.userData = { id: 'hornTip', clickable: true };
+          if (!this.interactiveObjects.includes(this.models.hornTip)) {
+            this.interactiveObjects.push(this.models.hornTip);
+          }
+        }
+        if (window.showCenterCalmAlert) {
+          window.showCenterCalmAlert('TORQUED: 12 N·m', 'RF Waveguide Coupler securely torqued to 12 N·m specification!', '✓');
+        }
+        this.updateInstructions();
+      } else {
+        this.playBeep(800, 0.15, 'sawtooth');
+        if (window.showCenterCalmAlert) {
+          window.showCenterCalmAlert('TORQUE MODE REQUIRED', 'Toggle RF Wrench to [TORQUE: 12 N·m] mode!', '🔧');
+        }
+      }
+    }
+  }
+
+  handleFeedHornClick() {
+    if (!this.n01.newCouplerTorqued) {
+      if (window.showCenterCalmAlert) {
+        window.showCenterCalmAlert('STEP SEQUENCE', 'Replace and torque the RF Coupler before mounting laser sight.', '⚠️');
+      }
+      return;
+    }
+
+    if (!this.n01.laserSightMounted) {
+      this.n01.laserSightMounted = true;
+      this.playBeep(2100, 0.15);
+      if (this.models.laserDevice) this.models.laserDevice.visible = true;
+      if (this.models.laserBeam) this.models.laserBeam.visible = true;
+      if (this.models.laserDot) this.models.laserDot.visible = true;
+
+      const groupGimbalCranks = document.getElementById('groupGimbalCranks');
+      if (groupGimbalCranks) groupGimbalCranks.classList.remove('hidden');
+
+      if (window.showCenterCalmAlert) {
+        window.showCenterCalmAlert('LASER SIGHT MOUNTED', 'Ruby laser beam active. Use Pitch & Yaw cranks to center dot on target crosshairs.', '🎯');
+      }
+      this.updateInstructions();
+    }
+  }
+
+  tunePhaseAngle(delta) {
+    if (this.n01.phaseLocked) return;
+    this.n01.phaseAngle = (this.n01.phaseAngle + delta) % 360;
+    if (this.n01.phaseAngle < 0) this.n01.phaseAngle += 360;
+
+    const sliderPhase = document.getElementById('sliderPhase');
+    const txtPhaseVal = document.getElementById('txtPhaseVal');
+    const btnLockPhase = document.getElementById('btnLockPhase');
+
+    if (sliderPhase) sliderPhase.value = this.n01.phaseAngle;
+    if (txtPhaseVal) txtPhaseVal.textContent = Math.round(this.n01.phaseAngle) + '°';
+
+    const diff = Math.min(this.n01.phaseAngle, 360 - this.n01.phaseAngle);
+    if (btnLockPhase) {
+      btnLockPhase.disabled = (diff > 5.0);
+    }
+  }
+
+  lockCarrierPhase() {
+    const diff = Math.min(this.n01.phaseAngle, 360 - this.n01.phaseAngle);
+    if (diff > 5.0) {
+      if (window.showCenterCalmAlert) {
+        window.showCenterCalmAlert('PHASE OUT OF SYNC', 'Rotate phase dial until signal dots merge within ±5° tolerance.', '⚠️');
+      }
+      return;
+    }
+
+    this.n01.phaseLocked = true;
+    this.n01.isComplete = true;
+    this.playBeep(2400, 0.3);
+
+    const btnLockPhase = document.getElementById('btnLockPhase');
+    if (btnLockPhase) {
+      btnLockPhase.disabled = true;
+      btnLockPhase.textContent = 'CARRIER LOCKED ✓';
+      btnLockPhase.classList.add('nominal');
+    }
+
+    if (window.showCenterCalmAlert) {
+      window.showCenterCalmAlert('CARRIER LOCKED', 'Ku-Band TDRSS Downlink 100% Synchronized! Data stream active.', '📡');
+    }
+
+    this.updateInstructions();
+    if (typeof this.onCompleteTask01 === 'function') {
+      this.onCompleteTask01();
+    }
+  }
+
+  stripFiber() {
+    if (this.n02.fiberStripped) return;
+    this.n02.fiberStripped = true;
+    this.playTorqueClick();
+
+    const btnStripFiber = document.getElementById('btnStripFiber');
+    const btnCleaveFiber = document.getElementById('btnCleaveFiber');
+    if (btnStripFiber) {
+      btnStripFiber.disabled = true;
+      btnStripFiber.textContent = 'BUFFER STRIPPED ✓';
+    }
+    if (btnCleaveFiber) btnCleaveFiber.disabled = false;
+
+    if (window.showCenterCalmAlert) {
+      window.showCenterCalmAlert('BUFFER STRIPPED', 'Orange protective jacket peeled back. Pure silica glass core exposed.', '✂️');
+    }
+    this.updateInstructions();
+  }
+
+  cleaveFiber() {
+    if (!this.n02.fiberStripped || this.n02.fiberCleaved) return;
+    this.n02.fiberCleaved = true;
+    this.playBeep(2100, 0.08, 'triangle');
+
+    const btnCleaveFiber = document.getElementById('btnCleaveFiber');
+    const btnSeatVGroove = document.getElementById('btnSeatVGroove');
+    if (btnCleaveFiber) {
+      btnCleaveFiber.disabled = true;
+      btnCleaveFiber.textContent = '90° FLAT CLEAVED ✓';
+    }
+    if (btnSeatVGroove) btnSeatVGroove.disabled = false;
+
+    if (window.showCenterCalmAlert) {
+      window.showCenterCalmAlert('FIBER CLEAVED', 'Diamond blade snapped mirror-smooth 90° face on optical glass.', '💎');
+    }
+    this.updateInstructions();
+  }
+
+  placeFiberInVGrooves() {
+    if (!this.n02.fiberCleaved || this.n02.fiberInVGrooves) return;
+    this.n02.fiberInVGrooves = true;
+    this.playTorqueClick();
+
+    const btnSeatVGroove = document.getElementById('btnSeatVGroove');
+    const groupMicroAlign = document.getElementById('groupMicroAlign');
+    if (btnSeatVGroove) {
+      btnSeatVGroove.disabled = true;
+      btnSeatVGroove.textContent = 'SEATED IN V-GROOVES ✓';
+    }
+    if (groupMicroAlign) groupMicroAlign.classList.remove('hidden');
+
+    if (window.showCenterCalmAlert) {
+      window.showCenterCalmAlert('V-GROOVE SEATED', 'Fiber ends clamped in fusion splicer. Use D-Pad arrows to align cores.', '🔬');
+    }
+    this.updateInstructions();
+  }
+
+  adjustMicroCore(dx, dy) {
+    if (this.n02.arcDischarged) return;
+    this.n02.microX += dx;
+    this.n02.microY += dy;
+    this.playBeep(1400, 0.04);
+
+    this.n02.microAligned = (Math.abs(this.n02.microX) <= 3 && Math.abs(this.n02.microY) <= 3);
+    const btnFuseArc = document.getElementById('btnFuseArc');
+    if (btnFuseArc) {
+      btnFuseArc.disabled = !this.n02.microAligned || this.n02.arcDischarged;
+    }
+  }
+
+  dischargeArc() {
+    if (!this.n02.microAligned || this.n02.arcDischarged) return;
+    this.n02.arcDischarged = true;
+    this.playArcDischarge();
+
+    const btnFuseArc = document.getElementById('btnFuseArc');
+    if (btnFuseArc) {
+      btnFuseArc.disabled = true;
+      btnFuseArc.textContent = 'FIBER CORE WELDED ✓';
+      btnFuseArc.classList.add('nominal');
+    }
+
+    if (this.models.fusedJoint) this.models.fusedJoint.visible = true;
+
+    const groupOvenShrink = document.getElementById('groupOvenShrink');
+    if (groupOvenShrink) groupOvenShrink.classList.remove('hidden');
+
+    if (window.showCenterCalmAlert) {
+      window.showCenterCalmAlert('FUSION ARC DISCHARGE', 'Electric arc flash welded silica cores! Joint optical attenuation < 0.02 dB.', '⚡');
+    }
+    this.updateInstructions();
+  }
+
+  applyThermalSleeve() {
+    if (!this.n02.arcDischarged || this.n02.sleeveApplied) return;
+    this.n02.sleeveApplied = true;
+    this.playTorqueClick();
+
+    const btnSlideSleeve = document.getElementById('btnSlideSleeve');
+    const btnBakeOven = document.getElementById('btnBakeOven');
+    if (btnSlideSleeve) {
+      btnSlideSleeve.disabled = true;
+      btnSlideSleeve.textContent = 'SLEEVE POSITIONED ✓';
+    }
+    if (this.models.sleeveMesh) this.models.sleeveMesh.visible = true;
+    if (btnBakeOven) btnBakeOven.disabled = false;
+
+    if (window.showCenterCalmAlert) {
+      window.showCenterCalmAlert('SLEEVE POSITIONED', 'Thermal protection tube positioned over weld. Click Bake in Oven.', '🛡️');
+    }
+    this.updateInstructions();
+  }
+
+  startOvenBake() {
+    if (!this.n02.sleeveApplied || this.n02.ovenTimerRunning || this.n02.ovenComplete) return;
+    this.startOvenTimer();
+  }
+
   bindOverlayEvents() {
     // --- Subtask 01 Controls ---
     const btnWrenchLoosen = document.getElementById('btnWrenchLoosen');
@@ -1551,57 +1805,11 @@ setupEvents() {
       const id = hit.userData?.id;
 
       if (id === 'oldCoupler') {
-        if (!this.n01.oldCouplerLoosened) {
-          if (this.n01.wrenchMode === 'loosen') {
-            this.n01.oldCouplerLoosened = true;
-            this.playTorqueClick();
-            hit.position.y += 0.04; // pops up slightly
-            this.updateInstructions();
-          } else {
-            this.playBeep(800, 0.15, 'sawtooth');
-            alert('Wrench must be in [LOOSEN] mode to unseat damaged coupler!');
-          }
-        } else if (!this.n01.oldCouplerExtracted) {
-          this.n01.oldCouplerExtracted = true;
-          this.playTorqueClick();
-          hit.visible = false;
-          if (this.models.newCoupler) this.models.newCoupler.visible = true;
-          this.updateInstructions();
-        }
+        this.handleSilverCouplerClick();
       } else if (id === 'newCoupler') {
-        if (!this.n01.newCouplerSeated) {
-          this.n01.newCouplerSeated = true;
-          this.playTorqueClick();
-          this.updateInstructions();
-        } else if (!this.n01.newCouplerTorqued) {
-          if (this.n01.wrenchMode === 'torque') {
-            this.n01.newCouplerTorqued = true;
-            this.playBeep(2525, 0.2); // Digital torque confirmation tone
-            hit.material.emissiveIntensity = 0.5;
-
-            // Unlock step 2: Laser sight mountable on horn tip
-            if (this.models.hornTip) {
-              this.models.hornTip.userData = { id: 'hornTip', clickable: true };
-              this.interactiveObjects.push(this.models.hornTip);
-            }
-            this.updateInstructions();
-          } else {
-            this.playBeep(800, 0.15, 'sawtooth');
-            alert('Toggle wrench to [TORQUE: 12 N·m] mode to seat the gold coupler!');
-          }
-        }
+        this.handleGoldCouplerClick();
       } else if (id === 'hornTip') {
-        if (!this.n01.laserSightMounted) {
-          this.n01.laserSightMounted = true;
-          this.playBeep(2100, 0.15);
-          if (this.models.laserDevice) this.models.laserDevice.visible = true;
-          if (this.models.laserBeam) this.models.laserBeam.visible = true;
-          if (this.models.laserDot) this.models.laserDot.visible = true;
-
-          const groupGimbalCranks = document.getElementById('groupGimbalCranks');
-          if (groupGimbalCranks) groupGimbalCranks.classList.remove('hidden');
-          this.updateInstructions();
-        }
+        this.handleFeedHornClick();
       }
     }
   }
