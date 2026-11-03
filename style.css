@@ -6025,3 +6025,733 @@ html, body {
   border-color: #10b981;
   color: #34d399;
 }
+
+/* =========================================================================
+   FIGMA NODE 375:66 - PLAYER PERSPECTIVE FRAME HUD
+   ========================================================================= */
+.node-375-frame {
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-end;
+  height: 54px;
+  padding: 0 24px;
+  background: transparent;
+  pointer-events: none;
+}
+
+.top-bar-boxes-container {
+  display: flex;
+  align-items: stretch;
+  background: #ffffff;
+  border: 2px solid #0f172a;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  pointer-events: auto;
+}
+
+.hud-frame-box {
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  border-right: 1.5px solid #0f172a;
+  font-family: 'Tektur', monospace;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: 0.5px;
+  background: #ffffff;
+}
+
+.hud-frame-box.player-box {
+  min-width: 130px;
+  justify-content: center;
+  color: #0284c7;
+}
+
+.hud-frame-box.timer-box {
+  min-width: 120px;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+  color: #334155;
+}
+
+.hud-frame-box.budget-box {
+  min-width: 130px;
+  justify-content: flex-end;
+  color: #0f172a;
+}
+
+.hud-frame-currency {
+  font-weight: 800;
+  margin-right: 4px;
+  color: #0284c7;
+}
+
+.hud-frame-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  background: #ffffff;
+  border: none;
+  border-right: 1.5px solid #0f172a;
+  color: #0f172a;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  padding: 0;
+}
+
+.hud-frame-btn:last-child {
+  border-right: none;
+}
+
+.hud-frame-btn:hover {
+  background: #f1f5f9;
+  color: #0284c7;
+}
+
+.hud-frame-btn.close-box:hover {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.hud-frame-svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Connected Players & Voice Activity Row */
+.hud-connected-players-bar {
+  position: absolute;
+  top: 72px;
+  right: 28px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 100;
+  pointer-events: auto;
+}
+
+.connected-player-slots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(8px);
+  padding: 6px 12px;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.player-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: #64748b;
+  font-size: 14px;
+  transition: all 0.25s ease;
+  position: relative;
+}
+
+.player-slot.active {
+  background: #0284c7;
+  color: #ffffff;
+  box-shadow: 0 0 10px rgba(2, 132, 199, 0.4);
+}
+
+.player-slot.speaking {
+  background: #10b981 !important;
+  color: #ffffff !important;
+  animation: voiceBreath 1.4s infinite ease-in-out;
+}
+
+@keyframes voiceBreath {
+  0% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(16, 185, 129, 0);
+    transform: scale(1.1);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+    transform: scale(1);
+  }
+}
+
+.voice-mic-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 2px solid #0f172a;
+  background: #ffffff;
+  color: #0f172a;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.voice-mic-pill.active {
+  border-color: #10b981;
+  color: #10b981;
+}
+
+.voice-mic-pill.muted {
+  border-color: #94a3b8;
+  color: #94a3b8;
+  background: #f8fafc;
+}
+
+.voice-mic-pill:hover {
+  transform: scale(1.06);
+}
+
+.mic-svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Center of Screen: Single Active Task Banner */
+.hud-center-task-container {
+  position: absolute;
+  top: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 28px;
+  background: rgba(15, 23, 42, 0.82);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid #38bdf8;
+  border-radius: 20px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), 0 0 16px rgba(56, 189, 248, 0.25);
+  pointer-events: none;
+  z-index: 100;
+  max-width: 650px;
+  text-align: center;
+}
+
+.hud-center-task-text {
+  font-family: 'Tektur', monospace;
+  font-size: 15px;
+  font-weight: 600;
+  color: #f8fafc;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+/* Settings Controls Guide Grid */
+.settings-controls-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 24px;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.6);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  margin-top: 12px;
+}
+
+.ctrl-grid-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: 'Tektur', monospace;
+  font-size: 13px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.ctrl-grid-row span:first-child {
+  color: #38bdf8;
+  font-weight: 700;
+}
+
+.ctrl-grid-row span:last-child {
+  color: #e2e8f0;
+}
+
+
+/* =========================================================================
+   PHASE 02: HUBBLE SUBSYSTEM ASSEMBLY & INTEGRATION (Figma Node 427:2)
+   ========================================================================= */
+.modal-assembly-window {
+  width: 95vw !important;
+  max-width: 1360px !important;
+  height: 90vh !important;
+  max-height: 880px !important;
+  background: #060b13 !important;
+  border: 1px solid rgba(56, 189, 248, 0.35) !important;
+  box-shadow: 0 0 50px rgba(14, 165, 233, 0.25), inset 0 0 20px rgba(14, 165, 233, 0.08) !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.assembly-modal-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  background: rgba(15, 23, 42, 0.95) !important;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.25) !important;
+  padding: 12px 20px !important;
+}
+
+.assembly-dot {
+  background: #38bdf8 !important;
+  box-shadow: 0 0 10px #38bdf8 !important;
+}
+
+.assembly-dept-tabs-bar {
+  display: flex;
+  gap: 10px;
+}
+
+.assembly-dept-tab {
+  background: rgba(30, 41, 59, 0.7);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #94a3b8;
+  padding: 6px 14px;
+  border-radius: 4px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  transition: all 0.2s ease;
+}
+
+.assembly-dept-tab:hover {
+  background: rgba(56, 189, 248, 0.15);
+  color: #f8fafc;
+  border-color: #38bdf8;
+}
+
+.assembly-dept-tab.active {
+  background: rgba(14, 165, 233, 0.25);
+  border-color: #38bdf8;
+  color: #38bdf8;
+  box-shadow: 0 0 15px rgba(56, 189, 248, 0.25);
+}
+
+.dept-step-num {
+  font-weight: bold;
+  font-size: 10px;
+  color: #0284c7;
+}
+
+.assembly-modal-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 16px !important;
+  gap: 14px;
+  overflow: hidden;
+}
+
+.assembly-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 16px;
+  min-height: 0;
+}
+
+.assembly-panel {
+  background: rgba(11, 17, 32, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.assembly-panel-header {
+  padding: 10px 14px;
+  background: rgba(15, 23, 42, 0.7);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.15);
+}
+
+.panel-tag {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: #38bdf8;
+  font-weight: bold;
+}
+
+.assembly-panel-header h3 {
+  margin: 3px 0 0 0;
+  font-size: 14px;
+  color: #f1f5f9;
+  font-family: 'Share Tech Mono', monospace;
+}
+
+.assembly-canvas-wrap {
+  flex: 1;
+  position: relative;
+  background: radial-gradient(circle at center, #0b1329 0%, #040711 100%);
+  min-height: 220px;
+}
+
+.assembly-canvas-wrap canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+.viewport-overlay-hint {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 3px 10px;
+  border-radius: 4px;
+  font-size: 10px;
+  color: #94a3b8;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.assembly-status-bar {
+  padding: 8px 12px;
+  background: rgba(6, 78, 59, 0.5);
+  border-top: 1px solid #10b981;
+  color: #34d399;
+  font-size: 11px;
+  font-family: 'Share Tech Mono', monospace;
+  text-align: center;
+}
+
+/* Assembly Mini-game card */
+.assembly-mini-game-card {
+  padding: 12px 14px;
+  background: rgba(15, 23, 42, 0.9);
+  border-top: 1px solid rgba(56, 189, 248, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mini-game-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.mini-game-header h4 {
+  margin: 0;
+  font-size: 12px;
+  color: #e2e8f0;
+}
+
+.mini-game-status {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-family: 'Share Tech Mono', monospace;
+}
+
+.mini-game-status.pending {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+  border: 1px solid #f59e0b;
+}
+
+.mini-game-status.ok {
+  background: rgba(16, 185, 129, 0.2);
+  color: #34d399;
+  border: 1px solid #10b981;
+}
+
+.mini-game-control-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mini-game-control-row label {
+  font-size: 10px;
+  color: #94a3b8;
+  letter-spacing: 0.5px;
+}
+
+.assembly-slider {
+  width: 100%;
+  accent-color: #38bdf8;
+  cursor: pointer;
+}
+
+.torque-gauge-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.torque-gauge-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+.torque-val-text {
+  font-family: 'Share Tech Mono', monospace;
+  color: #38bdf8;
+  font-weight: bold;
+}
+
+.torque-progress-bar-bg {
+  width: 100%;
+  height: 12px;
+  background: rgba(30, 41, 59, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.torque-progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #0284c7 0%, #10b981 100%);
+  transition: width 0.05s ease;
+}
+
+.btn-drive-torque {
+  background: #0284c7;
+  color: #ffffff;
+  border: 1px solid #38bdf8;
+  padding: 10px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 12px;
+  font-weight: bold;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-drive-torque:not(:disabled):active,
+.btn-drive-torque.active {
+  background: #16a34a;
+  border-color: #4ade80;
+  box-shadow: 0 0 20px rgba(74, 222, 128, 0.6);
+  transform: scale(0.99);
+}
+
+.btn-drive-torque:disabled {
+  background: rgba(30, 41, 59, 0.5);
+  border-color: rgba(148, 163, 184, 0.2);
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+/* 6-Resource Telemetry Constraints Dashboard */
+.assembly-telemetry-dashboard {
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 6px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr) 1.2fr;
+  gap: 10px;
+  padding: 12px;
+}
+
+.telemetry-box {
+  background: rgba(2, 6, 23, 0.6);
+  border: 1px solid rgba(56, 189, 248, 0.15);
+  border-radius: 4px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.telem-label {
+  font-size: 9px;
+  color: #94a3b8;
+  letter-spacing: 0.5px;
+}
+
+.telem-val {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 12px;
+  font-weight: bold;
+  color: #f8fafc;
+  margin: 2px 0;
+}
+
+.telem-sub {
+  font-size: 9px;
+  color: #34d399;
+}
+
+.stage-pills-row {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.stage-badge {
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-family: 'Share Tech Mono', monospace;
+}
+
+.stage-badge.pending {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.stage-badge.completed {
+  background: rgba(16, 185, 129, 0.25);
+  color: #34d399;
+  border: 1px solid #10b981;
+}
+
+.btn-certify-launch {
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  padding: 6px 12px;
+}
+
+.btn-certify-launch.disabled {
+  background: rgba(30, 41, 59, 0.6);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+.btn-certify-launch.ready {
+  background: #16a34a;
+  border: 1px solid #4ade80;
+  color: #ffffff;
+  box-shadow: 0 0 25px rgba(74, 222, 128, 0.5);
+  animation: pulseLaunch 1.5s infinite;
+}
+
+@keyframes pulseLaunch {
+  0% { transform: scale(1); box-shadow: 0 0 15px rgba(74, 222, 128, 0.4); }
+  50% { transform: scale(1.02); box-shadow: 0 0 30px rgba(74, 222, 128, 0.8); }
+  100% { transform: scale(1); box-shadow: 0 0 15px rgba(74, 222, 128, 0.4); }
+}
+
+/* =========================================================================
+   PHASE 02: TIERED MARKETPLACE STYLES (Figma Node 419:46)
+   ========================================================================= */
+.tier-selector-container {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0;
+}
+
+.tier-pill {
+  flex: 1;
+  background: rgba(30, 41, 59, 0.6);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #94a3b8;
+  padding: 4px 6px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-family: 'Share Tech Mono', monospace;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s ease;
+}
+
+.tier-pill:hover {
+  background: rgba(56, 189, 248, 0.15);
+  color: #f1f5f9;
+}
+
+.tier-pill.active {
+  background: rgba(14, 165, 233, 0.3);
+  border-color: #38bdf8;
+  color: #38bdf8;
+  font-weight: bold;
+}
+
+.market-durability-tag {
+  font-size: 10px;
+  color: #fbbf24;
+  margin-bottom: 4px;
+  font-family: 'Share Tech Mono', monospace;
+}
+
+.market-tool-timer {
+  display: inline-block;
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid #10b981;
+  color: #34d399;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  margin-top: 4px;
+}
+
+.market-tool-timer.expiring {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: #ef4444;
+  color: #f87171;
+  animation: blinkTimer 1s infinite;
+}
+
+@keyframes blinkTimer {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* Single Purchase Lock Styling */
+.market-equipped-by-badge {
+  background: rgba(59, 130, 246, 0.2);
+  border: 1px solid rgba(59, 130, 246, 0.5);
+  color: #93c5fd;
+  font-size: 10px;
+  padding: 4px;
+  border-radius: 3px;
+  text-align: center;
+  margin-top: 6px;
+}
+
+/* =========================================================================
+   PHASE 02: CHECK-IN CONCURRENCY LOCK STYLES (Figma Node 419:154)
+   ========================================================================= */
+.session-occupied-alert {
+  background: rgba(239, 68, 68, 0.2);
+  border: 1px solid #ef4444;
+  color: #fca5a5;
+  padding: 10px;
+  border-radius: 4px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  font-family: 'Share Tech Mono', monospace;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.session-occupied-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 8px #ef4444;
+}

@@ -504,6 +504,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const gameState = {
     hasEnteredFacility: false,
+
+    // Phase 02: Tiered Tool Durability & Room Lock State
+    toolTimers: {}, // { [toolId]: { expiresAt, durationSec, tier, name } }
+    roomEquippedTools: {}, // { [toolId]: { equippedBy, tier, expiresAt } }
+
     activeDept: 'electronic', // Default to Electronic Department as per user request
 
     // Mechanical Department State (Desk 01)
@@ -2121,6 +2126,15 @@ document.addEventListener('DOMContentLoaded', () => {
   const playerFrameSlots = document.getElementById('playerFrameSlots');
   const frameCountBadge = document.getElementById('frameCountBadge');
   const frameAlertBanner = document.getElementById('frameAlertBanner');
+
+  
+  // PHASE 02: TIERED INSTRUMENTS (Level 1 = 5m, Level 2 = 15m, Level 3 = 35m)
+  const TOOL_TIERS = {
+    1: { name: 'Level 01 (Economy)', durationSec: 300, priceMultiplier: 0.35, label: 'LVL 1 [5 Min]' },
+    2: { name: 'Level 02 (Aerospace)', durationSec: 900, priceMultiplier: 0.65, label: 'LVL 2 [15 Min]' },
+    3: { name: 'Level 03 (NASA Flight)', durationSec: 2100, priceMultiplier: 1.0, label: 'LVL 3 [35 Min]' }
+  };
+  const selectedToolTiers = {}; // { [toolId]: 1 | 2 | 3 }
 
   const marketCatalog = [
     {
@@ -3828,7 +3842,80 @@ document.addEventListener('DOMContentLoaded', () => {
   const chkDiagNet = document.getElementById('chkDiagNet');
   const chkDiagNetIcon = document.getElementById('chkDiagNetIcon');
 
+  
+  // --- Phase 02: Live Mission Shift Elapsed Timer ---
+  let missionStartTime = Date.now();
+  try {
+    const savedStart = localStorage.getItem('nasa_mission_start_time');
+    if (savedStart) missionStartTime = parseInt(savedStart, 10);
+    else localStorage.setItem('nasa_mission_start_time', missionStartTime.toString());
+  } catch (e) {}
+
+  function updateMissionTimerUI() {
+    const timerEl = document.getElementById('hudMissionTimer');
+    if (!timerEl) return;
+    const elapsedSec = Math.floor((Date.now() - missionStartTime) / 1000);
+    const hrs = String(Math.floor(elapsedSec / 3600)).padStart(2, '0');
+    const mins = String(Math.floor((elapsedSec % 3600) / 60)).padStart(2, '0');
+    const secs = String(elapsedSec % 60).padStart(2, '0');
+    timerEl.textContent = `${hrs} : ${mins} : ${secs}`;
+  }
+  setInterval(updateMissionTimerUI, 1000);
+
+  // --- Phase 02: Single Active Task Determinator (Node 375:66 Specification) ---
+  function updateSingleActiveTaskUI() {
+    const taskEl = document.getElementById('hudCenterTaskText');
+    if (!taskEl) return;
+
+    let activeText = 'Take Control of Spacecraft Cleanroom';
+    const dept = gameState.activeDept || 'electronic';
+
+    if (dept === 'electronic') {
+      if (!gameState.elecCheckedIn) {
+        activeText = '[DESK 02] Approach Terminal & Check In to Electronic Dept';
+      } else if (!window.hasPurchasedTool('probes') || !window.hasPurchasedTool('screwdriver')) {
+        activeText = '[DESK 02] Open Laptop Marketplace & Procure Avionics Tools';
+      } else if (!gameState.subtaskE01Complete) {
+        activeText = '[DESK 02] Access Electronics Workbench: Repair DF-224 Flight Computer';
+      } else if (!gameState.subtaskE02Complete) {
+        activeText = '[DESK 02] Access Electronics Workbench: Calibrate Fine Guidance Sensor (FGS)';
+      } else if (!gameState.breakerMasterOn && !(window.electronicsWorkbenchInstance && window.electronicsWorkbenchInstance.breakerMasterOn)) {
+        activeText = '[DESK 02] Energize Master Circuit Breaker at Workbench';
+      } else {
+        activeText = '[DESK 02] Avionics Repairs Complete! Proceed to Assembly Bay';
+      }
+    } else if (dept === 'mechanical') {
+      if (!gameState.mechCheckedIn) {
+        activeText = '[DESK 01] Approach Terminal & Check In to Mechanical Dept';
+      } else if (!window.hasPurchasedTool('torque_wrench')) {
+        activeText = '[DESK 01] Open Laptop Marketplace & Procure PGT Torque Wrench';
+      } else if (!gameState.subtask01Complete) {
+        activeText = '[DESK 01] Access Workbench: Align & Torque RSU-02 Gyroscope';
+      } else if (!gameState.subtask02Complete) {
+        activeText = '[DESK 01] Access Workbench: Replace Solar Array Drive Mechanism (SADM)';
+      } else {
+        activeText = '[DESK 01] Mechanical Subsystems Complete! Proceed to Assembly Bay';
+      }
+    } else if (dept === 'network') {
+      if (!gameState.netCheckedIn) {
+        activeText = '[DESK 03] Approach Terminal & Check In to Network & Comm Dept';
+      } else if (!window.hasPurchasedTool('rf_wrench') || !window.hasPurchasedTool('fiber_stripper')) {
+        activeText = '[DESK 03] Open Laptop Marketplace & Procure RF & Fiber Instruments';
+      } else if (!gameState.subtaskN01Complete) {
+        activeText = '[DESK 03] Access 3D Workbench: Replace Gold RF Coupler & Align HGA Gimbal';
+      } else if (!gameState.subtaskN02Complete) {
+        activeText = '[DESK 03] Access 3D Workbench: Splice SI-C&DH High-Rate Fiber Data Bus';
+      } else {
+        activeText = '[DESK 03] Telecommunications Link Certified! Proceed to Assembly Bay';
+      }
+    }
+
+    taskEl.textContent = activeText;
+  }
+
   function updateMissionChecklistUI() {
+    updateSingleActiveTaskUI();
+
     // 0. Network Department Checklist
     if (chkCheckInNet && chkCheckInNetIcon) {
       if (gameState.netCheckedIn) {
@@ -4511,7 +4598,79 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast(`ENGINEER DEPARTED: ${data.name} exited.`, '🚪');
     };
 
+    
+  // --- Phase 02: Voice Chat & Player Slots Setup ---
+  const btnVoiceMicToggle = document.getElementById('btnVoiceMicToggle');
+  if (btnVoiceMicToggle) {
+    btnVoiceMicToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      playClick();
+      if (window.voiceManager) {
+        window.voiceManager.toggleMute();
+      }
+    });
+  }
+
+  // Keybinding [M] for Mic Mute Toggle
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'm' || e.key === 'M') {
+      const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
+      if (activeTag === 'input' || activeTag === 'textarea') return;
+      if (activeScreenKey === 'facility') {
+        if (window.voiceManager) window.voiceManager.toggleMute();
+      }
+    }
+  });
+
+  if (window.voiceManager) {
+    window.voiceManager.onLocalSpeakingChanged = (speaking) => {
+      const slot1 = document.getElementById('slotPlayer1');
+      if (slot1) slot1.classList.toggle('speaking', speaking);
+      const wave = document.getElementById('micBreathWave');
+      if (wave) wave.classList.toggle('active', speaking);
+    };
+
+    window.voiceManager.onRemoteSpeakingChanged = (socketId, speaking) => {
+      const slots = [document.getElementById('slotPlayer2'), document.getElementById('slotPlayer3'), document.getElementById('slotPlayer4')];
+      slots.forEach((s) => {
+        if (s && s.dataset.socketId === socketId) {
+          s.classList.toggle('speaking', speaking);
+        }
+      });
+    };
+  }
+
+  function updateConnectedPlayerSlotsUI(room) {
+    const slots = [
+      document.getElementById('slotPlayer1'),
+      document.getElementById('slotPlayer2'),
+      document.getElementById('slotPlayer3'),
+      document.getElementById('slotPlayer4')
+    ];
+
+    if (!slots[0]) return;
+    slots[0].classList.add('active'); // Local player always active
+
+    const remotePlayers = room && room.players ? room.players.filter(p => p.socketId !== window.multiplayerManager?.socket?.id) : [];
+
+    for (let i = 1; i < 4; i++) {
+      if (slots[i]) {
+        if (remotePlayers[i - 1]) {
+          slots[i].classList.add('active');
+          slots[i].dataset.socketId = remotePlayers[i - 1].socketId;
+          slots[i].title = remotePlayers[i - 1].name || `Engineer ${i + 1}`;
+        } else {
+          slots[i].classList.remove('active', 'speaking');
+          slots[i].dataset.socketId = '';
+          slots[i].title = 'Slot Empty';
+        }
+      }
+    }
+  }
+
     window.multiplayerManager.onRoomStateChanged = (room) => {
+      updateConnectedPlayerSlotsUI(room);
+
       updateMultiplayerBadge(room);
     };
 
@@ -4543,6 +4702,10 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       // 3. Task Completion Sync
+      if (type === 'SYNC_VOICE_ACTIVITY' && payload) {
+        if (window.voiceManager) window.voiceManager.handleRemoteVoiceActivity(payload.socketId || socketId, !!payload.speaking);
+        return;
+      }
       if (type === 'SYNC_TASK_COMPLETED') {
         if (payload.taskId === 'subtask01') gameState.subtask01Complete = true;
         if (payload.taskId === 'subtask02') gameState.subtask02Complete = true;
@@ -4977,3 +5140,63 @@ document.addEventListener('DOMContentLoaded', () => {
     handleHashChange();
   }
 });
+
+
+  // =========================================================================
+  // PHASE 02: TOOL DURABILITY COUNTDOWN & DYSFUNCTION TICKER
+  // =========================================================================
+  setInterval(() => {
+    const now = Date.now();
+    let needsUpdate = false;
+
+    // Check local player's tools
+    if (gameState.toolTimers) {
+      Object.keys(gameState.toolTimers).forEach((toolId) => {
+        const t = gameState.toolTimers[toolId];
+        if (t && t.expiresAt) {
+          const remainingSec = Math.max(0, Math.ceil((t.expiresAt - now) / 1000));
+          if (remainingSec <= 0) {
+            // Tool dysfunction!
+            delete gameState.toolTimers[toolId];
+            delete gameState.purchased[toolId];
+            if (gameState.elecPurchased) delete gameState.elecPurchased[toolId];
+            if (gameState.netPurchased) delete gameState.netPurchased[toolId];
+            if (gameState.playerFrame) {
+              const idx = gameState.playerFrame.indexOf(toolId);
+              if (idx !== -1) gameState.playerFrame.splice(idx, 1);
+            }
+            if (gameState.elecPlayerFrame) {
+              const idx = gameState.elecPlayerFrame.indexOf(toolId);
+              if (idx !== -1) gameState.elecPlayerFrame.splice(idx, 1);
+            }
+            if (gameState.netPlayerFrame) {
+              const idx = gameState.netPlayerFrame.indexOf(toolId);
+              if (idx !== -1) gameState.netPlayerFrame.splice(idx, 1);
+            }
+
+            if (typeof showToast === 'function') {
+              showToast(`⚠️ [TOOL DYSFUNCTION]: ${t.name || toolId} has expired after duration! Procure a replacement from the Marketplace.`, 'warning');
+            }
+            needsUpdate = true;
+          }
+        }
+      });
+    }
+
+    if (needsUpdate) {
+      if (typeof updatePlayerFrameHUD === 'function') updatePlayerFrameHUD();
+      if (typeof renderMarketCatalog === 'function') renderMarketCatalog();
+      if (typeof renderMarketCatalogElec === 'function') renderMarketCatalogElec();
+      if (typeof renderMarketCatalogNet === 'function') renderMarketCatalogNet();
+    }
+  }, 1000);
+
+
+  window.syncMultiplayerAssemblyStep = function(dept) {
+    if (window.multiplayerManager && window.multiplayerManager.broadcastSyncEvent) {
+      window.multiplayerManager.broadcastSyncEvent('SYNC_ASSEMBLY_STEP_COMPLETE', {
+        dept: dept,
+        playerName: gameState.operatorName || gameState.elecOperatorName || gameState.netOperatorName || 'Engineer'
+      });
+    }
+  };

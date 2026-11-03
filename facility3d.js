@@ -145,7 +145,7 @@ class FacilityFPSRoom {
       workbench_net: { x: 1.8, y: 0.95, z: 5.9, maxDist: 3.5, label: 'ACCESS 3D NETWORK WORKBENCH' },
 
       hubble: { x: 0.0, y: 1.25, z: 0.0, maxDist: 4.2, label: 'EXAMINE HUBBLE SPACE TELESCOPE' },
-      science_screen: { x: 0.0, y: 2.2, z: -5.6, maxDist: 4.8, label: 'INSPECT HUBBLE SCIENCE CAMERA TELEMETRY [WFPC2 / COSTAR]' },
+      science_screen: { x: 0.0, y: 2.2, z: -6.7, maxDist: 4.8, label: 'INSPECT HUBBLE SCIENCE CAMERA TELEMETRY [WFPC2 / COSTAR]' },
       console: { x: -4.0, y: 1.10, z: -4.5, maxDist: 3.2, label: 'ACCESS MISSION CONSOLE' }
     };
 
@@ -340,8 +340,8 @@ class FacilityFPSRoom {
     // --- 7. CENTER BLACK SLAB & HUBBLE STANDING ON TABLE ---
     this.createCenterBlackSlabWithCradle();
     this.loadHubbleTelescopeStandingOnTable();
-    this.createHubbleElectronicsHighlight();
-    this.createMechanicalObjectiveHighlight();
+    // this.createHubbleElectronicsHighlight(); // Bugfix: Removed glowing blue lines and bay banner card
+    // this.createMechanicalObjectiveHighlight(); // Bugfix: Removed pulsing floor step highlight rings
 
     // --- 8. NORTH WALL GSFC SCIENCE TELEMETRY VIDEO WALL ---
     this.createNorthWallScienceTelemetryScreen();
@@ -569,6 +569,15 @@ class FacilityFPSRoom {
     this.create3DResearchPapersElec(-4.8, deskY, 0.8);
     this.create3DCoffeeCup(-4.3, deskY, -1.8);
     this.create3DWorkbenchZoneElec(-4.8, deskY, 1.8);
+
+    // --- PHASE 02 NIO PROPS (Desk 02 - Electronic) ---
+    this.create3DDualScreenMonitor(-5.3, deskY, 0.2, Math.PI / 2);
+    this.create3DPenRackCircular(-4.4, deskY, -0.6);
+    this.create3DExamPad(-4.5, deskY, 0.4, Math.PI / 2 - 0.1);
+    this.create3DSpreadPaperFiles(-4.6, deskY, 1.2, Math.PI / 2 + 0.2);
+    this.create3DStandUpLabChair(-3.7, 0, -0.2, -Math.PI / 2);
+    this.loadDepartmentStlProp(-4.8, deskY + 0.08, -2.2, '3D-assets/Solar panels.stl', 0.0018, 0x10b981, { x: 0, y: -Math.PI / 4, z: 0 });
+
   }
 
   createWestWallDigitalSign(posX, posY, posZ) {
@@ -899,6 +908,15 @@ class FacilityFPSRoom {
 
     // 8. 4-Tier Open Instrument Rack Shelf (Instrument rack.jpeg) - Floor by North edge
     this.create3DInstrumentRack(5.75, 0.0, 3.25);
+
+    // --- PHASE 02 NIO PROPS (Desk 01 - Mechanical) ---
+    this.create3DDualScreenMonitor(5.3, deskY, 0.2, -Math.PI / 2);
+    this.create3DPenRackCircular(4.4, deskY, -0.6);
+    this.create3DExamPad(4.5, deskY, 0.4, -Math.PI / 2 + 0.1);
+    this.create3DSpreadPaperFiles(4.6, deskY, 1.2, -Math.PI / 2 - 0.2);
+    this.create3DStandUpLabChair(3.7, 0, -0.2, Math.PI / 2);
+    this.loadDepartmentStlProp(4.8, deskY + 0.08, -2.2, '3D-assets/Cover hatch.stl', 0.0018, 0x38bdf8, { x: 0, y: Math.PI / 4, z: 0 });
+
   }
 
   // --- 1. MODERN CNC LAPTOP (Laptop-mordern.jpeg) ---
@@ -2503,7 +2521,7 @@ class FacilityFPSRoom {
       roughness: 0.25
     });
     const frameMesh = new THREE.Mesh(frameGeo, frameMat);
-    frameMesh.position.set(0, 2.35, -5.93);
+    frameMesh.position.set(0, 2.35, -6.95);
     this.scene.add(frameMesh);
 
     // Top Header Plate (NASA GSFC Astrophysics banner)
@@ -2526,7 +2544,7 @@ class FacilityFPSRoom {
     const headerGeo = new THREE.PlaneGeometry(screenW, 0.24);
     const headerMat = new THREE.MeshBasicMaterial({ map: headerTex });
     const headerMesh = new THREE.Mesh(headerGeo, headerMat);
-    headerMesh.position.set(0, 2.35 + (screenH / 2) + 0.08, -5.87);
+    headerMesh.position.set(0, 2.35 + (screenH / 2) + 0.08, -6.89);
     this.scene.add(headerMesh);
 
     // Dedicated Dynamic Canvas for Live Screen
@@ -2539,7 +2557,7 @@ class FacilityFPSRoom {
     const screenGeo = new THREE.PlaneGeometry(screenW, screenH);
     const screenMat = new THREE.MeshBasicMaterial({ map: this.scienceTexture });
     this.scienceScreenMesh = new THREE.Mesh(screenGeo, screenMat);
-    this.scienceScreenMesh.position.set(0, 2.35, -5.87);
+    this.scienceScreenMesh.position.set(0, 2.35, -6.89);
     this.scene.add(this.scienceScreenMesh);
 
     // Load M100 Source Image for drawing
@@ -2565,7 +2583,7 @@ class FacilityFPSRoom {
     const hintGeo = new THREE.PlaneGeometry(2.8, 0.24);
     const hintMat = new THREE.MeshBasicMaterial({ map: hintTex });
     const hintMesh = new THREE.Mesh(hintGeo, hintMat);
-    hintMesh.position.set(0, 2.35 - (screenH / 2) - 0.12, -5.87);
+    hintMesh.position.set(0, 2.35 - (screenH / 2) - 0.12, -6.89);
     this.scene.add(hintMesh);
   }
 
@@ -3660,7 +3678,7 @@ class FacilityFPSRoom {
     this.scene.add(stripMesh);
 
     // South Wall Digital Plaque Signage
-    this.createSouthWallDigitalSign(0, 2.3, 6.96);
+    this.createSouthWallDigitalSign(0, 2.3, 6.98);
 
     // Surface Props (Facing North toward room center)
     const deskY = height + 0.04;
@@ -3669,6 +3687,15 @@ class FacilityFPSRoom {
     this.create3DResearchPapersNet(0.6, deskY, 6.1);
     this.create3DCoffeeCup(-2.3, deskY, 6.1);
     this.create3DWorkbenchZoneNet(1.8, deskY, 6.1);
+
+    // --- PHASE 02 NIO PROPS (Desk 03 - Network) ---
+    this.create3DDualScreenMonitor(0.2, deskY, 6.4, Math.PI);
+    this.create3DPenRackCircular(-1.2, deskY, 6.1);
+    this.create3DExamPad(1.2, deskY, 6.1, Math.PI - 0.15);
+    this.create3DSpreadPaperFiles(-2.0, deskY, 6.1, Math.PI + 0.2);
+    this.create3DStandUpLabChair(-0.6, 0, 4.9, 0);
+    this.loadDepartmentStlProp(2.4, deskY + 0.08, 6.1, '3D-assets/Radio dishes.stl', 0.0018, 0x06b6d4, { x: 0, y: Math.PI, z: 0 });
+
   }
 
   createSouthWallDigitalSign(posX, posY, posZ) {
@@ -3933,6 +3960,210 @@ class FacilityFPSRoom {
 
     group.position.set(x, y, z);
     this.scene.add(group);
+  }
+
+
+  // =========================================================================
+  // PHASE 02: NIO DESK REALISM PROPS (Dual Screen, Pen Racks, Exam Pads, Chairs, STL)
+  // =========================================================================
+  create3DDualScreenMonitor(x, y, z, rotY = 0) {
+    const group = new THREE.Group();
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.2 });
+    const screenFrameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 });
+
+    // Heavy cast base
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.015, 0.22), darkMat);
+    base.position.y = 0.008;
+    group.add(base);
+
+    // Center vertical post
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.38, 16), darkMat);
+    post.position.set(0, 0.19, -0.04);
+    group.add(post);
+
+    // Dual monitor crossbar
+    const crossbar = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.02, 0.02), darkMat);
+    crossbar.position.set(0, 0.32, -0.02);
+    group.add(crossbar);
+
+    // Monitor 1 (Left - angled)
+    const m1Group = new THREE.Group();
+    m1Group.position.set(-0.24, 0.32, 0);
+    m1Group.rotation.y = 0.25;
+    const m1Body = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.22, 0.016), screenFrameMat);
+    m1Group.add(m1Body);
+    const m1Screen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.32, 0.20),
+      new THREE.MeshBasicMaterial({ color: 0x0369a1 })
+    );
+    m1Screen.position.z = 0.009;
+    m1Group.add(m1Screen);
+    group.add(m1Group);
+
+    // Monitor 2 (Right - angled)
+    const m2Group = new THREE.Group();
+    m2Group.position.set(0.24, 0.32, 0);
+    m2Group.rotation.y = -0.25;
+    const m2Body = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.22, 0.016), screenFrameMat);
+    m2Group.add(m2Body);
+    const m2Screen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.32, 0.20),
+      new THREE.MeshBasicMaterial({ color: 0x047857 })
+    );
+    m2Screen.position.z = 0.009;
+    m2Group.add(m2Screen);
+    group.add(m2Group);
+
+    group.position.set(x, y, z);
+    group.rotation.y = rotY;
+    this.scene.add(group);
+  }
+
+  create3DPenRackCircular(x, y, z) {
+    const group = new THREE.Group();
+    const cupMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.9, roughness: 0.25 });
+    
+    // Cylindrical pen cup
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.042, 0.11, 24, 1, true), cupMat);
+    cup.position.y = 0.055;
+    group.add(cup);
+    const cupBottom = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.008, 24), cupMat);
+    cupBottom.position.y = 0.004;
+    group.add(cupBottom);
+
+    // Colorful pens & markers standing inside
+    const penColors = [0x2563eb, 0xdc2626, 0x16a34a, 0x000000, 0xf59e0b];
+    penColors.forEach((col, idx) => {
+      const pen = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.004, 0.004, 0.14, 12),
+        new THREE.MeshStandardMaterial({ color: col, roughness: 0.4 })
+      );
+      const angle = (idx / penColors.length) * Math.PI * 2;
+      pen.position.set(Math.cos(angle) * 0.02, 0.08, Math.sin(angle) * 0.02);
+      pen.rotation.z = (Math.random() - 0.5) * 0.25;
+      pen.rotation.x = (Math.random() - 0.5) * 0.25;
+      group.add(pen);
+    });
+
+    group.position.set(x, y, z);
+    this.scene.add(group);
+  }
+
+  create3DExamPad(x, y, z, rotY = 0) {
+    const group = new THREE.Group();
+    // Clipboard board (dark composite wood / acrylic)
+    const boardMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.6 });
+    const board = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.008, 0.32), boardMat);
+    board.position.y = 0.004;
+    group.add(board);
+
+    // Top metal clamp
+    const clampMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 });
+    const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.016, 0.035), clampMat);
+    clamp.position.set(0, 0.014, -0.135);
+    group.add(clamp);
+
+    // White paper pad
+    const paper = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.21, 0.28),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 })
+    );
+    paper.rotation.x = -Math.PI / 2;
+    paper.position.set(0, 0.009, 0.01);
+    group.add(paper);
+
+    group.position.set(x, y, z);
+    group.rotation.y = rotY;
+    this.scene.add(group);
+  }
+
+  create3DSpreadPaperFiles(x, y, z, rotY = 0) {
+    const group = new THREE.Group();
+    const paperMat1 = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.7 });
+    const paperMat2 = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 });
+
+    const p1 = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.30), paperMat1);
+    p1.rotation.x = -Math.PI / 2;
+    p1.position.set(-0.06, 0.004, 0);
+    p1.rotation.z = -0.15;
+    group.add(p1);
+
+    const p2 = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.30), paperMat2);
+    p2.rotation.x = -Math.PI / 2;
+    p2.position.set(0.08, 0.006, 0.02);
+    p2.rotation.z = 0.22;
+    group.add(p2);
+
+    group.position.set(x, y, z);
+    group.rotation.y = rotY;
+    this.scene.add(group);
+  }
+
+  create3DStandUpLabChair(x, y, z, rotY = 0) {
+    const group = new THREE.Group();
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 });
+    const fabricMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.7 });
+
+    // 5-star base
+    for (let i = 0; i < 5; i++) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.28), chromeMat);
+      const angle = (i / 5) * Math.PI * 2;
+      leg.position.set(Math.sin(angle) * 0.14, 0.04, Math.cos(angle) * 0.14);
+      leg.rotation.y = angle;
+      group.add(leg);
+    }
+
+    // Chrome central column / hydraulic piston
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.45, 16), chromeMat);
+    post.position.y = 0.26;
+    group.add(post);
+
+    // Contoured seat cushion
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.06, 0.42), fabricMat);
+    seat.position.set(0, 0.49, 0);
+    group.add(seat);
+
+    // Curved backrest upright spine
+    const spine = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.38, 0.02), chromeMat);
+    spine.position.set(0, 0.70, 0.20);
+    group.add(spine);
+
+    // Backrest cushion
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.28, 0.04), fabricMat);
+    back.position.set(0, 0.75, 0.18);
+    group.add(back);
+
+    group.position.set(x, y, z);
+    group.rotation.y = rotY;
+    this.scene.add(group);
+  }
+
+  loadDepartmentStlProp(x, y, z, stlPath, scale = 0.003, color = 0x94a3b8, rot = { x: 0, y: 0, z: 0 }) {
+    if (typeof THREE.STLLoader === 'undefined') return;
+    const loader = new THREE.STLLoader();
+    loader.load(
+      stlPath,
+      (geo) => {
+        geo.center();
+        geo.computeVertexNormals();
+        const mat = new THREE.MeshStandardMaterial({
+          color: color,
+          metalness: 0.8,
+          roughness: 0.25
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.scale.set(scale, scale, scale);
+        mesh.position.set(x, y, z);
+        mesh.rotation.set(rot.x, rot.y, rot.z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        this.scene.add(mesh);
+      },
+      undefined,
+      (err) => {
+        console.warn('Could not load department STL prop:', stlPath, err);
+      }
+    );
   }
 
 }
