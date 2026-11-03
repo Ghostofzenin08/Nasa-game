@@ -154,21 +154,28 @@ class Assembly3D {
     // Mech: Aft Hatch / Gyro Bay
     const mechMarker = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.03, 8, 24), markerMat(0x38bdf8));
     mechMarker.position.set(0, -1.2, 0.86);
-    this.sceneLeft.add(mechMarker);
     this.attachMarkers.mech = mechMarker;
 
     // Elec: Solar Drive Port
     const elecMarker = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.03, 8, 24), markerMat(0x10b981));
     elecMarker.position.set(0.85, 0, 0);
     elecMarker.rotation.y = Math.PI / 2;
-    this.sceneLeft.add(elecMarker);
     this.attachMarkers.elec = elecMarker;
 
     // Net: HGA Gimbal Mast
     const netMarker = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.03, 8, 24), markerMat(0x06b6d4));
     netMarker.position.set(0.8, 1.2, 0.6);
-    this.sceneLeft.add(netMarker);
     this.attachMarkers.net = netMarker;
+
+    if (this.hubbleModel) {
+      this.hubbleModel.add(mechMarker);
+      this.hubbleModel.add(elecMarker);
+      this.hubbleModel.add(netMarker);
+    } else {
+      this.sceneLeft.add(mechMarker);
+      this.sceneLeft.add(elecMarker);
+      this.sceneLeft.add(netMarker);
+    }
   }
 
   // --- 2. RIGHT VIEWPORT: REPAIRED SUBSYSTEM STL PART ---
@@ -359,6 +366,19 @@ class Assembly3D {
       el.classList.toggle('active', el.dataset.dept === dept);
     });
 
+    const targetAngles = { mech: 45, elec: 30, net: 60 };
+    this.targetAngle = targetAngles[dept] || 45;
+
+    const titleMap = {
+      mech: 'AFT SHROUD COVER HATCH [.STL]',
+      elec: 'SOLAR ARRAY DRIVE & WING PANEL [.STL]',
+      net: 'HIGH-GAIN ANTENNA DISH GIMBAL [.STL]'
+    };
+    const titleEl = document.getElementById('assemblyPartTitle');
+    if (titleEl && titleMap[dept]) {
+      titleEl.textContent = titleMap[dept];
+    }
+
     // Reset calibration mini-game
     this.alignmentAngle = 0;
     this.torqueValue = 0;
@@ -368,7 +388,7 @@ class Assembly3D {
 
     const alignStatus = document.getElementById('assemblyAlignStatus');
     if (alignStatus) {
-      alignStatus.textContent = 'ALIGNMENT: ±0.0° [TARGET: 45.0°]';
+      alignStatus.textContent = `ALIGNMENT: ±0.0° [TARGET: ${this.targetAngle}.0°]`;
       alignStatus.className = 'mini-game-status pending';
     }
 
@@ -394,7 +414,7 @@ class Assembly3D {
       }
     } else {
       if (alignStatus) {
-        alignStatus.textContent = `ALIGNMENT: ${this.alignmentAngle.toFixed(1)}° [SEEK 45.0°]`;
+        alignStatus.textContent = `ALIGNMENT: ${this.alignmentAngle.toFixed(1)}° [SEEK ${this.targetAngle.toFixed(1)}°]`;
         alignStatus.className = 'mini-game-status pending';
       }
       if (btnTorque) {
@@ -466,7 +486,33 @@ class Assembly3D {
   }
 
   // --- 4. RENDER LOOP & LIFECYCLE ---
+  resizeViewports() {
+    if (this.leftCanvas && this.rendererLeft && this.cameraLeft) {
+      const wrap = this.leftCanvas.parentElement;
+      const w = (wrap ? wrap.clientWidth : this.leftCanvas.clientWidth) || 480;
+      const h = (wrap ? wrap.clientHeight : this.leftCanvas.clientHeight) || 420;
+      if (w > 0 && h > 0) {
+        this.cameraLeft.aspect = w / h;
+        this.cameraLeft.updateProjectionMatrix();
+        this.rendererLeft.setSize(w, h);
+      }
+    }
+    if (this.rightCanvas && this.rendererRight && this.cameraRight) {
+      const wrap = this.rightCanvas.parentElement;
+      const w = (wrap ? wrap.clientWidth : this.rightCanvas.clientWidth) || 360;
+      const h = (wrap ? wrap.clientHeight : this.rightCanvas.clientHeight) || 320;
+      if (w > 0 && h > 0) {
+        this.cameraRight.aspect = w / h;
+        this.cameraRight.updateProjectionMatrix();
+        this.rendererRight.setSize(w, h);
+      }
+    }
+  }
+
   start() {
+    if (this.animId) return;
+    this.resizeViewports();
+
     const animate = () => {
       this.animId = requestAnimationFrame(animate);
 
@@ -500,7 +546,11 @@ class Assembly3D {
       this.container.classList.remove('hidden');
       this.container.setAttribute('aria-hidden', 'false');
     }
+    requestAnimationFrame(() => {
+      this.resizeViewports();
+    });
     this.start();
+    this.updateTelemetryUI();
   }
 
   close() {

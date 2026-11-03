@@ -1388,11 +1388,40 @@ document.addEventListener('DOMContentLoaded', () => {
     laptop_net: document.getElementById('modalLaptopMarketNet'),
     papers_net: document.getElementById('modalResearchPapersNet'),
     workbench_net: document.getElementById('modalNetworkWorkbench'),
-    debrief_net: document.getElementById('modalMissionAccomplishedNet')
+    debrief_net: document.getElementById('modalMissionAccomplishedNet'),
+
+    // Hubble Subsystem Assembly & Integration Bay (Figma Node 427:2)
+    assembly: document.getElementById('modalHubbleAssembly')
   };
 
   let electronicsWorkbenchInstance = null;
   let networkWorkbenchInstance = null;
+  let assembly3DInstance = null;
+
+  function openAssemblyModal(stageDept) {
+    playClick();
+    closeAllModals();
+    if (!window.Assembly3D) {
+      console.warn('Assembly3D class not available');
+      return;
+    }
+    if (!assembly3DInstance) {
+      assembly3DInstance = new window.Assembly3D();
+      window.assembly3DInstance = assembly3DInstance;
+    }
+    const targetModal = modals.assembly;
+    if (targetModal) {
+      targetModal.classList.remove('hidden');
+      targetModal.setAttribute('aria-hidden', 'false');
+    }
+    const dept = stageDept || (gameState.activeDept === 'electronic' ? 'elec' : (gameState.activeDept === 'network' ? 'net' : 'mech'));
+    assembly3DInstance.open();
+    if (assembly3DInstance.switchDepartment) {
+      assembly3DInstance.switchDepartment(dept);
+    }
+    showToast('GSFC Cleanroom: Hubble Subsystem Assembly & Integration Bay Active!', '🛰️');
+  }
+  window.openAssemblyModal = openAssemblyModal;
 
   function openModal(modalKey) {
     playClick();
@@ -1465,8 +1494,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (sadm3DInstance && sadm3DInstance.stopServoHum) {
       sadm3DInstance.stopServoHum();
     }
+    if (assembly3DInstance && assembly3DInstance.stop) {
+      assembly3DInstance.stop();
+    }
     Object.values(modals).forEach((m) => {
-      if (m) m.classList.add('hidden');
+      if (m) {
+        m.classList.add('hidden');
+        m.setAttribute('aria-hidden', 'true');
+      }
     });
   }
 
@@ -1596,39 +1631,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Central Hubble Space Telescope ---
     else if (type === 'hubble') {
-      if (gameState.activeDept === 'network') {
-        if (!gameState.netCheckedIn) {
-          showCenterCalmAlert("EXAMINATION NOTICE", "Check in at Desk 03 Computer Terminal to view authorized network telemetry diagnostics.", "📡");
-        } else if (!gameState.subtaskN01Complete) {
-          showCenterCalmAlert("HST DIAGNOSTICS", "High-Gain Antenna (HGA) gimbal is misaligned and coaxial coupler is degraded. Realign at Desk 03 Workbench.", "📡");
-        } else if (!gameState.subtaskN02Complete) {
-          showCenterCalmAlert("HST DIAGNOSTICS", "SI-C&DH High-Speed Fiber Bus is severed. Splicing required at Desk 03 Workbench.", "🔬");
-        } else {
-          showToast("Hubble Space Telescope: Network & communication telemetry locked to TDRSS Ku-Band! Log checkout at Desk 03.", "✅");
-        }
-      } else if (gameState.activeDept === 'electronic') {
-        if (!gameState.elecCheckedIn) {
-          showCenterCalmAlert("EXAMINATION NOTICE", "Check in at Desk 02 Computer Terminal to view authorized electrical telemetry diagnostics.", "🔭");
-        } else if (!gameState.subtaskE01Complete) {
-          showCenterCalmAlert("HST DIAGNOSTICS", "DF-224 Science Computer requires flight PCB hot-swap and ribbon lock. Proceed to Desk 02.", "⚡");
-        } else if (!gameState.subtaskE02Complete) {
-          showCenterCalmAlert("HST DIAGNOSTICS", "Fine Guidance Sensor (FGS) under-voltage (3.2V) and wave jitter. Calibrate at Desk 02 Workbench.", "📡");
-        } else if (!gameState.breakerMasterOn && (!electronicsWorkbenchInstance || !electronicsWorkbenchInstance.breakerMasterOn)) {
-          showCenterCalmAlert("HST DIAGNOSTICS", "All electronic repairs verified! Energize Master Circuit Breaker on Desk 02.", "⚡");
-        } else {
-          showToast("Hubble Space Telescope: Electronic and digital avionics fully nominal! Sign telemetry diagnostic at Desk 02.", "✅");
-        }
-      } else {
-        if (!gameState.isCheckedIn) {
-          showCenterCalmAlert("EXAMINATION NOTICE", "Check in at the Desk 01 Computer Terminal first to view authorized maintenance diagnostics.", "🔭");
-        } else if (!gameState.subtask01Complete) {
-          showCenterCalmAlert("HST DIAGNOSTICS", "Bay 2 Gyro Recess requires RSU-02 replacement. Proceed to Workbench on Desk 01.", "🔭");
-        } else if (!gameState.subtask02Complete) {
-          showCenterCalmAlert("HST DIAGNOSTICS", "Solar Array Drive hinge slipping. Service SADM latch & damper on Desk 01.", "☀️");
-        } else {
-          showToast('Hubble Space Telescope: All mechanical assemblies certified and operational! Proceed to Check-Out.', '✅');
-        }
-      }
+      const activeDept = gameState.activeDept || 'mechanical';
+      const stage = activeDept === 'electronic' ? 'elec' : (activeDept === 'network' ? 'net' : 'mech');
+      openAssemblyModal(stage);
     } else if (type === 'console') {
       showToast('Mission Computer Terminal Online: Systems nominal.', '💻');
     }
@@ -1637,7 +1642,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Close buttons on all modals
   ['btnCloseComputerModal', 'btnCloseLaptopModal', 'btnClosePapersModal', 'btnCloseWorkbenchModal', 'btnCloseDebriefModal',
    'btnCloseComputerModalElec', 'btnCloseLaptopModalElec', 'btnClosePapersModalElec', 'btnCloseElectronicsWorkbenchModal', 'btnCloseDebriefModalElec', 'btnCloseScienceCameraModal',
-   'btnCloseComputerModalNet', 'btnCloseLaptopModalNet', 'btnClosePapersModalNet', 'btnCloseNetworkWorkbenchModal', 'btnCloseDebriefModalNet'].forEach(id => {
+   'btnCloseComputerModalNet', 'btnCloseLaptopModalNet', 'btnClosePapersModalNet', 'btnCloseNetworkWorkbenchModal', 'btnCloseDebriefModalNet', 'btnCloseAssemblyModal'].forEach(id => {
     const btn = document.getElementById(id);
     if (btn) btn.addEventListener('click', closeAllModals);
   });
@@ -5114,6 +5119,36 @@ document.addEventListener('DOMContentLoaded', () => {
         updateMissionChecklistUI();
         showToast(`MISSION PROGRESS: ${sender} completed ${payload.taskId.toUpperCase()}!`, '✅');
       }
+
+      // Phase 02: Hubble Subsystem Assembly Real-Time Sync
+      if (type === 'SYNC_ASSEMBLY_STEP_COMPLETE' && payload) {
+        const d = payload.dept; // 'mech' | 'elec' | 'net'
+        if (window.assembly3DInstance) {
+          window.assembly3DInstance.assembledStages[d] = true;
+          if (window.assembly3DInstance.attachMarkers && window.assembly3DInstance.attachMarkers[d]) {
+            window.assembly3DInstance.attachMarkers[d].material.color.setHex(0x22c55e);
+          }
+          const badge = document.getElementById(`stageBadge_${d}`);
+          if (badge) {
+            badge.textContent = 'INSTALLED & CERTIFIED';
+            badge.className = 'stage-badge completed';
+          }
+          if (window.assembly3DInstance.assembledStages.mech && window.assembly3DInstance.assembledStages.elec && window.assembly3DInstance.assembledStages.net) {
+            const btnLaunch = document.getElementById('btnCertifyAndLaunch');
+            if (btnLaunch) {
+              btnLaunch.disabled = false;
+              btnLaunch.classList.remove('disabled');
+              btnLaunch.classList.add('ready');
+            }
+            const overallStatus = document.getElementById('assemblyOverallStatus');
+            if (overallStatus) {
+              overallStatus.textContent = 'ALL SUBSYSTEMS CERTIFIED // READY FOR STS-61 LAUNCH';
+              overallStatus.className = 'overall-status-ready';
+            }
+          }
+        }
+        showToast(`ASSEMBLY UPDATE: ${payload.playerName || sender} installed STAGE ${d.toUpperCase()} on Hubble!`, '🛰️');
+      }
     };
   }
 
@@ -5593,11 +5628,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
   window.syncMultiplayerAssemblyStep = function(dept) {
-    if (window.multiplayerManager && window.multiplayerManager.broadcastSyncEvent) {
-      window.multiplayerManager.broadcastSyncEvent('SYNC_ASSEMBLY_STEP_COMPLETE', {
+    if (window.multiplayerManager) {
+      const payload = {
         dept: dept,
         playerName: gameState.operatorName || gameState.elecOperatorName || gameState.netOperatorName || 'Engineer'
-      });
+      };
+      if (typeof window.multiplayerManager.broadcastSync === 'function') {
+        window.multiplayerManager.broadcastSync('SYNC_ASSEMBLY_STEP_COMPLETE', payload);
+      } else if (typeof window.multiplayerManager.broadcastSyncEvent === 'function') {
+        window.multiplayerManager.broadcastSyncEvent('SYNC_ASSEMBLY_STEP_COMPLETE', payload);
+      }
     }
   };
 
