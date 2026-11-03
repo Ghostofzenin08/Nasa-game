@@ -258,6 +258,7 @@ class NetworkWorkbench3D {
 
     // 9. Event Listeners
     this.setupEvents();
+    this.createStepTargetBeacon();
 
     // 10. Start Animation Loop
     this.animate();
@@ -1237,70 +1238,209 @@ class NetworkWorkbench3D {
   }
 
   updateInstructions() {
-    const badge = document.getElementById('netTicketBadge');
-    const title = document.getElementById('netTicketTitle');
-    const inst = document.getElementById('netTicketInstructions');
+    let msg = '';
+    let stepTitle = '';
+    let stepDesc = '';
+    let toolIndex = 1;
 
     if (this.activeTask === 'subtask01') {
-      if (badge) badge.textContent = 'ID: [SUB-TSK-N-01]';
-      if (title) title.textContent = 'HGA TRANSCEIVER & GIMBAL REALIGNMENT';
-
-      if (inst) {
-        if (!this.n01.oldCouplerLoosened) {
-          inst.textContent = 'STEP 1: Select Pneumatic RF Torque Wrench. With mode at [LOOSEN], click silver coaxial coupler on dish base.';
-        } else if (!this.n01.oldCouplerExtracted) {
-          inst.textContent = 'STEP 1: Click the loosened silver coupler to extract it from the antenna socket.';
-        } else if (!this.n01.newCouplerSeated) {
-          inst.textContent = 'STEP 1: Click replacement Gold RF Waveguide Coupler to seat into socket.';
-        } else if (!this.n01.newCouplerTorqued) {
-          inst.textContent = 'STEP 1: Toggle wrench to [TORQUE: 12 N·m] and click gold coupler to torque until confirmation beep.';
-        } else if (!this.n01.laserSightMounted) {
-          inst.textContent = 'STEP 2: Click the center feed horn tip to snap the ruby Laser Alignment Sight device into place.';
-        } else if (!this.n01.gimbalAligned) {
-          inst.textContent = 'STEP 2: Use Pitch and Yaw slider cranks to center red laser dot inside target grid crosshairs (±0.5°).';
-        } else if (!this.n01.phaseLocked) {
-          inst.textContent = 'STEP 3: Turn Phase Δφ dial on vector radar until signal dots merge, then click [CARRIER LOCK].';
-        } else {
-          inst.textContent = 'TASK COMPLETE: High-Gain Antenna realigned! KU-Band TDRSS downlink carrier fully locked.';
-        }
+      stepTitle = 'ID: [SUB-TSK-N-01] HGA TRANSCEIVER & GIMBAL REALIGNMENT';
+      if (!this.n01.oldCouplerLoosened) {
+        msg = 'PRESS [1] OR CLICK SILVER COAXIAL COUPLER TO LOOSEN (WRENCH: LOOSEN)';
+        stepDesc = 'STEP 1: Select Pneumatic RF Torque Wrench. With mode at [LOOSEN], click silver coaxial coupler on dish base.';
+        toolIndex = 1;
+      } else if (!this.n01.oldCouplerExtracted) {
+        msg = 'PRESS [1] OR CLICK LOOSENED COUPLER TO EXTRACT FROM SOCKET';
+        stepDesc = 'STEP 1: Click the loosened silver coupler to extract it from the antenna socket.';
+        toolIndex = 1;
+      } else if (!this.n01.newCouplerSeated) {
+        msg = 'PRESS [SPACE] OR CLICK REPLACEMENT GOLD RF COUPLER TO SEAT';
+        stepDesc = 'STEP 1: Click replacement Gold RF Waveguide Coupler to seat into socket.';
+        toolIndex = 6;
+      } else if (!this.n01.newCouplerTorqued) {
+        msg = 'PRESS [1] OR CLICK GOLD COUPLER TO TORQUE TO 12 N·m';
+        stepDesc = 'STEP 1: Toggle wrench to [TORQUE: 12 N·m] and click gold coupler to torque until confirmation beep.';
+        toolIndex = 1;
+      } else if (!this.n01.laserSightMounted) {
+        msg = 'PRESS [2] OR CLICK FEED HORN TIP TO MOUNT LASER SIGHT';
+        stepDesc = 'STEP 2: Click the center feed horn tip to snap the ruby Laser Alignment Sight device into place.';
+        toolIndex = 2;
+      } else if (!this.n01.gimbalAligned) {
+        msg = 'ADJUST PITCH & YAW TO CENTER RED LASER DOT IN TARGET CROSSHAIRS';
+        stepDesc = 'STEP 2: Use Pitch and Yaw slider cranks to center red laser dot inside target grid crosshairs (±0.5°).';
+        toolIndex = 2;
+      } else if (!this.n01.phaseLocked) {
+        msg = 'PRESS [3] OR TURN PHASE DIAL ON RADAR UNTIL DOTS MERGE, THEN CLICK LOCK';
+        stepDesc = 'STEP 3: Turn Phase Δφ dial on vector radar until signal dots merge, then click [CARRIER LOCK].';
+        toolIndex = 3;
+      } else {
+        msg = 'SUBTASK N-01 COMPLETE! KU-BAND TDRSS DOWNLINK CARRIER LOCKED';
+        stepDesc = 'TASK COMPLETE: High-Gain Antenna realigned! Switch to [SUB-TSK-N-02] tab at top for fiber repair.';
       }
     } else {
-      if (badge) badge.textContent = 'ID: [SUB-TSK-N-02]';
-      if (title) title.textContent = 'SI-C&DH FIBER-OPTIC BUS REPAIR';
-
-      if (inst) {
-        if (!this.n02.fiberStripped) {
-          inst.textContent = 'STEP 1: Precision Fiber Stripper. Click [STRIP BUFFER JACKET] to expose the silica glass core.';
-        } else if (!this.n02.fiberCleaved) {
-          inst.textContent = 'STEP 1: Click [CLEAVE 90° FLAT CUT] to produce an optical mirror face.';
-        } else if (!this.n02.fiberInVGrooves) {
-          inst.textContent = 'STEP 2: Click [PLACE IN V-GROOVES] to insert both fiber ends into the automated splicer clamps.';
-        } else if (!this.n02.microAligned) {
-          inst.textContent = 'STEP 2: Use microscopic D-Pad arrows to align X and Y core axes within ±3µm on the LCD screen.';
-        } else if (!this.n02.arcDischarged) {
-          inst.textContent = 'STEP 2: Click [DISCHARGE ELECTRIC ARC] to fuse the silica glass core together.';
-        } else if (!this.n02.sleeveApplied) {
-          inst.textContent = 'STEP 3: Click [APPLY THERMAL SLEEVE] to slide protective tube over the newly welded joint.';
-        } else if (!this.n02.ovenComplete) {
-          inst.textContent = 'STEP 3: Click [BAKE 3S IN HEATING OVEN] to thermally shrink and seal the joint.';
-        } else {
-          inst.textContent = 'TASK COMPLETE: SI-C&DH fiber data bus repaired! Attenuation loss < 0.02 dB.';
-        }
+      stepTitle = 'ID: [SUB-TSK-N-02] SI-C&DH FIBER-OPTIC BUS REPAIR';
+      if (!this.n02.fiberStripped) {
+        msg = 'PRESS [4] OR CLICK [STRIP BUFFER JACKET] TO EXPOSE GLASS CORE';
+        stepDesc = 'STEP 1: Precision Fiber Stripper. Click [STRIP BUFFER JACKET] to expose the silica glass core.';
+        toolIndex = 4;
+      } else if (!this.n02.fiberCleaved) {
+        msg = 'PRESS [4] OR CLICK [CLEAVE 90° FLAT CUT] FOR MIRROR FACE';
+        stepDesc = 'STEP 1: Click [CLEAVE 90° FLAT CUT] to produce an optical mirror face.';
+        toolIndex = 4;
+      } else if (!this.n02.fiberInVGrooves) {
+        msg = 'PRESS [5] OR CLICK [PLACE IN V-GROOVES] TO CLAMP FIBER ENDS';
+        stepDesc = 'STEP 2: Click [PLACE IN V-GROOVES] to insert both fiber ends into the automated splicer clamps.';
+        toolIndex = 5;
+      } else if (!this.n02.microAligned) {
+        msg = 'USE D-PAD ARROWS TO ALIGN X & Y AXES WITHIN ±3µm ON LCD SCREEN';
+        stepDesc = 'STEP 2: Use microscopic D-Pad arrows to align X and Y core axes within ±3µm on the LCD screen.';
+        toolIndex = 5;
+      } else if (!this.n02.arcDischarged) {
+        msg = 'PRESS [SPACE] OR CLICK [DISCHARGE ELECTRIC ARC] TO FUSE GLASS CORE';
+        stepDesc = 'STEP 2: Click [DISCHARGE ELECTRIC ARC] to fuse the silica glass core together.';
+        toolIndex = 5;
+      } else if (!this.n02.sleeveApplied) {
+        msg = 'PRESS [E] OR CLICK [APPLY THERMAL SLEEVE] OVER JOINT';
+        stepDesc = 'STEP 3: Click [APPLY THERMAL SLEEVE] to slide protective tube over the newly welded joint.';
+        toolIndex = 7;
+      } else if (!this.n02.ovenComplete) {
+        msg = 'PRESS [E] OR CLICK [BAKE 3S IN HEATING OVEN] TO SHRINK SLEEVE';
+        stepDesc = 'STEP 3: Click [BAKE 3S IN HEATING OVEN] to thermally shrink and seal the joint.';
+        toolIndex = 7;
+      } else {
+        msg = 'NETWORK DEPARTMENT 100% OPERATIONAL! TELEMETRY READY FOR CLEANROOM';
+        stepDesc = 'TASK COMPLETE: SI-C&DH fiber data bus repaired! Attenuation loss < 0.02 dB. Mission certified!';
       }
+    }
+
+    const banner = document.getElementById('wbNetPromptText');
+    if (banner) banner.textContent = msg;
+
+    const tEl = document.getElementById('wbNetTargetId');
+    if (tEl && stepTitle) tEl.textContent = stepTitle;
+
+    const dEl = document.getElementById('wbNetTaskDesc');
+    if (dEl && stepDesc) dEl.textContent = stepDesc;
+
+    // Legacy fallbacks
+    const badge = document.getElementById('netTicketBadge');
+    if (badge && stepTitle) badge.textContent = stepTitle;
+    const title = document.getElementById('netTicketTitle');
+    if (title && stepTitle) title.textContent = stepTitle;
+    const inst = document.getElementById('netTicketInstructions');
+    if (inst && stepDesc) inst.textContent = stepDesc;
+
+    // Highlight active footer tool tag
+    const modal = document.getElementById('modalNetworkWorkbench');
+    if (modal) {
+      const tags = modal.querySelectorAll('.wb-figma-tools .wb-figma-tag');
+      tags.forEach((tag, idx) => {
+        tag.classList.toggle('task-selected-glow', idx === (toolIndex - 1));
+      });
     }
   }
 
   // -------------------------------------------------------------------------
   // INTERACTIVE 3D RAYCASTING
   // -------------------------------------------------------------------------
+  setupFooterToolListeners() {
+    const modal = document.getElementById('modalNetworkWorkbench');
+    if (!modal) return;
+
+    const tags = modal.querySelectorAll('.wb-figma-tools .wb-figma-tag');
+    tags.forEach((tag, idx) => {
+      tag.style.cursor = 'pointer';
+      tag.addEventListener('click', (e) => {
+        e.stopPropagation();
+        tags.forEach(t => t.classList.remove('task-selected-glow'));
+        tag.classList.add('task-selected-glow');
+
+        const text = tag.textContent.trim().toUpperCase();
+        if (text.includes('WRENCH') || text.includes('[1]')) {
+          if (!this.n01.oldCouplerLoosened) this.handleSilverCouplerClick();
+          else if (!this.n01.newCouplerTorqued && this.n01.newCouplerSeated) this.handleGoldCouplerClick();
+        } else if (text.includes('LASER') || text.includes('[2]')) {
+          if (!this.n01.laserSightMounted) this.handleFeedHornClick();
+        } else if (text.includes('TRACKING') || text.includes('[3]')) {
+          this.tunePhaseAngle(15);
+        } else if (text.includes('STRIPPER') || text.includes('[4]')) {
+          if (!this.n02.fiberStripped) this.stripFiber();
+          else if (!this.n02.fiberCleaved) this.cleaveFiber();
+        } else if (text.includes('SPLICER') || text.includes('[5]')) {
+          if (!this.n02.fiberInVGrooves) this.placeFiberInVGrooves();
+          else if (!this.n02.arcDischarged) this.dischargeArc();
+        } else if (text.includes('RF COUPLER')) {
+          if (!this.n01.newCouplerSeated && this.n01.oldCouplerExtracted) this.handleGoldCouplerClick();
+        } else if (text.includes('SLEEVE')) {
+          if (!this.n02.sleeveApplied) this.applyThermalSleeve();
+          else if (!this.n02.ovenComplete) this.startOvenBake();
+        }
+      });
+    });
+  }
+
   setupEvents() {
     this.container.addEventListener('pointerdown', (e) => {
       this.onPointerDown(e);
     });
 
+    this.onKeyDown = (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+
+      if (e.code === 'Digit1' || e.key === '1') {
+        e.preventDefault();
+        if (this.activeTask === 'subtask01') {
+          if (!this.n01.oldCouplerLoosened) this.handleSilverCouplerClick();
+          else if (!this.n01.oldCouplerExtracted) this.handleSilverCouplerClick();
+          else if (!this.n01.newCouplerTorqued && this.n01.newCouplerSeated) this.handleGoldCouplerClick();
+        }
+      } else if (e.code === 'Digit2' || e.key === '2') {
+        e.preventDefault();
+        if (this.activeTask === 'subtask01') {
+          if (!this.n01.laserSightMounted) this.handleFeedHornClick();
+        }
+      } else if (e.code === 'Digit3' || e.key === '3') {
+        e.preventDefault();
+        if (this.activeTask === 'subtask01') {
+          this.tunePhaseAngle(15);
+        }
+      } else if (e.code === 'Digit4' || e.key === '4') {
+        e.preventDefault();
+        if (this.activeTask === 'subtask02') {
+          if (!this.n02.fiberStripped) this.stripFiber();
+          else if (!this.n02.fiberCleaved) this.cleaveFiber();
+        }
+      } else if (e.code === 'Digit5' || e.key === '5') {
+        e.preventDefault();
+        if (this.activeTask === 'subtask02') {
+          if (!this.n02.fiberInVGrooves) this.placeFiberInVGrooves();
+        }
+      } else if (e.code === 'Space' || e.code === 'KeyE') {
+        e.preventDefault();
+        if (this.activeTask === 'subtask01') {
+          if (!this.n01.newCouplerSeated && this.n01.oldCouplerExtracted) {
+            this.handleGoldCouplerClick();
+          } else if (this.n01.gimbalAligned && !this.n01.phaseLocked) {
+            this.lockCarrierPhase();
+          }
+        } else if (this.activeTask === 'subtask02') {
+          if (this.n02.microAligned && !this.n02.arcDischarged) {
+            this.dischargeArc();
+          } else if (this.n02.arcDischarged && !this.n02.sleeveApplied) {
+            this.applyThermalSleeve();
+          } else if (this.n02.sleeveApplied && !this.n02.ovenComplete) {
+            this.startOvenBake();
+          }
+        }
+      }
+    };
+    window.addEventListener('keydown', this.onKeyDown);
+
     window.addEventListener('resize', () => {
       this.resize();
     });
+
+    this.setupFooterToolListeners();
   }
 
   onPointerDown(e) {
@@ -1404,8 +1544,103 @@ class NetworkWorkbench3D {
   // -------------------------------------------------------------------------
   // RENDER LOOP & CLEANUP
   // -------------------------------------------------------------------------
-  animate() {
+    // -------------------------------------------------------------------------
+  // STEP TARGET HIGHLIGHTER BEACON (Pulsing Arrow & Ring on Active Component)
+  // -------------------------------------------------------------------------
+  createStepTargetBeacon() {
+    this.beaconGroup = new THREE.Group();
+
+    // Ground ring
+    const ringGeo = new THREE.RingGeometry(0.12, 0.18, 32);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0x00f0ff,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.85
+    });
+    this.beaconRing = new THREE.Mesh(ringGeo, ringMat);
+    this.beaconRing.rotation.x = -Math.PI / 2;
+    this.beaconGroup.add(this.beaconRing);
+
+    // Hovering arrow
+    const arrowGeo = new THREE.ConeGeometry(0.065, 0.16, 16);
+    const arrowMat = new THREE.MeshBasicMaterial({
+      color: 0x00f0ff,
+      transparent: true,
+      opacity: 0.95
+    });
+    this.beaconArrow = new THREE.Mesh(arrowGeo, arrowMat);
+    this.beaconArrow.rotation.x = Math.PI; // point down
+    this.beaconArrow.position.y = 0.32;
+    this.beaconGroup.add(this.beaconArrow);
+
+    this.scene.add(this.beaconGroup);
+  }
+
+  updateStepTargetBeacon(time) {
+    if (!this.beaconGroup) return;
+
+    let targetPos = null;
+    let beaconColor = 0x00f0ff;
+
+    if (this.activeTask === 'subtask01') {
+      if (!this.n01.oldCouplerLoosened || !this.n01.oldCouplerExtracted) {
+        // Coupler on HGA dish base
+        targetPos = new THREE.Vector3(0, 0.45, 0.15);
+        beaconColor = 0x38bdf8;
+      } else if (!this.n01.newCouplerSeated || !this.n01.newCouplerTorqued) {
+        // Replacement coupler socket
+        targetPos = new THREE.Vector3(0, 0.45, 0.15);
+        beaconColor = 0xfacc15;
+      } else if (!this.n01.laserSightMounted) {
+        // Feed horn tip
+        targetPos = new THREE.Vector3(0, 1.15, 0.35);
+        beaconColor = 0xef4444;
+      } else if (!this.n01.gimbalAligned) {
+        // Gimbal pitch/yaw assembly
+        targetPos = new THREE.Vector3(0, 0.65, -0.15);
+        beaconColor = 0x10b981;
+      } else if (!this.n01.phaseLocked) {
+        // Radar display station
+        targetPos = new THREE.Vector3(1.8, 0.75, -0.3);
+        beaconColor = 0x00f0ff;
+      }
+    } else if (this.activeTask === 'subtask02') {
+      if (!this.n02.fiberStripped || !this.n02.fiberCleaved) {
+        targetPos = new THREE.Vector3(-0.6, 0.35, 0.4);
+        beaconColor = 0xf59e0b;
+      } else if (!this.n02.fiberInVGrooves || !this.n02.microAligned) {
+        targetPos = new THREE.Vector3(0, 0.42, 0.1);
+        beaconColor = 0x10b981;
+      } else if (!this.n02.arcDischarged) {
+        targetPos = new THREE.Vector3(0, 0.48, 0.1);
+        beaconColor = 0x38bdf8;
+      } else if (!this.n02.sleeveApplied || !this.n02.ovenComplete) {
+        targetPos = new THREE.Vector3(0.8, 0.38, 0.25);
+        beaconColor = 0xfacc15;
+      }
+    }
+
+    if (targetPos) {
+      this.beaconGroup.visible = true;
+      this.beaconGroup.position.copy(targetPos);
+
+      const pulse = 1.0 + Math.sin(time * 5.5) * 0.22;
+      this.beaconRing.scale.set(pulse, pulse, 1.0);
+      this.beaconRing.material.color.setHex(beaconColor);
+      this.beaconRing.material.opacity = 0.5 + Math.sin(time * 5.5) * 0.4;
+
+      this.beaconArrow.position.y = 0.28 + Math.sin(time * 6.5) * 0.05;
+      this.beaconArrow.material.color.setHex(beaconColor);
+    } else {
+      this.beaconGroup.visible = false;
+    }
+  }
+
+animate() {
     this.animId = requestAnimationFrame(() => this.animate());
+    const time = performance.now() * 0.001;
+    this.updateStepTargetBeacon(time);
 
     if (this.activeTask === 'subtask01') {
       this.renderRadarScreen();
@@ -1428,6 +1663,7 @@ class NetworkWorkbench3D {
   }
 
   destroy() {
+    if (this.onKeyDown) window.removeEventListener('keydown', this.onKeyDown);
     if (this.animId) cancelAnimationFrame(this.animId);
     if (this.renderer && this.renderer.domElement) {
       this.renderer.domElement.remove();

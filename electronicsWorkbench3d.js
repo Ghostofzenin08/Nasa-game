@@ -307,8 +307,8 @@ class ElectronicsWorkbench3D {
     this.scene.background = new THREE.Color(0x07090e);
 
     this.camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-    this.camera.position.set(0, 4.8, 4.4);
-    this.camera.lookAt(0, 0.25, 0);
+    this.camera.position.set(0, 3.6, 3.4);
+    this.camera.lookAt(0, 0.30, 0.15);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.setSize(width, height);
@@ -324,6 +324,7 @@ class ElectronicsWorkbench3D {
     this.createFGSSensorModule();
     this.createMasterBreakerPanel();
     this.createGroundingWristStrap();
+    this.createStepTargetBeacon();
 
     this.setupInputEvents();
     this.setTaskView(this.activeTask);
@@ -608,19 +609,37 @@ class ElectronicsWorkbench3D {
     this.df224Group = new THREE.Group();
     this.df224Group.position.set(0, 0, 0.35);
 
-    // Main Metallic Avionic Bay Housing
-    const bayMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.85, roughness: 0.3 });
-    const shell = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.45, 1.8), bayMat);
-    shell.position.y = 0.225;
-    shell.receiveShadow = true;
-    shell.castShadow = true;
-    this.df224Group.add(shell);
+    // Main Open Avionic Card Cage Chassis (Visible Internal Motherboard Bay)
+    const bayMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.3 });
+    const cavityMat = new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.9, roughness: 0.25 });
 
-    // Gold Kapton thermal foil lining inside open cavity
-    const cavityMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.9, roughness: 0.25 });
-    const cavity = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.38, 1.3), cavityMat);
-    cavity.position.y = 0.24;
-    this.df224Group.add(cavity);
+    // Chassis Bottom Floor
+    const bottom = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.04, 1.8), bayMat);
+    bottom.position.y = 0.02;
+    this.df224Group.add(bottom);
+
+    // Chassis Back Wall
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.38, 0.06), bayMat);
+    backWall.position.set(0, 0.19, -0.87);
+    this.df224Group.add(backWall);
+
+    // Chassis Front Lip (Low profile so interior components are 100% visible)
+    const frontWall = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.14, 0.06), bayMat);
+    frontWall.position.set(0, 0.07, 0.87);
+    this.df224Group.add(frontWall);
+
+    // Chassis Left & Right Guide Walls
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.38, 1.8), bayMat);
+    leftWall.position.set(-1.17, 0.19, 0);
+    this.df224Group.add(leftWall);
+    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.38, 1.8), bayMat);
+    rightWall.position.set(1.17, 0.19, 0);
+    this.df224Group.add(rightWall);
+
+    // Gold Kapton thermal foil lining inside open cavity floor
+    const cavityFloor = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.01, 1.6), cavityMat);
+    cavityFloor.position.set(0, 0.04, 0);
+    this.df224Group.add(cavityFloor);
 
     // Motherboard backplane connector slot (where the PCB inserts)
     const slotMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
@@ -657,7 +676,7 @@ class ElectronicsWorkbench3D {
     nctx.font = '700 24px "Tektur", sans-serif';
     nctx.fillText('DF-224 CORE COMPUTER', 10, 42);
     const nameMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(nameCanvas) }));
-    nameMesh.position.set(0, 0.46, 0.91);
+    nameMesh.position.set(0, 0.07, 0.91);
     this.df224Group.add(nameMesh);
 
     this.scene.add(this.df224Group);
@@ -885,18 +904,44 @@ class ElectronicsWorkbench3D {
   // -------------------------------------------------------------------------
   createGroundingWristStrap() {
     this.strapGroup = new THREE.Group();
-    this.strapGroup.position.set(-0.95, 0.08, 0.82);
+    // Placed in clear foreground view to the left of the computer chassis
+    this.strapGroup.position.set(-1.15, 0.06, 0.45);
 
-    // Blue elastic cuff band
-    const bandMesh = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.035, 12, 24), new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.6 }));
+    // Blue elastic cuff band lying flat on the mat
+    const bandMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.4, metalness: 0.2 });
+    const bandMesh = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.038, 16, 32), bandMat);
+    bandMesh.rotation.x = Math.PI / 2;
     bandMesh.name = 'targetWristStrap';
     this.strapGroup.add(bandMesh);
     this.interactiveObjects.push(bandMesh);
+    this.models.wristStrap = bandMesh;
 
-    // Coiled grounding cable leading to bench snap
-    const cableMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.8, 8), new THREE.MeshStandardMaterial({ color: 0x3b82f6 }));
-    cableMesh.position.set(-0.2, 0, -0.4);
-    cableMesh.rotation.z = Math.PI / 4;
+    // Metallic grounding snap stud on the cuff
+    const snapMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.035, 0.035, 0.02, 16),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.95, roughness: 0.1 })
+    );
+    snapMesh.position.set(0, 0.035, 0);
+    this.strapGroup.add(snapMesh);
+
+    // Bright yellow alligator ground clip attached to the bench snap
+    const clipMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.8, roughness: 0.2 });
+    const clipMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.14), clipMat);
+    clipMesh.position.set(-0.35, 0.02, -0.4);
+    clipMesh.name = 'targetWristStrap';
+    this.strapGroup.add(clipMesh);
+    this.interactiveObjects.push(clipMesh);
+
+    // Coiled bright cyan grounding cable connecting cuff snap to clip
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.03, 0),
+      new THREE.Vector3(-0.12, 0.06, -0.15),
+      new THREE.Vector3(-0.25, 0.04, -0.28),
+      new THREE.Vector3(-0.35, 0.02, -0.4)
+    ]);
+    const cableGeo = new THREE.TubeGeometry(curve, 24, 0.016, 8, false);
+    const cableMat = new THREE.MeshStandardMaterial({ color: 0x00f0ff, roughness: 0.3 });
+    const cableMesh = new THREE.Mesh(cableGeo, cableMat);
     this.strapGroup.add(cableMesh);
 
     this.scene.add(this.strapGroup);
@@ -990,53 +1035,155 @@ class ElectronicsWorkbench3D {
   }
 
   updateInstructionBanner() {
-    const badge = document.getElementById('ticketBadge');
-    const title = document.getElementById('ticketTitle');
-    const inst = document.getElementById('ticketInstructions');
+    let msg = '';
+    let stepTitle = '';
+    let stepDesc = '';
+    let toolIndex = 1;
 
     if (this.activeTask === 'subtask01') {
-      if (badge) badge.textContent = 'ID: [SUB-TSK-E-01]';
-      if (title) title.textContent = 'DF-224 CORE COMPUTER REPAIR';
-      if (inst) {
-        if (!this.e01.wristStrapAttached) {
-          inst.textContent = 'STEP 1: Electrostatic Discharge Protocol. Click the blue Grounding Wrist Strap to attach.';
-        } else if (!this.e01.tabLeftUnlocked || !this.e01.tabRightUnlocked) {
-          inst.textContent = 'STEP 2: Precision Cable Extraction. Click both tiny gold locking tabs to unlock the ribbon.';
-        } else if (!this.e01.ribbonExtracted) {
-          inst.textContent = 'STEP 2: Drag ribbon cable backward out of the damaged board socket.';
-        } else if (!this.e01.burntPcbRemoved) {
-          inst.textContent = 'STEP 3: Clamp IC Extractor onto scorched PCB and pull upward to remove.';
-        } else if (!this.e01.newPcbSeated) {
-          inst.textContent = 'STEP 3: Click replacement PCB from tray to align with rails and seat into socket.';
-        } else if (!this.e01.ribbonReconnected) {
-          inst.textContent = 'STEP 4: Drag ribbon cable back into the newly seated board slot.';
-        } else if (!this.e01.pinsLocked) {
-          inst.textContent = 'STEP 4: Press [E] or click locking pins to secure the data harness.';
-        } else {
-          inst.textContent = 'COMPLETED: DF-224 Main Computer fully repaired and operational!';
-        }
+      if (!this.e01.wristStrapAttached) {
+        msg = 'PRESS [1] OR CLICK BLUE WRIST STRAP TO ATTACH GROUND';
+        stepTitle = 'ID: [SUB-TSK-E-01] DF-224 CORE COMPUTER REPAIR';
+        stepDesc = 'STEP 1: Electrostatic Discharge Protocol. Click the blue Grounding Wrist Strap or press [1] to equalize zero potential.';
+        toolIndex = 1;
+      } else if (!this.e01.tabLeftUnlocked) {
+        msg = 'PRESS [2] OR CLICK LEFT LOCKING PIN (GOLD TAB ON LEFT)';
+        stepTitle = 'ID: [SUB-TSK-E-01] DF-224 CORE COMPUTER REPAIR';
+        stepDesc = 'STEP 2A: Disengage Left Locking Pin. Press [2] or click the gold tab on the left of the ribbon header.';
+        toolIndex = 2;
+      } else if (!this.e01.tabRightUnlocked) {
+        msg = 'PRESS [2] OR CLICK RIGHT LOCKING PIN (GOLD TAB ON RIGHT)';
+        stepTitle = 'ID: [SUB-TSK-E-01] DF-224 CORE COMPUTER REPAIR';
+        stepDesc = 'STEP 2B: Disengage Right Locking Pin. Press [2] or click the gold tab on the right of the ribbon header.';
+        toolIndex = 2;
+      } else if (!this.e01.ribbonExtracted) {
+        msg = 'PRESS [2] OR CLICK AMBER KAPTON RIBBON CABLE TO UNSEAT';
+        stepTitle = 'ID: [SUB-TSK-E-01] DF-224 CORE COMPUTER REPAIR';
+        stepDesc = 'STEP 3: Unseat Amber Kapton Ribbon Cable. Click the cable or press [2] to extract data harness.';
+        toolIndex = 2;
+      } else if (!this.e01.burntPcbRemoved) {
+        msg = 'PRESS [3] OR CLICK BURNT FLIGHT PCB TO EXTRACT VIA IC EXTRACTOR';
+        stepTitle = 'ID: [SUB-TSK-E-01] DF-224 CORE COMPUTER REPAIR';
+        stepDesc = 'STEP 4: Remove Damaged PCB. Press [3] or click the scorched circuit board to lift it from slot.';
+        toolIndex = 3;
+      } else if (!this.e01.newPcbSeated) {
+        msg = 'CLICK CLEAN FLIGHT PCB ON RIGHT OR PRESS [SPACE] TO SEAT';
+        stepTitle = 'ID: [SUB-TSK-E-01] DF-224 CORE COMPUTER REPAIR';
+        stepDesc = 'STEP 5: Insert Replacement PCB. Click the green HST-DF224 replacement board on the right or press [Space].';
+        toolIndex = 6;
+      } else if (!this.e01.ribbonReconnected) {
+        msg = 'CLICK RIBBON CABLE OR PRESS [E] TO RE-SEAT DATA HARNESS';
+        stepTitle = 'ID: [SUB-TSK-E-01] DF-224 CORE COMPUTER REPAIR';
+        stepDesc = 'STEP 6: Re-seat Data Harness. Click the Kapton ribbon or press [E] to engage motherboard socket.';
+        toolIndex = 7;
+      } else if (!this.e01.pinsLocked) {
+        msg = 'PRESS [E] OR CLICK PINS TO ENGAGE SAFETY LOCK';
+        stepTitle = 'ID: [SUB-TSK-E-01] DF-224 CORE COMPUTER REPAIR';
+        stepDesc = 'STEP 7: Lock Safety Retainers. Press [E] or click locking tabs to seal the flight computer.';
+        toolIndex = 2;
+      } else {
+        msg = 'SUBTASK E-01 VERIFIED! PROCEED TO [SUB-TSK-E-02] FGS CALIBRATION TAB';
+        stepTitle = 'ID: [SUB-TSK-E-01] COMPLETE';
+        stepDesc = 'DF-224 Computer Repair Complete. Switch to [SUB-TSK-E-02] tab at the top to calibrate FGS sensors.';
       }
-    } else {
-      if (badge) badge.textContent = 'ID: [SUB-TSK-E-02]';
-      if (title) title.textContent = 'FINE GUIDANCE SENSOR (FGS) CALIBRATION';
-      if (inst) {
-        if (!this.e02.probeRedAttached || !this.e02.probeBlackAttached) {
-          inst.textContent = 'STEP 1: Multimeter Voltage Check. Touch Red Probe to Node A and Black Probe to Node B.';
-        } else if (!this.e02.voltageTuned) {
-          inst.textContent = 'STEP 2: Potentiometer Tuning. Rotate the adjustment screw until voltage rises to 5.0V ± 0.1V.';
-        } else if (!this.e02.waveLocked) {
-          inst.textContent = 'STEP 3: Waveform Alignment. Adjust Frequency & Amplitude knobs on Scope until yellow wave aligns with green template for 2s.';
-        } else {
-          inst.textContent = 'COMPLETED: FGS Sensor calibrated! Flip Circuit Breaker to power on.';
-        }
+    } else if (this.activeTask === 'subtask02') {
+      if (!this.e02.probeRedAttached) {
+        msg = 'PRESS [4] OR CLICK NODE A TO CONNECT RED (+) MULTIMETER PROBE';
+        stepTitle = 'ID: [SUB-TSK-E-02] FGS ELECTRONICS CALIBRATION';
+        stepDesc = 'STEP 1: Multimeter Setup. Press [4] or click the red test point (Node A) to connect positive probe.';
+        toolIndex = 4;
+      } else if (!this.e02.probeBlackAttached) {
+        msg = 'PRESS [4] OR CLICK NODE B TO CONNECT BLACK (-) PROBE';
+        stepTitle = 'ID: [SUB-TSK-E-02] FGS ELECTRONICS CALIBRATION';
+        stepDesc = 'STEP 2: Multimeter Setup. Press [4] or click the black test point (Node B) to ground the reference.';
+        toolIndex = 4;
+      } else if (!this.e02.voltageTuned) {
+        msg = 'PRESS [5] OR CLICK POTENTIOMETER SCREW TO TUNE VOLTAGE TO 5.00V';
+        stepTitle = 'ID: [SUB-TSK-E-02] FGS ELECTRONICS CALIBRATION';
+        stepDesc = 'STEP 3: Voltage Trimming. Reading 3.20V. Press [5] or click potentiometer screw until reading is 5.00V ±0.05V.';
+        toolIndex = 5;
+      } else if (!this.e02.waveLocked) {
+        msg = 'ROTATE OSCILLOSCOPE FREQ & AMP KNOBS TO PHASE-LOCK SINE WAVE';
+        stepTitle = 'ID: [SUB-TSK-E-02] FGS ELECTRONICS CALIBRATION';
+        stepDesc = 'STEP 4: Waveform Alignment. Click Frequency and Amplitude knobs on the oscilloscope until phase lock reaches 100%.';
+      } else if (!this.breakerMasterOn) {
+        msg = 'CLICK MASTER CIRCUIT BREAKER ON LEFT TO ENERGIZE TELESCOPE';
+        stepTitle = 'ID: [SUB-TSK-E-02] FGS ELECTRONICS CALIBRATION';
+        stepDesc = 'STEP 5: Power Energize. Click the master circuit breaker panel on the left to power on the telescope!';
+      } else {
+        msg = 'ELECTRONIC DEPARTMENT 100% OPERATIONAL! PROCEED TO CLEANROOM';
+        stepTitle = 'ELECTRONIC SYSTEMS NOMINAL';
+        stepDesc = 'All avionics and fine guidance sensors flight-certified. Mission ready for assembly and checkout!';
       }
+    }
+
+    const banner = document.getElementById('wbElecPromptText');
+    if (banner) banner.textContent = msg;
+
+    const tEl = document.getElementById('wbElecTargetId');
+    if (tEl && stepTitle) tEl.textContent = stepTitle;
+
+    const dEl = document.getElementById('wbElecTaskDesc');
+    if (dEl && stepDesc) dEl.textContent = stepDesc;
+
+    // Legacy fallbacks if present
+    const badge = document.getElementById('ticketBadge');
+    if (badge && stepTitle) badge.textContent = stepTitle;
+    const title = document.getElementById('ticketTitle');
+    if (title && stepTitle) title.textContent = stepTitle;
+    const inst = document.getElementById('ticketInstructions');
+    if (inst && stepDesc) inst.textContent = stepDesc;
+
+    // Highlight corresponding footer tool slot
+    const modal = document.getElementById('modalElectronicsWorkbench');
+    if (modal) {
+      const tags = modal.querySelectorAll('.wb-figma-tools .wb-figma-tag');
+      tags.forEach((tag, idx) => {
+        tag.classList.toggle('task-selected-glow', idx === (toolIndex - 1));
+      });
     }
   }
 
   // -------------------------------------------------------------------------
   // INTERACTION LOGIC (RAYCASTING & CLICKS)
   // -------------------------------------------------------------------------
-  setupInputEvents() {
+    setupFooterToolListeners() {
+    const modal = document.getElementById('modalElectronicsWorkbench');
+    if (!modal) return;
+
+    const tags = modal.querySelectorAll('.wb-figma-tools .wb-figma-tag');
+    tags.forEach((tag, idx) => {
+      tag.style.cursor = 'pointer';
+      tag.addEventListener('click', (e) => {
+        e.stopPropagation();
+        // Remove active glow from other tags, add to this
+        tags.forEach(t => t.classList.remove('task-selected-glow'));
+        tag.classList.add('task-selected-glow');
+
+        const text = tag.textContent.trim().toUpperCase();
+        if (text.includes('WRIST') || text.includes('[1]')) {
+          this.handleClickObject('targetWristStrap');
+        } else if (text.includes('TWEEZERS') || text.includes('[2]')) {
+          if (!this.e01.tabLeftUnlocked) this.unlockLeftTab();
+          else if (!this.e01.tabRightUnlocked) this.unlockRightTab();
+          else if (!this.e01.ribbonExtracted) this.extractRibbonCable();
+        } else if (text.includes('EXTRACTOR') || text.includes('[3]')) {
+          this.handleClickObject('targetBurntPcb');
+        } else if (text.includes('PROBES') || text.includes('[4]')) {
+          if (!this.e02.probeRedAttached) this.attachRedProbe();
+          else if (!this.e02.probeBlackAttached) this.attachBlackProbe();
+        } else if (text.includes('SCREWDRIVER') || text.includes('[5]')) {
+          this.tuneVoltage(0.15);
+        } else if (text.includes('FLIGHT PCB') || text.includes('PCB')) {
+          this.handleClickObject('targetNewPcb');
+        } else if (text.includes('RIBBON') || text.includes('DATA')) {
+          this.handleClickObject('targetRibbonCable');
+        }
+      });
+    });
+  }
+
+setupInputEvents() {
     const dom = this.renderer.domElement;
 
     dom.addEventListener('pointerdown', (e) => {
@@ -1067,14 +1214,74 @@ class ElectronicsWorkbench3D {
       }
     }, { passive: true });
 
-    // Keyboard [E] to lock harness or toggle breaker
-    window.addEventListener('keydown', (e) => {
-      if (e.code === 'KeyE') {
-        if (this.activeTask === 'subtask01' && this.e01.ribbonReconnected && !this.e01.pinsLocked) {
-          this.lockRibbonPins();
+    // Keyboard Shortcuts (1-5, E, Space)
+    this.onKeyDown = (e) => {
+      // Ignore if user is typing in an input
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+
+      if (e.code === 'Digit1' || e.key === '1') {
+        e.preventDefault();
+        this.handleClickObject('targetWristStrap');
+      } else if (e.code === 'Digit2' || e.key === '2') {
+        e.preventDefault();
+        if (this.activeTask === 'subtask01') {
+          if (!this.e01.wristStrapAttached) {
+            this.triggerStaticShockFailure();
+          } else if (!this.e01.tabLeftUnlocked) {
+            this.unlockLeftTab();
+          } else if (!this.e01.tabRightUnlocked) {
+            this.unlockRightTab();
+          } else if (!this.e01.ribbonExtracted) {
+            this.extractRibbonCable();
+          }
+        }
+      } else if (e.code === 'Digit3' || e.key === '3') {
+        e.preventDefault();
+        if (this.activeTask === 'subtask01') {
+          if (!this.e01.wristStrapAttached) {
+            this.triggerStaticShockFailure();
+          } else if (!this.e01.ribbonExtracted) {
+            if (window.showCenterCalmAlert) window.showCenterCalmAlert('RIBBON ATTACHED', 'Extract Kapton data ribbon first!', '⚠️');
+          } else if (!this.e01.burntPcbRemoved) {
+            this.removeBurntPCB();
+          }
+        }
+      } else if (e.code === 'Digit4' || e.key === '4') {
+        e.preventDefault();
+        if (this.activeTask === 'subtask02') {
+          if (!this.e02.probeRedAttached) {
+            this.attachRedProbe();
+          } else if (!this.e02.probeBlackAttached) {
+            this.attachBlackProbe();
+          }
+        }
+      } else if (e.code === 'Digit5' || e.key === '5') {
+        e.preventDefault();
+        if (this.activeTask === 'subtask02') {
+          this.tuneVoltage(0.15);
+        }
+      } else if (e.code === 'KeyE' || e.code === 'Space') {
+        e.preventDefault();
+        if (this.activeTask === 'subtask01') {
+          if (this.e01.burntPcbRemoved && !this.e01.newPcbSeated) {
+            this.seatNewPCB();
+          } else if (this.e01.newPcbSeated && !this.e01.ribbonReconnected) {
+            this.reconnectRibbonCable();
+          } else if (this.e01.ribbonReconnected && !this.e01.pinsLocked) {
+            this.lockRibbonPins();
+          }
+        } else if (this.activeTask === 'subtask02') {
+          if (this.e02.isComplete && !this.breakerMasterOn) {
+            if (!this.breakerCoverOpen) this.flipBreakerCover();
+            else this.flipBreakerMaster();
+          }
         }
       }
-    });
+    };
+    window.addEventListener('keydown', this.onKeyDown);
+
+    // Setup footer tool click listeners
+    this.setupFooterToolListeners();
   }
 
   handleClickObject(name) {
@@ -1461,6 +1668,7 @@ class ElectronicsWorkbench3D {
     const time = this.clock.getElapsedTime();
 
     this.updateOscilloscopeDisplay(time);
+    this.updateStepTargetBeacon(time);
     this.checkWaveformAlignment(delta);
 
     // Animate telemetry umbilical glow pulse
@@ -1516,7 +1724,7 @@ class ElectronicsWorkbench3D {
     if (this.activeTask === 'subtask01') {
       if (!this.e01.wristStrapAttached) {
         // Step 1: Grounding wrist strap
-        targetPos = new THREE.Vector3(-0.95, 0.12, 0.82);
+        targetPos = new THREE.Vector3(-1.15, 0.22, 0.45);
         beaconColor = 0x38bdf8;
       } else if (!this.e01.tabLeftUnlocked) {
         // Step 2A: Left ribbon locking tab
@@ -1664,6 +1872,7 @@ class ElectronicsWorkbench3D {
   }
 
   destroy() {
+    if (this.onKeyDown) window.removeEventListener('keydown', this.onKeyDown);
     if (this.animId) cancelAnimationFrame(this.animId);
     window.removeEventListener('resize', this.onResize);
     if (this.renderer && this.renderer.domElement && this.renderer.domElement.parentNode) {
