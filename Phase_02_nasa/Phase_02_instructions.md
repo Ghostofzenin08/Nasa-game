@@ -48,7 +48,7 @@ marketplace UI update -->
 
 
 * The marketplace UI will be update the according to the figma node (https://www.figma.com/design/QVJqkXUcwzJC97Nyvctt1S/Aws-builder-Project?node-id=419-46&t=EZXzq00hsa7lPck2-1):
-* The cards of each same instruments listed of Level 01 and level 02 and level 03 such that the level 01 instrument are disfunction after 5 min (low-medium price), level of 02  instruments are disfunction after 15 min (medium price),level of 03  instruments are disfunction after 35 min (high price)
+* The cards of each same multiple instruments listed of Level 01 and level 02 and level 03 such that the level 01 instrument are disfunction after 5 min (low-medium price), level of 02  instruments are disfunction after 15 min (medium price),level of 03  instruments are disfunction after 35 min (high price)
 * after purchasing the instruments the amount deducted in all (sync) screen where the amount are appear on each player's screen 
 * The timer of instruments are appear where the position of the frame on screen on card of frame of instrument screen 
 * the twist 2 the instruments buy only once by the player means the the player\_01 purchase the instruments then player\_02 market placed seen the   "Instrument Equipped already" but amount deducted once from budget

@@ -290,6 +290,61 @@ class ElectronicsWorkbench3D {
     osc.stop(now + 2.1);
   }
 
+  playErrorBuzz() {
+    if (this.isMuted()) return;
+    this.ensureAudio();
+    if (!this.audioCtx) return;
+    const ctx = this.audioCtx;
+    const now = ctx.currentTime;
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc1.type = 'sawtooth';
+    osc2.type = 'square';
+    osc1.frequency.setValueAtTime(110, now);
+    osc2.frequency.setValueAtTime(116, now);
+
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.linearRampToValueAtTime(0.01, now + 0.35);
+
+    osc1.connect(gain);
+    osc2.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(now + 0.35);
+    osc2.stop(now + 0.35);
+  }
+
+  showAlert(message, isError = true) {
+    const col = document.getElementById('wbElecLowerErrorCol');
+    const msg = document.getElementById('wbElecLowerErrorMsg');
+    const icon = document.getElementById('wbElecErrorIcon');
+    if (!col || !msg) return;
+
+    msg.textContent = message;
+    if (isError) {
+      col.className = 'wb-figma-error-column error shake';
+      clearTimeout(this.errorShakeTimer);
+      this.errorShakeTimer = setTimeout(() => col.classList.remove('shake'), 450);
+      if (icon) icon.textContent = '⚠️';
+      if (window.showToast) window.showToast(message, '⚠️');
+    } else {
+      col.className = 'wb-figma-error-column success';
+      if (icon) icon.textContent = '●';
+    }
+  }
+
+  hasPurchased(id) {
+    if (typeof window.hasPurchasedTool === 'function') {
+      return window.hasPurchasedTool(id);
+    }
+    const gs = window.getNasaGameState ? window.getNasaGameState() : null;
+    return !!(gs && ((gs.elecInventory && gs.elecInventory[id]) || (gs.elecPurchased && gs.elecPurchased[id])));
+  }
+
   // -------------------------------------------------------------------------
   // INITIALIZATION & SCENE SETUP
   // -------------------------------------------------------------------------
@@ -1386,7 +1441,7 @@ class ElectronicsWorkbench3D {
     `;
     this.container.appendChild(this.toolShelf);
 
-    // Wire clicks on tool shelf cards
+    // Wire clicks on tool shelf cards with strict NASA procurement verification
     const cardWrist = this.toolShelf.querySelector('#cardToolWrist');
     const cardTweezers = this.toolShelf.querySelector('#cardToolTweezers');
     const cardExtractor = this.toolShelf.querySelector('#cardToolExtractor');
@@ -1394,8 +1449,20 @@ class ElectronicsWorkbench3D {
     const cardScrewdriver = this.toolShelf.querySelector('#cardToolScrewdriver');
     const cardPcb = this.toolShelf.querySelector('#cardToolPcb');
 
-    if (cardWrist) cardWrist.onclick = () => this.handleClickObject('targetWristStrap');
+    if (cardWrist) cardWrist.onclick = () => {
+      if (!this.hasPurchased('wriststrap')) {
+        this.playErrorBuzz();
+        this.showAlert("FLIGHT TOOL LOCKED: Please purchase ESD Wrist Strap from Desk 02 Laptop first!", true);
+        return;
+      }
+      this.handleClickObject('targetWristStrap');
+    };
     if (cardTweezers) cardTweezers.onclick = () => {
+      if (!this.hasPurchased('tweezers')) {
+        this.playErrorBuzz();
+        this.showAlert("FLIGHT TOOL LOCKED: Please purchase Precision Tweezers from Desk 02 Laptop first!", true);
+        return;
+      }
       if (!this.e01.tabLeftUnlocked) {
         this.unlockLeftTab();
       } else if (!this.e01.tabRightUnlocked) {
@@ -1408,13 +1475,39 @@ class ElectronicsWorkbench3D {
         this.lockRibbonPins();
       }
     };
-    if (cardExtractor) cardExtractor.onclick = () => this.handleClickObject('targetBurntPcb');
+    if (cardExtractor) cardExtractor.onclick = () => {
+      if (!this.hasPurchased('icextractor')) {
+        this.playErrorBuzz();
+        this.showAlert("FLIGHT TOOL LOCKED: Please purchase IC Extractor from Desk 02 Laptop first!", true);
+        return;
+      }
+      this.handleClickObject('targetBurntPcb');
+    };
     if (cardProbes) cardProbes.onclick = () => {
+      if (!this.hasPurchased('probes')) {
+        this.playErrorBuzz();
+        this.showAlert("FLIGHT TOOL LOCKED: Please purchase Multimeter Probes from Desk 02 Laptop first!", true);
+        return;
+      }
       if (!this.e02.probeRedAttached) this.attachRedProbe();
       else if (!this.e02.probeBlackAttached) this.attachBlackProbe();
     };
-    if (cardScrewdriver) cardScrewdriver.onclick = () => this.tuneVoltage(0.15);
-    if (cardPcb) cardPcb.onclick = () => this.handleClickObject('targetNewPcb');
+    if (cardScrewdriver) cardScrewdriver.onclick = () => {
+      if (!this.hasPurchased('screwdriver')) {
+        this.playErrorBuzz();
+        this.showAlert("FLIGHT TOOL LOCKED: Please purchase Trimmer Screwdriver from Desk 02 Laptop first!", true);
+        return;
+      }
+      this.tuneVoltage(0.15);
+    };
+    if (cardPcb) cardPcb.onclick = () => {
+      if (!this.hasPurchased('pcb')) {
+        this.playErrorBuzz();
+        this.showAlert("FLIGHT COMPONENT MISSING: Please requisition Flight PCB from Desk 02 Laptop first!", true);
+        return;
+      }
+      this.handleClickObject('targetNewPcb');
+    };
 
     // 2. Interactive FGS Voltage Trimming Mini-Game Widget
     this.voltageTrimmerPanel = document.createElement('div');
@@ -1505,8 +1598,31 @@ class ElectronicsWorkbench3D {
       this.scopeKnobsPanel.classList.toggle('hidden', !showScope);
     }
 
-    // Highlight active tool shelf card
+    // Tool Procurement Validation & Shelf State
     if (this.toolShelf) {
+      const toolMap = [
+        { cardId: 'cardToolWrist', toolId: 'wriststrap' },
+        { cardId: 'cardToolTweezers', toolId: 'tweezers' },
+        { cardId: 'cardToolExtractor', toolId: 'icextractor' },
+        { cardId: 'cardToolProbes', toolId: 'probes' },
+        { cardId: 'cardToolScrewdriver', toolId: 'screwdriver' },
+        { cardId: 'cardToolPcb', toolId: 'pcb' }
+      ];
+
+      toolMap.forEach(({ cardId, toolId }) => {
+        const c = this.toolShelf.querySelector('#' + cardId);
+        if (!c) return;
+        const owned = this.hasPurchased(toolId);
+        c.classList.toggle('locked', !owned);
+        let tag = c.querySelector('.tool-key-tag');
+        if (!tag) {
+          tag = document.createElement('span');
+          tag.className = 'tool-key-tag';
+          c.appendChild(tag);
+        }
+        tag.textContent = owned ? 'EQUIP' : 'BUY';
+      });
+
       const cards = this.toolShelf.querySelectorAll('.wb-figma-tool-card');
       cards.forEach(c => c.classList.remove('task-selected-glow'));
 
@@ -1640,6 +1756,11 @@ setupInputEvents() {
   handleClickObject(name) {
     // 1. ESD Grounding Wrist Strap
     if (name === 'targetWristStrap') {
+      if (!this.hasPurchased('wriststrap')) {
+        this.playErrorBuzz();
+        this.showAlert("FLIGHT TOOL LOCKED: Please purchase ESD Wrist Strap from Desk 02 Laptop first!", true);
+        return;
+      }
       this.attachWristStrap();
       return;
     }
@@ -1656,18 +1777,33 @@ setupInputEvents() {
     // --- TASK 01 WORKFLOWS ---
     if (this.activeTask === 'subtask01') {
       if (name === 'tabLeft') {
+        if (!this.hasPurchased('tweezers')) {
+          this.playErrorBuzz();
+          this.showAlert("FLIGHT TOOL LOCKED: Please purchase Precision Tweezers from Desk 02 Laptop first!", true);
+          return;
+        }
         if (!this.e01.tabLeftUnlocked) {
           this.unlockLeftTab();
         } else if (this.e01.ribbonReconnected && !this.e01.pinsLocked) {
           this.lockRibbonPins();
         }
       } else if (name === 'tabRight') {
+        if (!this.hasPurchased('tweezers')) {
+          this.playErrorBuzz();
+          this.showAlert("FLIGHT TOOL LOCKED: Please purchase Precision Tweezers from Desk 02 Laptop first!", true);
+          return;
+        }
         if (!this.e01.tabRightUnlocked) {
           this.unlockRightTab();
         } else if (this.e01.ribbonReconnected && !this.e01.pinsLocked) {
           this.lockRibbonPins();
         }
       } else if (name === 'targetRibbonCable') {
+        if (!this.hasPurchased('tweezers')) {
+          this.playErrorBuzz();
+          this.showAlert("FLIGHT TOOL LOCKED: Please purchase Precision Tweezers from Desk 02 Laptop first!", true);
+          return;
+        }
         if (!this.e01.tabLeftUnlocked || !this.e01.tabRightUnlocked) {
           if (window.showCenterCalmAlert) {
             window.showCenterCalmAlert('CONNECTOR LOCKED', 'Unlock both left and right safety tabs before extracting the ribbon cable.', '🔒');
@@ -1682,6 +1818,11 @@ setupInputEvents() {
           this.lockRibbonPins();
         }
       } else if (name === 'targetBurntPcb') {
+        if (!this.hasPurchased('icextractor')) {
+          this.playErrorBuzz();
+          this.showAlert("FLIGHT TOOL LOCKED: Please purchase IC Extractor from Desk 02 Laptop first!", true);
+          return;
+        }
         if (!this.e01.ribbonExtracted) {
           if (window.showCenterCalmAlert) {
             window.showCenterCalmAlert('HARNESS ATTACHED', 'Extract the data ribbon cable first before lifting the circuit board.', '⚠️');
@@ -1690,6 +1831,11 @@ setupInputEvents() {
         }
         this.removeBurntPCB();
       } else if (name === 'targetNewPcb') {
+        if (!this.hasPurchased('pcb')) {
+          this.playErrorBuzz();
+          this.showAlert("FLIGHT COMPONENT MISSING: Please requisition Flight PCB from Desk 02 Laptop first!", true);
+          return;
+        }
         if (!this.e01.burntPcbRemoved) {
           if (window.showCenterCalmAlert) {
             window.showCenterCalmAlert('BAY OCCUPIED', 'Remove the burnt PCB from the slot before inserting replacement.', '⚠️');
@@ -1707,10 +1853,25 @@ setupInputEvents() {
     // --- TASK 02 WORKFLOWS ---
     if (this.activeTask === 'subtask02') {
       if (name === 'nodeA') {
+        if (!this.hasPurchased('probes')) {
+          this.playErrorBuzz();
+          this.showAlert("FLIGHT TOOL LOCKED: Please purchase Multimeter Probes from Desk 02 Laptop first!", true);
+          return;
+        }
         this.attachRedProbe();
       } else if (name === 'nodeB') {
+        if (!this.hasPurchased('probes')) {
+          this.playErrorBuzz();
+          this.showAlert("FLIGHT TOOL LOCKED: Please purchase Multimeter Probes from Desk 02 Laptop first!", true);
+          return;
+        }
         this.attachBlackProbe();
       } else if (name === 'potScrew') {
+        if (!this.hasPurchased('screwdriver')) {
+          this.playErrorBuzz();
+          this.showAlert("FLIGHT TOOL LOCKED: Please purchase Trimmer Screwdriver from Desk 02 Laptop first!", true);
+          return;
+        }
         if (!this.e02.probeRedAttached || !this.e02.probeBlackAttached) {
           if (window.showCenterCalmAlert) {
             window.showCenterCalmAlert('TEST LEADS REQUIRED', 'Connect multimeter probes to Node A and Node B before adjusting potentiometer.', '⚠️');

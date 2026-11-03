@@ -158,6 +158,10 @@ class NetworkWorkbench3D {
     } catch (e) {}
   }
 
+  playMotorSound(isLoosen = false) {
+    this.playPneumaticMotor(isLoosen);
+  }
+
   playTorqueClick() {
     if (this.isMuted() || !this.audioCtx) return;
     this.ensureAudio();
@@ -220,6 +224,61 @@ class NetworkWorkbench3D {
     [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
       setTimeout(() => this.playBeep(f, 0.22, 'sine'), idx * 110);
     });
+  }
+
+  playErrorBuzz() {
+    if (this.isMuted() || !this.audioCtx) return;
+    this.ensureAudio();
+    try {
+      const now = this.audioCtx.currentTime;
+      const osc1 = this.audioCtx.createOscillator();
+      const osc2 = this.audioCtx.createOscillator();
+      const gain = this.audioCtx.createGain();
+
+      osc1.type = 'sawtooth';
+      osc2.type = 'square';
+      osc1.frequency.setValueAtTime(110, now);
+      osc2.frequency.setValueAtTime(116, now);
+
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.linearRampToValueAtTime(0.0001, now + 0.35);
+
+      osc1.connect(gain);
+      osc2.connect(gain);
+      gain.connect(this.audioCtx.destination);
+
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + 0.35);
+      osc2.stop(now + 0.35);
+    } catch (e) {}
+  }
+
+  showAlert(message, isError = true) {
+    const col = document.getElementById('wbNetLowerErrorCol');
+    const msg = document.getElementById('wbNetLowerErrorMsg');
+    const icon = document.getElementById('wbNetErrorIcon');
+    if (!col || !msg) return;
+
+    msg.textContent = message;
+    if (isError) {
+      col.className = 'wb-figma-error-column error shake';
+      clearTimeout(this.errorShakeTimer);
+      this.errorShakeTimer = setTimeout(() => col.classList.remove('shake'), 450);
+      if (icon) icon.textContent = '⚠️';
+      if (window.showToast) window.showToast(message, '⚠️');
+    } else {
+      col.className = 'wb-figma-error-column success';
+      if (icon) icon.textContent = '●';
+    }
+  }
+
+  hasPurchased(id) {
+    if (typeof window.hasPurchasedTool === 'function') {
+      return window.hasPurchasedTool(id);
+    }
+    const gs = window.getNasaGameState ? window.getNasaGameState() : null;
+    return !!(gs && ((gs.netInventory && gs.netInventory[id]) || (gs.netPurchased && gs.netPurchased[id])));
   }
 
   // -------------------------------------------------------------------------
@@ -707,7 +766,7 @@ class NetworkWorkbench3D {
           <span class="gauge-unit">N·m</span>
         </div>
         <div class="gauge-hint" id="gaugeNetLiveStatus">HOLD [MOUSE or SPACE] &amp; RELEASE IN GREEN ZONE (12 N·m)</div>
-        <button type="button" class="gauge-torque-btn" id="btnGaugeNetHoldTorque">⚡ HOLD TO TORQUE [12 N·m]</button>
+        <button type="button" class="gauge-torque-btn" id="btnGaugeNetHoldTorque">⚡ HOLD TO TORQUE [SPACE / CLICK]</button>
       </div>
     `;
     this.container.appendChild(this.ui.circularGauge);
@@ -949,7 +1008,7 @@ class NetworkWorkbench3D {
     if (bSleeve) bSleeve.onclick = () => this.applyThermalSleeve();
     if (bBake) bBake.onclick = () => this.startOvenBake();
 
-    // Tool Shelf Clicks
+    // Tool Shelf Clicks with strict NASA procurement verification
     const cWrench = this.ui.toolShelf.querySelector('#cardToolWrench');
     const cLaser = this.ui.toolShelf.querySelector('#cardToolLaser');
     const cStripper = this.ui.toolShelf.querySelector('#cardToolStripper');
@@ -957,16 +1016,45 @@ class NetworkWorkbench3D {
     const cSplicer = this.ui.toolShelf.querySelector('#cardToolSplicer');
 
     if (cWrench) cWrench.onclick = () => {
+      if (!this.hasPurchased('rf_wrench')) {
+        this.playErrorBuzz();
+        this.showAlert("FLIGHT TOOL LOCKED: Please purchase RF Torque Wrench from Desk 03 Laptop first!", true);
+        return;
+      }
       if (!this.n01.oldCouplerLoosened || !this.n01.oldCouplerExtracted) this.handleSilverCouplerClick();
       else if (this.n01.newCouplerSeated && !this.n01.newCouplerTorqued) this.startTorqueGauge();
     };
-    if (cLaser) cLaser.onclick = () => this.handleFeedHornClick();
+    if (cLaser) cLaser.onclick = () => {
+      if (!this.hasPurchased('laser_sight')) {
+        this.playErrorBuzz();
+        this.showAlert("FLIGHT TOOL LOCKED: Please purchase Laser Alignment Sight from Desk 03 Laptop first!", true);
+        return;
+      }
+      this.handleFeedHornClick();
+    };
     if (cStripper) cStripper.onclick = () => {
+      if (!this.hasPurchased('fiber_stripper')) {
+        this.playErrorBuzz();
+        this.showAlert("FLIGHT TOOL LOCKED: Please purchase Precision Fiber Stripper from Desk 03 Laptop first!", true);
+        return;
+      }
       if (!this.n02.fiberStripped) this.stripFiber();
       else if (!this.n02.fiberCleaved) this.cleaveFiber();
     };
-    if (cCoupler) cCoupler.onclick = () => this.handleGoldCouplerClick();
+    if (cCoupler) cCoupler.onclick = () => {
+      if (!this.hasPurchased('coupler')) {
+        this.playErrorBuzz();
+        this.showAlert("FLIGHT COMPONENT MISSING: Please requisition Gold RF Coupler from Desk 03 Laptop first!", true);
+        return;
+      }
+      this.handleGoldCouplerClick();
+    };
     if (cSplicer) cSplicer.onclick = () => {
+      if (!this.hasPurchased('splice_module')) {
+        this.playErrorBuzz();
+        this.showAlert("FLIGHT TOOL LOCKED: Please requisition Fusion Splice Module from Desk 03 Laptop first!", true);
+        return;
+      }
       if (!this.n02.fiberInVGrooves) this.placeFiberInVGrooves();
       else if (!this.n02.arcDischarged) this.dischargeArc();
       else if (!this.n02.sleeveApplied) this.applyThermalSleeve();
@@ -988,12 +1076,44 @@ class NetworkWorkbench3D {
       this.ui.gaugeBtn.addEventListener('pointercancel', (e) => {
         this.finishHoldingTorque(e);
       });
+      this.ui.gaugeBtn.addEventListener('pointerleave', (e) => {
+        if (this.n01 && this.n01.isHoldingTorque) {
+          this.finishHoldingTorque(e);
+        }
+      });
+    }
+
+    if (this.ui.circularGauge) {
+      this.ui.circularGauge.addEventListener('pointerdown', (e) => {
+        if (e.target === this.ui.gaugeClose || (this.ui.gaugeClose && this.ui.gaugeClose.contains(e.target))) return;
+        if (e.target === this.ui.gaugeBtn) return;
+        e.stopPropagation();
+        e.preventDefault();
+        this.startHoldingTorque(e);
+      });
+      this.ui.circularGauge.addEventListener('pointerup', (e) => {
+        if (e.target === this.ui.gaugeClose) return;
+        if (e.target === this.ui.gaugeBtn) return;
+        e.stopPropagation();
+        e.preventDefault();
+        this.finishHoldingTorque(e);
+      });
     }
 
     // Window-level release safety so releasing anywhere outside button is captured
     window.addEventListener('pointerup', (e) => {
       if (this.n01 && this.n01.isHoldingTorque) {
         this.finishHoldingTorque(e);
+      }
+    });
+    window.addEventListener('pointercancel', (e) => {
+      if (this.n01 && this.n01.isHoldingTorque) {
+        this.finishHoldingTorque(e);
+      }
+    });
+    window.addEventListener('blur', () => {
+      if (this.n01 && this.n01.isHoldingTorque) {
+        this.finishHoldingTorque();
       }
     });
 
@@ -1144,6 +1264,30 @@ class NetworkWorkbench3D {
 
   updateToolShelf() {
     if (!this.ui.toolShelf) return;
+
+    // Strict procurement check & BUY badge toggling
+    const toolMap = [
+      { cardId: 'cardToolWrench', toolId: 'rf_wrench' },
+      { cardId: 'cardToolLaser', toolId: 'laser_sight' },
+      { cardId: 'cardToolStripper', toolId: 'fiber_stripper' },
+      { cardId: 'cardToolCoupler', toolId: 'coupler' },
+      { cardId: 'cardToolSplicer', toolId: 'splice_module' }
+    ];
+
+    toolMap.forEach(({ cardId, toolId }) => {
+      const c = this.ui.toolShelf.querySelector('#' + cardId);
+      if (!c) return;
+      const owned = this.hasPurchased(toolId);
+      c.classList.toggle('locked', !owned);
+      let tag = c.querySelector('.tool-key-tag');
+      if (!tag) {
+        tag = document.createElement('span');
+        tag.className = 'tool-key-tag';
+        c.appendChild(tag);
+      }
+      tag.textContent = owned ? 'EQUIP' : 'BUY';
+    });
+
     const cards = this.ui.toolShelf.querySelectorAll('.wb-figma-tool-card');
     cards.forEach(c => c.classList.remove('task-selected-glow'));
 
@@ -1175,6 +1319,11 @@ class NetworkWorkbench3D {
   // ACTION METHODS & PHYSICS
   // -------------------------------------------------------------------------
   handleSilverCouplerClick() {
+    if (!this.hasPurchased('rf_wrench')) {
+      this.playErrorBuzz();
+      this.showAlert("FLIGHT TOOL LOCKED: Please purchase RF Torque Wrench from Desk 03 Laptop first!", true);
+      return;
+    }
     if (!this.n01.oldCouplerLoosened) {
       if (this.n01.wrenchMode === 'loosen') {
         this.n01.oldCouplerLoosened = true;
@@ -1199,6 +1348,11 @@ class NetworkWorkbench3D {
   }
 
   handleGoldCouplerClick() {
+    if (!this.hasPurchased('coupler')) {
+      this.playErrorBuzz();
+      this.showAlert("FLIGHT COMPONENT MISSING: Please requisition Gold RF Coupler from Desk 03 Laptop first!", true);
+      return;
+    }
     if (!this.n01.oldCouplerExtracted) {
       if (window.showCenterCalmAlert) {
         window.showCenterCalmAlert('COUPLER SEAT BLOCKED', 'Extract cracked silver coupler before inserting new waveguide!', '⚠️');
@@ -1216,6 +1370,11 @@ class NetworkWorkbench3D {
   }
 
   openTorqueGauge() {
+    if (!this.hasPurchased('rf_wrench')) {
+      this.playErrorBuzz();
+      this.showAlert("FLIGHT TOOL LOCKED: Please purchase RF Torque Wrench from Desk 03 Laptop first!", true);
+      return;
+    }
     if (!this.n01.newCouplerSeated || this.n01.newCouplerTorqued) return;
     if (this.ui.circularGauge) {
       this.ui.circularGauge.classList.remove('hidden');
@@ -1235,6 +1394,11 @@ class NetworkWorkbench3D {
   }
 
   startHoldingTorque(e) {
+    if (!this.hasPurchased('rf_wrench')) {
+      this.playErrorBuzz();
+      this.showAlert("FLIGHT TOOL LOCKED: Please purchase RF Torque Wrench from Desk 03 Laptop first!", true);
+      return;
+    }
     if (!this.n01.newCouplerSeated || this.n01.newCouplerTorqued) return;
     if (e && e.pointerId && e.target && e.target.setPointerCapture) {
       try { e.target.setPointerCapture(e.pointerId); } catch(err) {}
@@ -1243,7 +1407,7 @@ class NetworkWorkbench3D {
     this.n01.torqueHoldStartTime = performance.now();
     this.n01.torqueValue = 0.0;
     this.n01.hasPlayedSweetSpotTone = false;
-    this.playMotorSound(false);
+    this.playPneumaticMotor(false);
   }
 
   finishHoldingTorque(e) {
@@ -1323,6 +1487,11 @@ class NetworkWorkbench3D {
 
   handleFeedHornClick() {
     if (this.n01Step !== 2) return;
+    if (!this.hasPurchased('laser_sight')) {
+      this.playErrorBuzz();
+      this.showAlert("FLIGHT TOOL LOCKED: Please purchase Laser Alignment Sight from Desk 03 Laptop first!", true);
+      return;
+    }
     this.n01.laserSightMounted = true;
     this.playBeep(2100, 0.18);
 
@@ -1387,6 +1556,11 @@ class NetworkWorkbench3D {
 
   // --- SUBTASK 02 METHODS ---
   stripFiber() {
+    if (!this.hasPurchased('fiber_stripper')) {
+      this.playErrorBuzz();
+      this.showAlert("FLIGHT TOOL LOCKED: Please purchase Precision Fiber Stripper from Desk 03 Laptop first!", true);
+      return;
+    }
     if (this.n02.fiberStripped) return;
     this.n02.fiberStripped = true;
     this.playTorqueClick();
@@ -1396,6 +1570,11 @@ class NetworkWorkbench3D {
   }
 
   cleaveFiber() {
+    if (!this.hasPurchased('fiber_stripper')) {
+      this.playErrorBuzz();
+      this.showAlert("FLIGHT TOOL LOCKED: Please purchase Precision Fiber Stripper from Desk 03 Laptop first!", true);
+      return;
+    }
     if (!this.n02.fiberStripped || this.n02.fiberCleaved) return;
     this.n02.fiberCleaved = true;
     this.playBeep(2100, 0.08, 'triangle');
@@ -1407,6 +1586,11 @@ class NetworkWorkbench3D {
   }
 
   placeFiberInVGrooves() {
+    if (!this.hasPurchased('splice_module')) {
+      this.playErrorBuzz();
+      this.showAlert("FLIGHT TOOL LOCKED: Please requisition Fusion Splice Module from Desk 03 Laptop first!", true);
+      return;
+    }
     if (!this.n02.fiberCleaved || this.n02.fiberInVGrooves) return;
     this.n02.fiberInVGrooves = true;
     this.playTorqueClick();
@@ -1425,6 +1609,11 @@ class NetworkWorkbench3D {
   }
 
   dischargeArc() {
+    if (!this.hasPurchased('splice_module')) {
+      this.playErrorBuzz();
+      this.showAlert("FLIGHT TOOL LOCKED: Please requisition Fusion Splice Module from Desk 03 Laptop first!", true);
+      return;
+    }
     if (!this.n02.microAligned || this.n02.arcDischarged) return;
     this.n02.arcDischarged = true;
     this.playArcDischarge();
@@ -1441,6 +1630,11 @@ class NetworkWorkbench3D {
   }
 
   applyThermalSleeve() {
+    if (!this.hasPurchased('splice_module')) {
+      this.playErrorBuzz();
+      this.showAlert("FLIGHT TOOL LOCKED: Please requisition Fusion Splice Module from Desk 03 Laptop first!", true);
+      return;
+    }
     if (!this.n02.arcDischarged || this.n02.sleeveApplied) return;
     this.n02.sleeveApplied = true;
     this.playTorqueClick();
@@ -1449,6 +1643,11 @@ class NetworkWorkbench3D {
   }
 
   startOvenBake() {
+    if (!this.hasPurchased('splice_module')) {
+      this.playErrorBuzz();
+      this.showAlert("FLIGHT TOOL LOCKED: Please requisition Fusion Splice Module from Desk 03 Laptop first!", true);
+      return;
+    }
     if (!this.n02.sleeveApplied || this.n02.ovenTimerRunning || this.n02.ovenComplete) return;
     this.n02.ovenTimerRunning = true;
     let t = 3;

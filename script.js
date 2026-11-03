@@ -1501,10 +1501,6 @@ document.addEventListener('DOMContentLoaded', () => {
         updateMissionChecklistUI();
         showToast(`Desk 01 Check-In Authorized for ${gameState.operatorName}!`, '⚙️');
       }
-      ['pgt', 'pins', 'gyro', 'sadm', 'damper', 'hex'].forEach(t => {
-        gameState.purchased[t] = true;
-        gameState.inventory[t] = true;
-      });
       openModal('workbench');
     } else if (type === 'coffee') {
       showToast('Hot Coffee. Essential fuel for NASA aerospace apprentices. (NIO)', '☕');
@@ -1543,14 +1539,7 @@ document.addEventListener('DOMContentLoaded', () => {
         showToast(`Desk 02 Check-In Authorized for ${gameState.elecOperatorName}!`, '⚡');
       }
 
-      // Ensure all electrical flight tools and components are available in player's flight inventory
-      const requiredTools = ['wriststrap', 'tweezers', 'icextractor', 'probes', 'screwdriver', 'pcb', 'ribbon'];
-      requiredTools.forEach(t => {
-        gameState.elecPurchased[t] = true;
-        gameState.elecInventory[t] = true;
-      });
-
-      // Open the workbench immediately
+      // Open the workbench immediately (strict procurement check enforced inside 3D workbench)
       openModal('workbench_elec');
       showToast('Desk 02 Electronics Workbench Active: DF-224 Flight Board Ready!', '⚡');
     }
@@ -1585,11 +1574,6 @@ document.addEventListener('DOMContentLoaded', () => {
         updateMissionChecklistUI();
         showToast(`Desk 03 Check-In Authorized for ${gameState.netOperatorName}!`, '📡');
       }
-      const requiredNetTools = ['rf_wrench', 'laser_sight', 'fiber_stripper', 'coupler', 'splice_module'];
-      requiredNetTools.forEach(t => {
-        gameState.netPurchased[t] = true;
-        gameState.netInventory[t] = true;
-      });
       openModal('workbench_net');
       showToast('Desk 03 Network Workbench Active: HGA Rig & Splicer Ready!', '📡');
     }
