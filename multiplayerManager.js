@@ -241,6 +241,28 @@ class MultiplayerManager {
     this.sendChat(JSON.stringify(packet));
   }
 
+  // Phase 02: Sync Tool Purchase & Single-Equip Lock ("Instrument Equipped already")
+  syncToolPurchase(itemId, tier, price, durationSec, dept, newBudget) {
+    this.broadcastSync('SYNC_TOOL_PURCHASE', {
+      itemId,
+      tier,
+      price,
+      durationSec,
+      dept: dept || 'mechanical',
+      newBudget,
+      purchasedBy: this.localPlayerName
+    });
+  }
+
+  // Phase 02: Sync Tool Release/Drop (Frees up for other players)
+  syncToolRelease(itemId, dept) {
+    this.broadcastSync('SYNC_TOOL_RELEASE', {
+      itemId,
+      dept: dept || 'mechanical',
+      releasedBy: this.localPlayerName
+    });
+  }
+
   // Sync Shared Mission Budget
   syncBudget(newBudget, item, dept) {
     this.broadcastSync('SYNC_BUDGET', {

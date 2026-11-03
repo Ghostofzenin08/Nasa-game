@@ -6998,3 +6998,155 @@ html, body {
   pointer-events: auto;
   max-width: 480px;
 }
+
+
+/* =========================================================================
+   PHASE 02: TIERED INSTRUMENTS & HUD FRAME DURATION TIMERS
+   ========================================================================= */
+.tier-selector-group {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0;
+  width: 100%;
+}
+
+.tier-pill-btn {
+  flex: 1;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  color: #94a3b8;
+  font-family: var(--font-family-base, 'Rajdhani', sans-serif);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 5px 2px;
+  cursor: pointer;
+  border-radius: 4px;
+  text-align: center;
+  transition: all 0.15s ease;
+  line-height: 1.2;
+}
+
+.tier-pill-btn:hover {
+  border-color: #38bdf8;
+  color: #ffffff;
+  background: rgba(56, 189, 248, 0.15);
+}
+
+.tier-pill-btn.active {
+  background: #38bdf8;
+  border-color: #38bdf8;
+  color: #020617;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+  font-weight: 800;
+}
+
+.tier-pill-btn .tier-lvl {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0.5px;
+}
+
+.tier-pill-btn .tier-dur {
+  display: block;
+  font-size: 11px;
+}
+
+.tier-pill-btn .tier-cost {
+  display: block;
+  font-size: 9px;
+  opacity: 0.85;
+}
+
+/* Marketplace Occupied / Locked Tag ("Instrument Equipped already") */
+.market-occupied-tag {
+  display: block;
+  width: 100%;
+  text-align: center;
+  padding: 8px 10px;
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px dashed #ef4444;
+  color: #fca5a5;
+  font-family: var(--font-family-base, 'Rajdhani', sans-serif);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  border-radius: 4px;
+}
+
+/* HUD Frame Active Countdown Timers */
+.frame-slot-timer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+  margin-top: 4px;
+  padding: 2px 4px;
+  background: rgba(2, 6, 23, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 3px;
+  font-family: 'Share Tech Mono', monospace, monospace;
+}
+
+.frame-slot-timer .timer-tier-tag {
+  font-size: 9px;
+  font-weight: 800;
+  padding: 1px 3px;
+  border-radius: 2px;
+  background: #38bdf8;
+  color: #020617;
+}
+
+.frame-slot-timer .timer-countdown {
+  font-size: 11px;
+  font-weight: 700;
+  color: #10b981;
+}
+
+.frame-slot-timer.critical-pulse .timer-countdown {
+  color: #ef4444;
+  animation: timerPulse 0.8s infinite alternate;
+}
+
+.frame-slot-timer.expired {
+  background: rgba(239, 68, 68, 0.25);
+  border-color: #ef4444;
+}
+
+.frame-slot-timer.expired .timer-countdown {
+  color: #f87171;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.frame-slot-durability-track {
+  width: 100%;
+  height: 3px;
+  background: rgba(148, 163, 184, 0.2);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 3px;
+}
+
+.frame-slot-durability-fill {
+  height: 100%;
+  background: #10b981;
+  transition: width 0.3s ease, background-color 0.3s ease;
+}
+
+.frame-slot-item.dysfunctional {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.6) !important;
+  animation: slotShake 0.4s ease;
+}
+
+@keyframes timerPulse {
+  from { opacity: 0.4; }
+  to { opacity: 1; }
+}
+
+@keyframes slotShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
+}

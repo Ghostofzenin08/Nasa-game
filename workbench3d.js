@@ -971,7 +971,7 @@ class Workbench3D {
 
     if (cardPgt) {
       cardPgt.addEventListener('click', () => {
-        const hasPgt = (typeof window.hasPurchasedTool === 'function') ? window.hasPurchasedTool('pgt') : true;
+        const hasPgt = (typeof window.isToolOperational === 'function') ? window.isToolOperational('pgt') : ((typeof window.hasPurchasedTool === 'function') ? window.hasPurchasedTool('pgt') : true);
         if (!hasPgt) {
           this.showAlert("Warning : Please purchase PGT Wrench from Laptop Marketplace first!", true);
           this.playErrorBuzz();
@@ -983,7 +983,7 @@ class Workbench3D {
 
     if (cardPins) {
       cardPins.addEventListener('click', () => {
-        const hasPins = (typeof window.hasPurchasedTool === 'function') ? window.hasPurchasedTool('pins') : true;
+        const hasPins = (typeof window.isToolOperational === 'function') ? window.isToolOperational('pins') : ((typeof window.hasPurchasedTool === 'function') ? window.hasPurchasedTool('pins') : true);
         if (!hasPins) {
           this.showAlert("Warning : Please purchase Alignment Guide Pins from Laptop Marketplace first!", true);
           this.playErrorBuzz();

@@ -338,6 +338,9 @@ class ElectronicsWorkbench3D {
   }
 
   hasPurchased(id) {
+    if (typeof window.isToolOperational === 'function') {
+      return window.isToolOperational(id);
+    }
     if (typeof window.hasPurchasedTool === 'function') {
       return window.hasPurchasedTool(id);
     }

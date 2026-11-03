@@ -525,7 +525,9 @@ document.addEventListener('DOMContentLoaded', () => {
     hasEnteredFacility: false,
 
     // Phase 02: Tiered Tool Durability & Room Lock State
-    toolTimers: {}, // { [toolId]: { expiresAt, durationSec, tier, name } }
+    toolTimers: {}, // { [toolId]: { expiresAt, durationSec, tier, name, dept } }
+    toolDysfunctional: {}, // { [toolId]: boolean }
+    roomEquippedTools: {}, // { [toolId]: { equippedBy, tier, expiresAt } }
     roomEquippedTools: {}, // { [toolId]: { equippedBy, tier, expiresAt } }
 
     activeDept: 'electronic', // Default to Electronic Department as per user request
@@ -603,6 +605,15 @@ document.addEventListener('DOMContentLoaded', () => {
     downlinkDataRate: 4.096
   };
   window.getNasaGameState = () => gameState;
+    window.isToolOperational = (toolId) => {
+    if (!window.hasPurchasedTool(toolId)) return false;
+    const norm = toolId === 'clip' ? 'damper' : toolId;
+    if (gameState.toolDysfunctional && (gameState.toolDysfunctional[toolId] || gameState.toolDysfunctional[norm])) {
+      return false;
+    }
+    return true;
+  };
+
   window.hasPurchasedTool = (toolId) => {
     const id = toolId === 'clip' ? 'damper' : toolId;
     return !!(
@@ -2343,12 +2354,46 @@ document.addEventListener('DOMContentLoaded', () => {
 
   
   // PHASE 02: TIERED INSTRUMENTS (Level 1 = 5m, Level 2 = 15m, Level 3 = 35m)
+  // PHASE 02: TIERED INSTRUMENTS (Level 1 = 5m, Level 2 = 15m, Level 3 = 35m)
   const TOOL_TIERS = {
-    1: { name: 'Level 01 (Economy)', durationSec: 300, priceMultiplier: 0.35, label: 'LVL 1 [5 Min]' },
-    2: { name: 'Level 02 (Aerospace)', durationSec: 900, priceMultiplier: 0.65, label: 'LVL 2 [15 Min]' },
-    3: { name: 'Level 03 (NASA Flight)', durationSec: 2100, priceMultiplier: 1.0, label: 'LVL 3 [35 Min]' }
+    1: { level: 1, name: 'Level 01', subtitle: 'Economy', durationSec: 300, priceMultiplier: 0.40, label: 'LVL 1 [5m]' },
+    2: { level: 2, name: 'Level 02', subtitle: 'Aerospace', durationSec: 900, priceMultiplier: 0.70, label: 'LVL 2 [15m]' },
+    3: { level: 3, name: 'Level 03', subtitle: 'NASA Flight', durationSec: 2100, priceMultiplier: 1.00, label: 'LVL 3 [35m]' }
   };
   const selectedToolTiers = {}; // { [toolId]: 1 | 2 | 3 }
+
+  function getToolTier(toolId) {
+    return selectedToolTiers[toolId] || 2;
+  }
+  function setToolTier(toolId, tier) {
+    selectedToolTiers[toolId] = tier;
+  }
+  
+  function buildTierSelectorHtml(item, isPurchased, isEquippedByOther) {
+    const curTier = getToolTier(item.id);
+    return `
+      <div class="tier-selector-group">
+        ${[1, 2, 3].map(lvl => {
+          const t = TOOL_TIERS[lvl];
+          const p = calculateTierPrice(item.price, lvl);
+          const activeClass = curTier === lvl ? 'active' : '';
+          const disabledAttr = (isPurchased || isEquippedByOther) ? 'disabled' : '';
+          return `
+            <button type="button" class="tier-pill-btn ${activeClass}" data-tier="${lvl}" data-id="${item.id}" ${disabledAttr}>
+              <span class="tier-lvl">${t.name}</span>
+              <span class="tier-dur">${t.durationSec / 60}m</span>
+              <span class="tier-cost">${p.toLocaleString()}</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  function calculateTierPrice(basePrice, tier) {
+    const mult = TOOL_TIERS[tier]?.priceMultiplier || 1.0;
+    return Math.round(basePrice * mult);
+  }
 
   const marketCatalog = [
     {
@@ -2640,9 +2685,37 @@ document.addEventListener('DOMContentLoaded', () => {
       slotEl.setAttribute('data-id', item.id);
       slotEl.title = `${item.name} (Click or press [R] to drop)`;
 
+      const timer = gameState.toolTimers && gameState.toolTimers[item.id];
+      let timerHtml = '';
+      let isDysfunctional = !!(gameState.toolDysfunctional && gameState.toolDysfunctional[item.id]);
+
+      if (timer && timer.expiresAt) {
+        const remSec = Math.max(0, Math.floor((timer.expiresAt - Date.now()) / 1000));
+        const m = Math.floor(remSec / 60).toString().padStart(2, '0');
+        const s = (remSec % 60).toString().padStart(2, '0');
+        const pct = Math.max(0, Math.min(100, (remSec / (timer.durationSec || 300)) * 100));
+        const barColor = remSec > 60 ? '#10b981' : (remSec > 15 ? '#f59e0b' : '#ef4444');
+        if (remSec === 0) isDysfunctional = true;
+
+        timerHtml = `
+          <div class="frame-slot-timer ${remSec <= 30 && remSec > 0 ? 'critical-pulse' : ''} ${remSec === 0 ? 'expired' : ''}">
+            <span class="timer-tier-tag">L${timer.tier || 1}</span>
+            <span class="timer-countdown" id="timerCount_${item.id}">${remSec > 0 ? `${m}:${s}` : 'EXPIRED'}</span>
+          </div>
+          <div class="frame-slot-durability-track">
+            <div class="frame-slot-durability-fill" id="timerFill_${item.id}" style="width: ${pct}%; background: ${barColor};"></div>
+          </div>
+        `;
+      }
+
+      if (isDysfunctional) {
+        slotEl.classList.add('dysfunctional');
+      }
+
       slotEl.innerHTML = `
         <img src="${item.image}" alt="${item.name}" class="slot-tool-img">
         <span class="slot-key-label">${item.keyLabel}</span>
+        ${timerHtml}
       `;
 
       // Click on tool drops it
@@ -2765,17 +2838,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- BUY MARKET ITEM ACTION (MECH) ---
   function buyMarketItem(item) {
-    if (gameState.budget < item.price) {
-      alert(`Requisition Denied: Insufficient budget for ${item.name}. Remaining: $${gameState.budget.toLocaleString()}`);
+    const curTier = getToolTier(item.id);
+    const tierPrice = calculateTierPrice(item.price, curTier);
+    const durationSec = TOOL_TIERS[curTier].durationSec;
+
+    if (gameState.budget < tierPrice) {
+      alert(`Requisition Denied: Insufficient budget for ${item.name} (${TOOL_TIERS[curTier].name}). Price: ${tierPrice.toLocaleString()}, Remaining: ${gameState.budget.toLocaleString()}`);
       return;
     }
 
     playClick();
     playRadioBeep(980, 0.1, 'sine');
 
-    gameState.budget -= item.price;
+    gameState.budget -= tierPrice;
     gameState.purchased[item.id] = true;
-    if (window.multiplayerManager?.syncBudget) {
+    gameState.toolTimers[item.id] = {
+      tier: curTier,
+      durationSec: durationSec,
+      expiresAt: Date.now() + durationSec * 1000,
+      name: item.shortName || item.name,
+      dept: 'mechanical'
+    };
+    if (gameState.toolDysfunctional) delete gameState.toolDysfunctional[item.id];
+
+    if (window.multiplayerManager?.syncToolPurchase) {
+      window.multiplayerManager.syncToolPurchase(item.id, curTier, tierPrice, durationSec, 'mechanical', gameState.budget);
+    } else if (window.multiplayerManager?.syncBudget) {
       window.multiplayerManager.syncBudget(gameState.budget, item, 'mechanical');
     }
 
@@ -2797,17 +2885,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- BUY MARKET ITEM ACTION (ELEC) ---
   function buyMarketItemElec(item) {
-    if (gameState.budget < item.price) {
-      alert(`Requisition Denied: Insufficient budget for ${item.name}. Remaining: $${gameState.budget.toLocaleString()}`);
+    const curTier = getToolTier(item.id);
+    const tierPrice = calculateTierPrice(item.price, curTier);
+    const durationSec = TOOL_TIERS[curTier].durationSec;
+
+    if (gameState.budget < tierPrice) {
+      alert(`Requisition Denied: Insufficient budget for ${item.name} (${TOOL_TIERS[curTier].name}). Price: ${tierPrice.toLocaleString()}, Remaining: ${gameState.budget.toLocaleString()}`);
       return;
     }
 
     playClick();
     playRadioBeep(980, 0.1, 'sine');
 
-    gameState.budget -= item.price;
+    gameState.budget -= tierPrice;
     gameState.elecPurchased[item.id] = true;
-    if (window.multiplayerManager?.syncBudget) {
+    gameState.toolTimers[item.id] = {
+      tier: curTier,
+      durationSec: durationSec,
+      expiresAt: Date.now() + durationSec * 1000,
+      name: item.shortName || item.name,
+      dept: 'electronic'
+    };
+    if (gameState.toolDysfunctional) delete gameState.toolDysfunctional[item.id];
+
+    if (window.multiplayerManager?.syncToolPurchase) {
+      window.multiplayerManager.syncToolPurchase(item.id, curTier, tierPrice, durationSec, 'electronic', gameState.budget);
+    } else if (window.multiplayerManager?.syncBudget) {
       window.multiplayerManager.syncBudget(gameState.budget, item, 'electronic');
     }
 
@@ -2880,17 +2983,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- BUY MARKET ITEM ACTION (NET) ---
   function buyMarketItemNet(item) {
-    if (gameState.budget < item.price) {
-      alert(`Requisition Denied: Insufficient budget for ${item.name}. Remaining: ${gameState.budget.toLocaleString()}`);
+    const curTier = getToolTier(item.id);
+    const tierPrice = calculateTierPrice(item.price, curTier);
+    const durationSec = TOOL_TIERS[curTier].durationSec;
+
+    if (gameState.budget < tierPrice) {
+      alert(`Requisition Denied: Insufficient budget for ${item.name} (${TOOL_TIERS[curTier].name}). Price: ${tierPrice.toLocaleString()}, Remaining: ${gameState.budget.toLocaleString()}`);
       return;
     }
 
     playClick();
     playRadioBeep(980, 0.1, 'sine');
 
-    gameState.budget -= item.price;
+    gameState.budget -= tierPrice;
     gameState.netPurchased[item.id] = true;
-    if (window.multiplayerManager?.syncBudget) {
+    gameState.toolTimers[item.id] = {
+      tier: curTier,
+      durationSec: durationSec,
+      expiresAt: Date.now() + durationSec * 1000,
+      name: item.shortName || item.name,
+      dept: 'network'
+    };
+    if (gameState.toolDysfunctional) delete gameState.toolDysfunctional[item.id];
+
+    if (window.multiplayerManager?.syncToolPurchase) {
+      window.multiplayerManager.syncToolPurchase(item.id, curTier, tierPrice, durationSec, 'network', gameState.budget);
+    } else if (window.multiplayerManager?.syncBudget) {
       window.multiplayerManager.syncBudget(gameState.budget, item, 'network');
     }
 
@@ -4931,6 +5049,35 @@ document.addEventListener('DOMContentLoaded', () => {
     window.multiplayerManager.onSyncEvent = (type, payload, sender, socketId) => {
       console.log('[SYNC BUS RECEIVED]:', type, payload, 'from', sender);
 
+      // Phase 02: Single-Purchase Tool Sync ("Instrument Equipped already")
+      if (type === 'SYNC_TOOL_PURCHASE' && payload) {
+        if (typeof payload.newBudget === 'number') {
+          gameState.budget = payload.newBudget;
+          updateBudgetDisplays();
+        }
+        if (!gameState.roomEquippedTools) gameState.roomEquippedTools = {};
+        gameState.roomEquippedTools[payload.itemId] = {
+          equippedBy: payload.purchasedBy,
+          tier: payload.tier,
+          dept: payload.dept,
+          expiresAt: Date.now() + (payload.durationSec || 300) * 1000
+        };
+        renderMarketplace();
+        renderMarketplaceElec();
+        renderMarketplaceNet();
+        showToast(`ROOM MARKET: ${payload.purchasedBy} equipped ${payload.itemId} (LVL 0${payload.tier}). Instrument locked for room.`, '🔒');
+      }
+
+      if (type === 'SYNC_TOOL_RELEASE' && payload) {
+        if (gameState.roomEquippedTools && gameState.roomEquippedTools[payload.itemId]) {
+          delete gameState.roomEquippedTools[payload.itemId];
+          renderMarketplace();
+          renderMarketplaceElec();
+          renderMarketplaceNet();
+          showToast(`ROOM MARKET: ${payload.releasedBy} dropped ${payload.itemId}. Available to requisition!`, '🔓');
+        }
+      }
+
       // 1. Shared Mission Budget Sync (Requirement 3)
       if (type === 'SYNC_BUDGET' && typeof payload.budget === 'number') {
         gameState.budget = payload.budget;
@@ -5453,3 +5600,74 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
   };
+
+
+  // PHASE 02: GLOBAL TOOL DURABILITY & DYSFUNCTION TICKER (1-sec interval)
+  setInterval(() => {
+    if (!gameState || !gameState.toolTimers) return;
+    const now = Date.now();
+    let hasExpired = false;
+
+    Object.keys(gameState.toolTimers).forEach(toolId => {
+      const t = gameState.toolTimers[toolId];
+      if (!t || !t.expiresAt) return;
+
+      const remSec = Math.max(0, Math.floor((t.expiresAt - now) / 1000));
+      const m = Math.floor(remSec / 60).toString().padStart(2, '0');
+      const s = (remSec % 60).toString().padStart(2, '0');
+
+      // Update HUD frame timer elements directly if visible
+      const countEl = document.getElementById('timerCount_' + toolId);
+      const fillEl = document.getElementById('timerFill_' + toolId);
+      if (countEl) {
+        countEl.textContent = remSec > 0 ? `${m}:${s}` : 'EXPIRED';
+        const timerWrap = countEl.closest('.frame-slot-timer');
+        if (timerWrap) {
+          timerWrap.classList.toggle('critical-pulse', remSec <= 30 && remSec > 0);
+          timerWrap.classList.toggle('expired', remSec === 0);
+        }
+      }
+      if (fillEl && t.durationSec) {
+        const pct = Math.max(0, Math.min(100, (remSec / t.durationSec) * 100));
+        fillEl.style.width = pct + '%';
+        fillEl.style.background = remSec > 60 ? '#10b981' : (remSec > 15 ? '#f59e0b' : '#ef4444');
+      }
+
+      // Check expiry trigger
+      if (remSec === 0 && !gameState.toolDysfunctional[toolId]) {
+        gameState.toolDysfunctional[toolId] = true;
+        hasExpired = true;
+        playErrorBuzzGlobal();
+        showToast(`⚠️ [DYSFUNCTION]: ${t.name} (Level 0${t.tier}) has expired! Replace from Laptop.`, '💥');
+      }
+    });
+
+    if (hasExpired) {
+      updatePlayerFrameUI();
+      renderMarketplace();
+      renderMarketplaceElec();
+      renderMarketplaceNet();
+    }
+  }, 1000);
+
+  function playErrorBuzzGlobal() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc1.type = 'sawtooth';
+      osc2.type = 'square';
+      osc1.frequency.setValueAtTime(110, ctx.currentTime);
+      osc2.frequency.setValueAtTime(116, ctx.currentTime);
+      gain.gain.setValueAtTime(0.12, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+      osc1.connect(gain);
+      osc2.connect(gain);
+      gain.connect(ctx.destination);
+      osc1.start();
+      osc2.start();
+      osc1.stop(ctx.currentTime + 0.36);
+      osc2.stop(ctx.currentTime + 0.36);
+    } catch(e) {}
+  }
