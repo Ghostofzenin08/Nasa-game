@@ -24,9 +24,9 @@
   </script>
   <script src="assets/js/STLLoader.js"></script>
   <!-- Embedded Real NASA Hubble GLB Data (Ensures 100% original textures load even without network) -->
-  <script src="assets/js/hubbleGlbData.js?v=3.3"></script>
+  <script src="assets/js/hubbleGlbData.js?v=3.4"></script>
   <!-- Embedded ReadyPlayerMe 3D Character Avatar Data (Zero-latency instant spawn on both Firebase & Vercel) -->
-  <script src="assets/js/avatarGlbData.js?v=3.3"></script>
+  <script src="assets/js/avatarGlbData.js?v=3.4"></script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -1181,102 +1181,141 @@
        MODAL 3 (ELEC): RESEARCH & ASSEMBLY PAPERS (Manual on Desk 02)
        ========================================================================= -->
   <div id="modalResearchPapersElec" class="facility-modal-backdrop hidden" aria-hidden="true">
-    <div class="facility-modal-window modal-wide">
-      <div class="modal-header">
-        <div class="modal-badge-title">
-          <span class="modal-dot doc-dot"></span>
-          <span>NASA TECHNICAL MEMORANDUM // HST-SM1-ELEC-REF-02</span>
-        </div>
-        <button class="modal-close-btn" id="btnClosePapersModalElec" aria-label="Close Modal">&times;</button>
+    <div class="facility-modal-window modal-research-paper-figma">
+      <!-- Left NASA Emerald/Blue Spine (Figma 414:31) -->
+      <div class="paper-left-spine spine-elec">
+        <span class="spine-text">NASA // HST-SM1 ELEC DIRECTIVE</span>
       </div>
 
-      <div class="modal-content">
-        <div class="papers-layout">
-          <!-- Sidebar Tabs -->
-          <div class="papers-sidebar">
-            <button class="paper-tab active" data-tab="tab-elec-overview">01. Mission Overview</button>
-            <button class="paper-tab" data-tab="tab-elec-df224">02. [SUB-E-01] DF-224 Computer</button>
-            <button class="paper-tab" data-tab="tab-elec-fgs">03. [SUB-E-02] FGS Sensor</button>
-            <button class="paper-tab" data-tab="tab-elec-tools">04. Instrument Guide</button>
+      <!-- Right Document Sheet on Parchment Paper #fefae0 (Figma 414:30) -->
+      <div class="paper-doc-pane">
+        <button class="paper-close-btn" id="btnClosePapersModalElec" aria-label="Close Modal">&times;</button>
+
+        <!-- Top Horizontal Navigation Tabs (Figma 414:32 - 414:37) -->
+        <nav class="paper-top-tabs" aria-label="Electrical Research Paper Sections">
+          <button class="paper-tab active" data-tab="tab-elec-overview">Mission Overview</button>
+          <button class="paper-tab" data-tab="tab-elec-df224">DF-224 Flight Computer</button>
+          <button class="paper-tab" data-tab="tab-elec-fgs">FGS Sensor Calibration</button>
+          <button class="paper-tab" data-tab="tab-elec-sade">Solar Drive (SADE)</button>
+          <button class="paper-tab" data-tab="tab-elec-bcc">Battery Charge Control</button>
+          <button class="paper-tab" data-tab="tab-elec-tools">Instrument Guide</button>
+        </nav>
+
+        <!-- Document Pages Container -->
+        <div class="paper-pages-wrapper">
+          <!-- Page 1: Mission Overview -->
+          <div class="paper-page active" id="tab-elec-overview">
+            <h1 class="paper-doc-heading">Hubble Space Telescope Electronic Servicing Directive</h1>
+            <div class="paper-meta-badge">AUTHOR: Goddard Avionics & Electrical Engineering Group | REVISION: 5.0</div>
+            <p class="paper-p">
+              Hubble's core digital flight computer, sensor interfaces, and power regulation avionics operate in the severe radiation and temperature cycling environment of Low Earth Orbit (LEO). Electrostatic discharge and telemetry drift require periodic servicing.
+            </p>
+            <p class="paper-p">
+              <strong class="paper-strong">Apprentice Scope:</strong> Practical hands-on qualification requires the electrical apprentice to execute digital circuitry repair, logic bus hot-swapping, and frequency alignment:
+            </p>
+            <div class="paper-scope-grid">
+              <div class="paper-scope-card">
+                <div class="scope-card-header">
+                  <span class="scope-tag">[SUB-TSK-E-01]</span>
+                  <span class="scope-title">DF-224 Primary Flight Computer</span>
+                </div>
+                <p class="scope-desc">Hot-swap burnt memory PCB board, enforce strict ESD grounding protocols, and reconnect 50-pin gold data ribbon cable.</p>
+              </div>
+              <div class="paper-scope-card">
+                <div class="scope-card-header">
+                  <span class="scope-tag">[SUB-TSK-E-02]</span>
+                  <span class="scope-title">Fine Guidance Sensor (FGS) Electronics</span>
+                </div>
+                <p class="scope-desc">Probe test points with digital multimeter, tune potentiometer to exactly 5.0V ±0.1V, and align oscilloscope telemetry waveforms.</p>
+              </div>
+            </div>
           </div>
 
-          <!-- Document Pages Content -->
-          <div class="papers-body">
-            <!-- Page 1: Overview -->
-            <div class="paper-page active" id="tab-elec-overview">
-              <h2 class="doc-title">Hubble Space Telescope Electronic Servicing Directive</h2>
-              <div class="doc-meta-bar">AUTHOR: Goddard Avionics & Electrical Engineering Group | REVISION: 5.0</div>
-              <p class="doc-p">
-                <strong>Background:</strong> Hubble's core digital flight computer and scientific guidance instruments operate in the extreme radiation and vacuum environment of Low Earth Orbit. Electrostatic discharge and telemetry drift require periodic servicing.
-              </p>
-              <p class="doc-p">
-                <strong>Apprentice Scope:</strong> Practical hands-on qualification requires the electrical apprentice to execute digital circuitry repair, logic bus hot-swapping, and frequency alignment:
-              </p>
-              <ul class="doc-list">
-                <li><strong>DF-224 Flight Computer:</strong> Hot-swap burnt PCB board, enforce ESD safety protocols, and reconnect gold data ribbon cable.</li>
-                <li><strong>Fine Guidance Sensor (FGS) Electronics:</strong> Probe metallic test nodes, tune potentiometer to exactly 5.0V ± 0.1V, and align oscilloscope telemetry waveforms.</li>
-              </ul>
+          <!-- Page 2: DF-224 -->
+          <div class="paper-page" id="tab-elec-df224">
+            <h1 class="paper-doc-heading">SUB-TSK-E-01: DF-224 Main Computer Repair Manual</h1>
+            <div class="paper-meta-badge">PART: DF-224 Avionic Bay | TARGET: Primary Science Computer</div>
+            <p class="paper-p">
+              Space electronics are extremely sensitive to electrostatic discharge (ESD). A stray static spark can instantly destroy silicon junctions.
+            </p>
+            <div class="paper-proc-box">
+              <h3 class="paper-proc-title">STEP-BY-STEP REPAIR PROCEDURE:</h3>
+              <ol class="paper-step-list">
+                <li><strong>Electrostatic Discharge (ESD) Safety Protocol:</strong> Before touching any electronic component, click the Grounding Wrist Strap [Key 1] to attach it to your suit. <em>Failure to do so triggers a bright blue spark and destroys the replacement component!</em></li>
+                <li><strong>Harness & Ribbon Cable Extraction:</strong> Use Precision Tweezers [Key 2] to click both gold safety tabs locking the Kapton data ribbon cable, then drag the cable backward out of its slot.</li>
+                <li><strong>Swapping the PCB Board:</strong> Clamp the Anti-Static IC Extractor [Key 3] onto the burnt board and pull upward. Align the new flight PCB with guide rails and press down until it snaps into the socket.</li>
+                <li><strong>Re-cabling & Locking:</strong> Drag the data ribbon back into the new board slot and press [E] to push the locking pins down.</li>
+              </ol>
             </div>
+          </div>
 
-            <!-- Page 2: DF-224 -->
-            <div class="paper-page" id="tab-elec-df224">
-              <h2 class="doc-title">SUB-TSK-E-01: DF-224 Main Computer Repair Manual</h2>
-              <div class="doc-meta-bar">PART: DF-224 Avionic Bay | TARGET: Primary Science Computer</div>
-              <p class="doc-p">
-                <strong>Context:</strong> Space electronics are extremely sensitive to electrostatic discharge (ESD). A stray static spark can instantly destroy silicon junctions.
-              </p>
-              <div class="doc-step-box">
-                <h4>STEP-BY-STEP REPAIR PROCEDURE:</h4>
-                <ol class="doc-steps">
-                  <li><strong>Electrostatic Discharge (ESD) Safety Protocol:</strong> Before touching any electronic component, click the Grounding Wrist Strap hanging on the desk to attach it to your suit. <em>Failure to do so triggers a bright blue spark and destroys the replacement component!</em></li>
-                  <li><strong>Harness & Ribbon Cable Extraction:</strong> Use Precision Tweezers to click both gold safety tabs locking the Kapton data ribbon cable, then drag the cable backward out of its slot.</li>
-                  <li><strong>Swapping the PCB Board:</strong> Clamp the Anti-Static IC Extractor onto the burnt board and pull upward. Align the new flight PCB with guide rails and press down until it snaps into the socket.</li>
-                  <li><strong>Re-cabling & Locking:</strong> Drag the data ribbon back into the new board slot and press [E] to push the locking pins down.</li>
-                </ol>
+          <!-- Page 3: FGS -->
+          <div class="paper-page" id="tab-elec-fgs">
+            <h1 class="paper-doc-heading">SUB-TSK-E-02: Fine Guidance Sensor (FGS) Calibration</h1>
+            <div class="paper-meta-badge">PART: FGS Diagnostic Housing | TARGET: Optical Interferometer Electronics</div>
+            <p class="paper-p">
+              The FGS interferometer measures star positions with 0.003 arcsecond accuracy. Subsystem telemetry noise causes pointing jitter unless voltage and waveforms are calibrated.
+            </p>
+            <div class="paper-proc-box">
+              <h3 class="paper-proc-title">CALIBRATION PROCEDURE:</h3>
+              <ol class="paper-step-list">
+                <li><strong>Multimeter Voltage Check:</strong> Equip Multimeter Probes [Key 4]. Touch the Red (+) Probe to Node A and Black (-) Probe to Node B. Verify under-voltage condition (reads 3.2V; must be 5.0V).</li>
+                <li><strong>Potentiometer Tuning:</strong> Equip Ceramic Screwdriver [Key 5]. Click and rotate the adjustment screw clockwise. Watch the digital multimeter rise: stop exactly at <strong>5.0V (± 0.1V)</strong>.</li>
+                <li><strong>Oscilloscope Waveform Frequency Sync:</strong> Click the tuning knob to adjust frequency to <strong>1000 Hz</strong> until the sine wave stabilizes into a coherent green telemetry lock.</li>
+              </ol>
+            </div>
+          </div>
+
+          <!-- Page 4: SADE -->
+          <div class="paper-page" id="tab-elec-sade">
+            <h1 class="paper-doc-heading">Solar Array Drive Electronics (SADE) Specification</h1>
+            <div class="paper-meta-badge">SUBSYSTEM: Solar Panel Gimbal Power Bus | RATING: 28V DC Cleanroom Regulated</div>
+            <p class="paper-p">
+              The Solar Array Drive Electronics control the stepper motor drivers rotating Hubble's solar wings to maintain perpendicular solar incidence while slewing.
+            </p>
+            <div class="paper-proc-box">
+              <h3 class="paper-proc-title">ELECTRICAL CHECKS:</h3>
+              <p class="paper-p">Verify drive pulse train at 400 Hz step frequency. Check current draw limits under 1.8 Amperes during high-torque orbital day transitions.</p>
+            </div>
+          </div>
+
+          <!-- Page 5: BCC -->
+          <div class="paper-page" id="tab-elec-bcc">
+            <h1 class="paper-doc-heading">Battery Charge Controller (BCC) & Power Bus Directive</h1>
+            <div class="paper-meta-badge">SUBSYSTEM: NiCd Battery Modules | CAPACITY: 6x 88 Amp-Hour Space Cells</div>
+            <p class="paper-p">
+              Hubble uses six Nickel-Cadmium rechargeable battery modules to power science instruments during the 36-minute orbital eclipse each orbit.
+            </p>
+            <div class="paper-proc-box">
+              <h3 class="paper-proc-title">CHARGE CURVE PROTOCOL:</h3>
+              <p class="paper-p">Maintain trickle charge at +33.8V DC. Over-voltage protection circuit cutoff triggers automatically at +35.2V DC.</p>
+            </div>
+          </div>
+
+          <!-- Page 6: Tools -->
+          <div class="paper-page" id="tab-elec-tools">
+            <h1 class="paper-doc-heading">Electronics Flight Instrument Catalog & Tool Guide</h1>
+            <div class="paper-meta-badge">STANDARDS: NASA-STD-8739.4 Workmanship for Electrical Assemblies</div>
+            <div class="paper-scope-grid">
+              <div class="paper-scope-card">
+                <div class="scope-card-header"><span class="scope-tag">[KEY 1]</span><span class="scope-title">Grounding Wrist Strap</span></div>
+                <p class="scope-desc">1 Megohm conductive carbon wrist strap with alligator clip to bench ground. Eliminates electrostatic discharge.</p>
               </div>
-            </div>
-
-            <!-- Page 3: FGS -->
-            <div class="paper-page" id="tab-elec-fgs">
-              <h2 class="doc-title">SUB-TSK-E-02: Fine Guidance Sensor (FGS) Calibration</h2>
-              <div class="doc-meta-bar">PART: FGS Diagnostic Housing | TARGET: Optical Interferometer Electronics</div>
-              <p class="doc-p">
-                <strong>Context:</strong> The FGS interferometer measures star positions with 0.003 arcsecond accuracy. Subsystem telemetry noise causes pointing jitter unless voltage and waveforms are calibrated.
-              </p>
-              <div class="doc-step-box">
-                <h4>CALIBRATION PROCEDURE:</h4>
-                <ol class="doc-steps">
-                  <li><strong>Multimeter Voltage Check:</strong> Equip Multimeter Probes [Key 4]. Touch the Red (+) Probe to Node A and Black (-) Probe to Node B. Verify under-voltage condition (reads 3.2V; must be 5.0V).</li>
-                  <li><strong>Potentiometer Tuning:</strong> Equip Non-Conductive Screwdriver [Key 5]. Click and rotate the adjustment screw clockwise. Watch the digital multimeter rise: stop exactly at <strong>5.0V (± 0.1V)</strong>.</li>
-                  <li><strong>Signal Waveform Alignment:</strong> Focus on the Oscilloscope Screen. Drag the [Frequency] and [Amplitude] knobs to align the chaotic yellow telemetry wave inside the green reference template. Hold aligned for 2 continuous seconds until the signal locks solid green.</li>
-                </ol>
+              <div class="paper-scope-card">
+                <div class="scope-card-header"><span class="scope-tag">[KEY 2]</span><span class="scope-title">Precision Tweezers</span></div>
+                <p class="scope-desc">Non-magnetic antimagnetic stainless steel tweezers for unlocking 50-pin Kapton ribbon zero-insertion-force connector tabs.</p>
               </div>
-            </div>
-
-            <!-- Page 4: Instrument Guide -->
-            <div class="paper-page" id="tab-elec-tools">
-              <h2 class="doc-title">Electronic Equipment & Instrument Specifications</h2>
-              <div class="tools-spec-grid">
-                <div class="tool-spec-card">
-                  <h4>Anti-Static ESD Wrist Strap</h4>
-                  <p>Elastic conductive band with coiled grounding wire. Drains static charges to bench ground to prevent microchip burnout.</p>
-                </div>
-                <div class="tool-spec-card">
-                  <h4>Precision Wire Tweezers</h4>
-                  <p>Anti-static curved stainless tweezers for unlatching delicate Kapton ribbon cable connectors.</p>
-                </div>
-                <div class="tool-spec-card">
-                  <h4>IC Extractor / Board Puller</h4>
-                  <p>U-shaped insulated spring tool with precision gripping teeth to pull PCBs evenly without bending guide pins.</p>
-                </div>
-                <div class="tool-spec-card">
-                  <h4>Digital Multimeter Probes</h4>
-                  <p>Calibrated red (+) and black (-) pointed test leads for measuring high-impedance spaceflight voltages.</p>
-                </div>
-                <div class="tool-spec-card">
-                  <h4>Non-Conductive Tuning Screwdriver</h4>
-                  <p>Ceramic/polymer flathead tool that isolates operator capacitance while turning delicate potentiometer trimmer screws.</p>
-                </div>
+              <div class="paper-scope-card">
+                <div class="scope-card-header"><span class="scope-tag">[KEY 3]</span><span class="scope-title">Anti-Static IC Extractor</span></div>
+                <p class="scope-desc">Insulated spring steel gripper designed to lift damaged circuit boards squarely without bending socket pins.</p>
+              </div>
+              <div class="paper-scope-card">
+                <div class="scope-card-header"><span class="scope-tag">[KEY 4]</span><span class="scope-title">Multimeter Probes</span></div>
+                <p class="scope-desc">Gold-plated high-impedance needle test leads rated for 1000V Category III cleanroom digital diagnostic readings.</p>
+              </div>
+              <div class="paper-scope-card">
+                <div class="scope-card-header"><span class="scope-tag">[KEY 5]</span><span class="scope-title">Ceramic Screwdriver</span></div>
+                <p class="scope-desc">Non-inductive, non-magnetic zirconia ceramic blade trimmer driver. Prevents electromagnetic coupling while tuning high-frequency potentiometers.</p>
               </div>
             </div>
           </div>
@@ -1289,25 +1328,21 @@
        MODAL 4 (ELEC): ELECTRONICS WORKBENCH STATION (On Desk 02)
        ========================================================================= -->
   <div id="modalElectronicsWorkbench" class="facility-modal-backdrop hidden" aria-hidden="true">
-    <div class="facility-modal-window modal-workbench-interactive">
-      <div class="modal-header">
-        <div class="modal-badge-title">
-          <span class="modal-dot market-dot"></span>
-          <span>ELECTRONIC DEPARTMENT // ESD AVIONICS WORKBENCH</span>
-        </div>
-        <div class="wb-nav-tabs">
-          <button class="wb-nav-tab active" id="tabSubtaskE01">[SUB-TSK-E-01] DF-224 COMPUTER REPAIR</button>
-          <button class="wb-nav-tab" id="tabSubtaskE02">[SUB-TSK-E-02] FGS SENSOR CALIBRATION</button>
-        </div>
-        <div class="wb-modal-actions">
-          <button id="btnWbElecRestart" class="hud-action-pill-btn restart" title="Restart Mission" aria-label="Restart Mission">
+    <div class="facility-modal-window modal-workbench-figma">
+      
+      <!-- TOP HEADER (Figma 419:2) -->
+      <div class="wb-figma-top-bar">
+        <div class="wb-figma-top-left">Workbench</div>
+        <div class="wb-figma-top-title">Electronic Department</div>
+        <div class="wb-figma-top-actions">
+          <button id="btnWbElecRestart" class="wb-figma-btn restart" title="Restart Mission" aria-label="Restart Mission">
             <svg class="hud-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
               <path d="M3 3v5h5"></path>
             </svg>
             <span>RESTART</span>
           </button>
-          <button id="btnWbElecQuit" class="hud-action-pill-btn quit" title="Quit to Main Menu" aria-label="Quit to Main Menu">
+          <button id="btnWbElecQuit" class="wb-figma-btn quit" title="Quit to Main Menu" aria-label="Quit to Main Menu">
             <svg class="hud-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
               <polyline points="16 17 21 12 16 7"></polyline>
@@ -1315,23 +1350,36 @@
             </svg>
             <span>QUIT</span>
           </button>
+          <button class="wb-figma-close-btn" id="btnCloseElectronicsWorkbenchModal" aria-label="Close Modal">&times;</button>
         </div>
-        <button class="modal-close-btn" id="btnCloseElectronicsWorkbenchModal" aria-label="Close Modal">&times;</button>
       </div>
 
-      <div class="modal-content wb-modal-body">
-        <div id="wb3dCanvasContainerElec" class="wb3d-viewport-container">
+      <!-- SUB-HEADER TAB BAR -->
+      <div class="wb-figma-sub-tabs">
+        <button class="wb-figma-sub-tab active" id="tabSubtaskE01">
+          <span>[SUB-TSK-E-01] DF-224 Main Computer Repair</span>
+        </button>
+        <button class="wb-figma-sub-tab" id="tabSubtaskE02">
+          <span>[SUB-TSK-E-02] FGS Electronics Calibration</span>
+        </button>
+      </div>
+
+      <!-- 3D SIMULATION VIEWPORT WRAPPER -->
+      <div class="wb-figma-viewport-wrapper">
+        <div id="wb3dCanvasContainerElec" class="wb3d-viewport-container esd-mat-bg">
           <!-- 3D Canvas rendered by ElectronicsWorkbench3D -->
         </div>
+      </div>
 
-        <!-- Bottom Requisition Status Footer -->
-        <div class="wb-subtask-footer">
+      <!-- LOWER FOOTER -->
+      <div class="wb-figma-lower-footer">
+        <div class="wb-figma-footer-left">
           <div class="wb-footer-status">
             <span class="status-indicator-dot" id="wbElecOverallDot"></span>
             <span id="elecPartStatus">3D ELECTRONICS WORKBENCH ACTIVE</span>
           </div>
           <div class="wb-req-tags">
-            <span class="req-tag" id="reqWristStrap">ESD WRIST STRAP</span>
+            <span class="req-tag" id="reqWristStrap">ESD WRIST STRAP [1]</span>
             <span class="req-tag" id="reqTweezers">TWEEZERS [2]</span>
             <span class="req-tag" id="reqIcExtractor">IC EXTRACTOR [3]</span>
             <span class="req-tag" id="reqProbes">PROBES [4]</span>
@@ -1340,67 +1388,9 @@
             <span class="req-tag" id="reqRibbonPart">DATA RIBBON</span>
           </div>
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- =========================================================================
-       MODAL 5 (ELEC): MISSION ACCOMPLISHED & ELECTRICAL DEBRIEF CERTIFICATION
-       ========================================================================= -->
-  <div id="modalMissionAccomplishedElec" class="facility-modal-backdrop hidden" aria-hidden="true">
-    <div class="facility-modal-window debrief-modal-window">
-      <div class="modal-header">
-        <div class="modal-badge-title">
-          <span class="modal-dot active"></span>
-          <span>GSFC // OFFICIAL FLIGHT LOG & ELECTRICAL CERTIFICATION</span>
-        </div>
-        <button class="modal-close-btn" id="btnCloseDebriefModalElec" aria-label="Close Modal">&times;</button>
-      </div>
-
-      <div class="modal-content debrief-content">
-        <div class="debrief-banner">
-          <div class="debrief-crest">★ NASA GODDARD SPACE FLIGHT CENTER ★</div>
-          <h2 class="debrief-title">MISSION ACCOMPLISHED</h2>
-          <p class="debrief-subtitle">Hubble Space Telescope Servicing Mission 1 (SM1) Electronic Bay Qualification</p>
-        </div>
-
-        <div class="debrief-stats-grid">
-          <div class="debrief-stat-card">
-            <span class="debrief-stat-lbl">FLIGHT ENGINEER</span>
-            <span class="debrief-stat-val" id="debriefOperatorNameElec">Electrical Apprentice</span>
-          </div>
-          <div class="debrief-stat-card">
-            <span class="debrief-stat-lbl">ACTIVE SHIFT TIME</span>
-            <span class="debrief-stat-val" id="debriefDurationElec">00:07:15</span>
-          </div>
-          <div class="debrief-stat-card">
-            <span class="debrief-stat-lbl">STATIC SHOCK INCIDENTS</span>
-            <span class="debrief-stat-val status-green" id="debriefShocksElec">0 (GRADE A)</span>
-          </div>
-          <div class="debrief-stat-card">
-            <span class="debrief-stat-lbl">VOLTAGE PRECISION</span>
-            <span class="debrief-stat-val highlight" id="debriefPrecisionElec">100.0% (5.00V)</span>
-          </div>
-        </div>
-
-        <div class="debrief-tasks-list">
-          <div class="debrief-task-row done">
-            <span class="debrief-task-check">✓</span>
-            <span class="debrief-task-desc">[SUB-TSK-E-01] DF-224 Main Computer: ESD grounded, burnt PCB extracted, new flight PCB seated, Kapton data ribbon locked.</span>
-          </div>
-          <div class="debrief-task-row done">
-            <span class="debrief-task-check">✓</span>
-            <span class="debrief-task-desc">[SUB-TSK-E-02] Fine Guidance Sensor (FGS): Probes connected to Node A/B, voltage tuned to 5.0V, oscilloscope waveforms locked for 2s.</span>
-          </div>
-          <div class="debrief-task-row done">
-            <span class="debrief-task-check">✓</span>
-            <span class="debrief-task-desc">Phase 3 Power & Diagnostics: Master circuit breaker energized, full subsystem telemetry diagnostic executed and signed off.</span>
-          </div>
-        </div>
-
-        <div class="debrief-actions">
-          <button class="wb3d-btn" id="btnDebriefExploreElec">EXPLORE FACILITY</button>
-          <button class="wb3d-btn primary" id="btnDebriefMainMenuElec">RETURN TO MAIN MENU</button>
+        <div class="wb-figma-prompt-box">
+          <span class="wb-figma-prompt-prefix">ACTIVE STEP:</span>
+          <span class="wb-figma-prompt-text" id="wbElecPromptText">PRESS [1] TO ATTACH GROUNDING WRIST STRAP</span>
         </div>
       </div>
     </div>
@@ -1523,7 +1513,7 @@
         </div>
 
         <div class="market-items-grid" id="marketCatalogGridNet">
-          <!-- Dynamically populated via renderMarketplaceNet() in script.js?v=3.3 -->
+          <!-- Dynamically populated via renderMarketplaceNet() in script.js?v=3.4 -->
         </div>
       </div>
     </div>
@@ -1533,75 +1523,142 @@
        MODAL: RESEARCH PAPERS (Desk 03 - Network Department - South Wall)
        ========================================================================= -->
   <div id="modalResearchPapersNet" class="facility-modal-backdrop hidden" aria-hidden="true">
-    <div class="facility-modal-window modal-research-papers">
-      <div class="modal-header">
-        <div class="modal-badge-title">
-          <span class="modal-dot market-dot"></span>
-          <span>GSFC TECHNICAL MEMORANDUM 93-10492 // HGA & OPTICAL BUS DIRECTIVES</span>
-        </div>
-        <div class="paper-tabs">
-          <button class="paper-tab active" data-tab="paperNetTab1">DIRECTIVE 1.0 (HGA REALIGNMENT)</button>
-          <button class="paper-tab" data-tab="paperNetTab2">DIRECTIVE 2.0 (FIBER & HARDWARE REQUISITION)</button>
-        </div>
-        <button class="modal-close-btn" id="btnClosePapersModalNet" aria-label="Close Modal">&times;</button>
+    <div class="facility-modal-window modal-research-paper-figma">
+      <!-- Left NASA Cyan Spine (Figma 414:31) -->
+      <div class="paper-left-spine spine-net">
+        <span class="spine-text">NASA // HST-SM1 COMM DIRECTIVE</span>
       </div>
 
-      <div class="modal-content paper-modal-body">
-        <!-- Page 1: HGA Realignment Directive -->
-        <div class="paper-page active" id="paperNetTab1">
-          <div class="paper-header">
-            <div class="paper-stamp">CONFIDENTIAL // GSFC FLIGHT DATA</div>
-            <div class="paper-doc-code">GSFC-HST-TEL-93-04A</div>
-          </div>
-          <h2 class="paper-title">HIGH-GAIN ANTENNA (HGA) GIMBAL & RF TRANSCEIVER PROTOCOL</h2>
-          
-          <div class="paper-section">
-            <h3>1.0 SUB-TSK-N-01: HIGH-GAIN ANTENNA REALIGNMENT</h3>
-            <p>The Hubble Space Telescope utilizes two steerable High-Gain Antennas (HGA) mounted on dual-axis knuckle gimbals to communicate with the Tracking and Data Relay Satellite System (TDRSS) in geosynchronous orbit. Thermal cycling has caused micro-fractures in the silver coaxial coupling collar, creating a 135° phase drift.</p>
-            <div class="paper-instruction-box">
-              <strong>OPERATIONAL PROTOCOL & SEQUENCE:</strong>
-              <ol>
-                <li><strong>Torque Wrench Setting:</strong> Equip the Pneumatic RF Torque Wrench. Set mode to [LOOSEN], unseat the damaged silver coaxial coupler, and extract it from the port.</li>
-                <li><strong>Gold Waveguide Seating:</strong> Seat replacement gold-plated RF waveguide coupler into port; toggle wrench to [TORQUE: 12 N·m] and hold until digital confirmation beep.</li>
-                <li><strong>Laser Sight Crosshairs:</strong> Snap ruby laser sight onto feed horn. Rotate Pitch/Yaw hand-cranks until laser point centers within ±0.5° crosshairs on TDRSS target wall grid.</li>
-                <li><strong>Vector Radar Phase Sync:</strong> Turn Vector Radar phase dial until carrier dots converge; trigger [CARRIER LOCK] to establish 1.024 Mbps baseline carrier.</li>
-              </ol>
-            </div>
-          </div>
-        </div>
+      <!-- Right Document Sheet on Parchment Paper #fefae0 (Figma 414:30) -->
+      <div class="paper-doc-pane">
+        <button class="paper-close-btn" id="btnClosePapersModalNet" aria-label="Close Modal">&times;</button>
 
-        <!-- Page 2: Fiber Bus Restoration & Hardware Manifest -->
-        <div class="paper-page" id="paperNetTab2">
-          <div class="paper-header">
-            <div class="paper-stamp">FLIGHT MANIFEST // REQUISITION DIRECTIVE</div>
-            <div class="paper-doc-code">GSFC-HST-TEL-93-04B</div>
-          </div>
-          <h2 class="paper-title">SI-C&DH FIBER BUS RESTORATION & FLIGHT HARDWARE REQUISITION</h2>
-          
-          <div class="paper-section">
-            <h3>2.0 SUB-TSK-N-02: SI-C&DH FIBER-OPTIC BUS RESTORATION</h3>
-            <p>The Science Instrument Command & Data Handling (SI-C&DH) optical distribution bus conveys scientific telemetry from instruments to the transmitter. One silica glass strand in the primary harness has sheared.</p>
-            <div class="paper-instruction-box">
-              <strong>OPERATIONAL PROTOCOL & SEQUENCE:</strong>
-              <ol>
-                <li><strong>Strip & Cleave:</strong> Strip orange buffer jacket with precision strippers; trigger micro-cleaver blade for 90° optical mirror face.</li>
-                <li><strong>V-Groove Alignment:</strong> Seat cleaved fibers in automated fusion splicer; align microscopic X/Y axes within ±3µm using D-pad.</li>
-                <li><strong>Electric Arc Discharge:</strong> Trigger high-voltage arc discharge to weld cores (&lt;0.02 dB loss).</li>
-                <li><strong>Thermal Protection Sleeve:</strong> Apply clear heat-shrink sleeve and bake in heating oven for 3 seconds.</li>
-              </ol>
+        <!-- Top Horizontal Navigation Tabs (Figma 414:32 - 414:37) -->
+        <nav class="paper-top-tabs" aria-label="Network Research Paper Sections">
+          <button class="paper-tab active" data-tab="tab-net-overview">Mission Overview</button>
+          <button class="paper-tab" data-tab="tab-net-hga">HGA Transceiver & Gimbal</button>
+          <button class="paper-tab" data-tab="tab-net-fiber">SI-C&DH Fiber Splice</button>
+          <button class="paper-tab" data-tab="tab-net-tdrss">TDRSS Constellation Link</button>
+          <button class="paper-tab" data-tab="tab-net-waveguide">Waveguide Couplers</button>
+          <button class="paper-tab" data-tab="tab-net-tools">Instrument Guide</button>
+        </nav>
+
+        <!-- Document Pages Container -->
+        <div class="paper-pages-wrapper">
+          <!-- Page 1: Mission Overview -->
+          <div class="paper-page active" id="tab-net-overview">
+            <h1 class="paper-doc-heading">Hubble Space Telescope Network & Telecommunications Directive</h1>
+            <div class="paper-meta-badge">AUTHOR: Goddard Space Telecommunications Group | REVISION: 4.8</div>
+            <p class="paper-p">
+              Hubble's high-gain steerable parabolic dishes and onboard Science Instrument Command & Data Handling (SI-C&DH) optical bus provide the critical 1.0 Mbps communication pipeline to Earth via the TDRSS geosynchronous satellite constellation.
+            </p>
+            <p class="paper-p">
+              <strong class="paper-strong">Apprentice Scope:</strong> Practical hands-on qualification requires the telecommunications apprentice to install, torque, calibrate, and service the primary RF and optical data links:
+            </p>
+            <div class="paper-scope-grid">
+              <div class="paper-scope-card">
+                <div class="scope-card-header">
+                  <span class="scope-tag">[SUB-TSK-N-01]</span>
+                  <span class="scope-title">High Gain Antenna (HGA) Ku-Band Gimbal</span>
+                </div>
+                <p class="scope-desc">Dual-axis directional steerable antenna mast. Eliminates RF signal loss and tracks TDRSS satellites across 15.003 GHz downlink carrier.</p>
+              </div>
+              <div class="paper-scope-card">
+                <div class="scope-card-header">
+                  <span class="scope-tag">[SUB-TSK-N-02]</span>
+                  <span class="scope-title">SI-C&DH Fiber Bus Fusion Splice</span>
+                </div>
+                <p class="scope-desc">Radiation-hardened optical fiber harness. Strips buffer jackets, cleaves 90° glass cores, and welds fiber strands with &lt;0.05 dB attenuation.</p>
+              </div>
             </div>
           </div>
 
-          <div class="paper-section">
-            <h3>3.0 REQUIRED FLIGHT HARDWARE MANIFEST (PROCURE FROM MARKETPLACE LAPTOP)</h3>
-            <div class="paper-instruction-box" style="border-left: 3px solid #10b981; background: rgba(16, 185, 129, 0.08);">
-              <ul style="margin: 0; padding-left: 18px; line-height: 1.7;">
-                <li><strong>1. Pneumatic RF Torque Wrench ($4,500)</strong>: Cordless power tool with hollow crescent socket to wrap around coaxial cables; features [LOOSEN] &amp; [TORQUE: 12 N·m] digital modes.</li>
-                <li><strong>2. Laser Alignment Sight ($3,200)</strong>: Anodized aluminum body with ruby collimating lens; clips to dish feed horn for spatial targeting.</li>
-                <li><strong>3. Precision Fiber Stripper &amp; Cleaver ($2,800)</strong>: Handheld micro-stripper with loupe lens and tungsten diamond blade for 90° core cleaving.</li>
-                <li><strong>4. Gold-Plated RF Waveguide Coupler ($8,500)</strong>: Flight replacement coaxial union block with hex locking nuts for HGA transceiver interface.</li>
-                <li><strong>5. Fiber-Optic Fusion Splice Modules ($5,000)</strong>: Radiation-hardened clear EVA heat-shrink sleeves and strength members for oven baking.</li>
-              </ul>
+          <!-- Page 2: HGA -->
+          <div class="paper-page" id="tab-net-hga">
+            <h1 class="paper-doc-heading">SUB-TSK-N-01: High Gain Antenna Gimbal Realignment</h1>
+            <div class="paper-meta-badge">PART: HGA Gimbal Mast | FREQUENCY: 15.003 GHz (Ku-Band) / 2.2 GHz (S-Band)</div>
+            <p class="paper-p">
+              Thermal expansion on the mast hinges causes azimuth/elevation tracking error. Unless the RF feedhorn is torqued and sighted with laser precision, contact with TDRSS satellites is lost during orbit apogee.
+            </p>
+            <div class="paper-proc-box">
+              <h3 class="paper-proc-title">ASSEMBLY & FIX PROCEDURE:</h3>
+              <ol class="paper-step-list">
+                <li><strong>RF Flange Calibration:</strong> Equip RF Pneumatic Torque Wrench [Key 1]. Torque all 4 beryllium-copper mounting bolts diagonally to exactly <strong>12.0 Nm</strong>.</li>
+                <li><strong>Laser Sight Alignment:</strong> Equip Laser Alignment Sight [Key 2]. Click the sight mount onto the feedhorn bracket. Adjust elevation and azimuth until the ruby laser dot centers inside the green target reticle ring (Δφ &lt; 0.5°).</li>
+                <li><strong>Gold Waveguide Coupler Sealing:</strong> Attach the gold RF waveguide coupler to eliminate signal reflection and lock in the 15.003 GHz carrier.</li>
+              </ol>
+            </div>
+          </div>
+
+          <!-- Page 3: Fiber -->
+          <div class="paper-page" id="tab-net-fiber">
+            <h1 class="paper-doc-heading">SUB-TSK-N-02: SI-C&DH Optical Fiber Fusion Splice</h1>
+            <div class="paper-meta-badge">PART: Optical Data Bus Trunk | LOSS TARGET: &lt; 0.05 dB Attenuation</div>
+            <p class="paper-p">
+              Micrometeoroid damage has severed the primary 100-micron glass fiber trunk between the science instrument bay and the telemetry formatter.
+            </p>
+            <div class="paper-proc-box">
+              <h3 class="paper-proc-title">CLEANROOM SPLICING PROCEDURE:</h3>
+              <ol class="paper-step-list">
+                <li><strong>Buffer Stripping & Cleaving:</strong> Equip Fiber Stripper & Cleaver [Key 3]. Clamp the 250μm outer jacket, strip to the 125μm glass cladding, and trigger the diamond cleaver for a perpendicular 90.0° mirror face.</li>
+                <li><strong>Fusion Arc Alignment:</strong> Mount both cleaved fiber tips into the V-grooves of the Fusion Splicer. Inspect core alignment on the high-magnification screen.</li>
+                <li><strong>Electric Arc Weld:</strong> Press [SPACE] to fire the high-voltage micro-plasma arc. Verify core fusion loss is below 0.02 dB.</li>
+                <li><strong>Thermal Protection Sleeve:</strong> Slide the heat-shrink stainless steel sleeve over the joint and bake for 30 seconds to provide tensile strain relief.</li>
+              </ol>
+            </div>
+          </div>
+
+          <!-- Page 4: TDRSS -->
+          <div class="paper-page" id="tab-net-tdrss">
+            <h1 class="paper-doc-heading">Tracking & Data Relay Satellite System (TDRSS) Architecture</h1>
+            <div class="paper-meta-badge">ORBIT: Geosynchronous Equatorial (35,786 km) | DOWNLINK: White Sands Ground Station</div>
+            <p class="paper-p">
+              Hubble relays all digital astrophysics frames through TDRS-East and TDRS-West. Direct ground contact is impossible due to the 28.5° orbital inclination and low altitude.
+            </p>
+            <div class="paper-proc-box">
+              <h3 class="paper-proc-title">RELAY CONSTRAINTS:</h3>
+              <p class="paper-p">Ku-Band HGA delivers 1.024 Mbps raw image telemetry. Low Gain Omnidirectional Antennas provide a 4.0 kbps emergency beacon backup channel if pointing is lost.</p>
+            </div>
+          </div>
+
+          <!-- Page 5: Waveguide -->
+          <div class="paper-page" id="tab-net-waveguide">
+            <h1 class="paper-doc-heading">Waveguide Couplers & RF Transmission Directives</h1>
+            <div class="paper-meta-badge">COMPONENT: WR-62 Gold-Plated Flange | BAND: Ku-Band (12.4 - 18.0 GHz)</div>
+            <p class="paper-p">
+              Microwave signal integrity requires flawless mechanical contact across waveguide seams. Surface oxidation or particulate debris causes internal arcing under vacuum.
+            </p>
+            <div class="paper-proc-box">
+              <h3 class="paper-proc-title">INSPECTION CHECKLIST:</h3>
+              <p class="paper-p">Verify gold plating thickness &gt; 50 microinches. Use space-grade fluorosilicone O-rings to maintain pressurized dry nitrogen seal during ground integration.</p>
+            </div>
+          </div>
+
+          <!-- Page 6: Tools -->
+          <div class="paper-page" id="tab-net-tools">
+            <h1 class="paper-doc-heading">Network Department Instrument Catalog & Tool Guide</h1>
+            <div class="paper-meta-badge">STANDARDS: MIL-STD-188-111 & NASA GSFC Comm Standards</div>
+            <div class="paper-scope-grid">
+              <div class="paper-scope-card">
+                <div class="scope-card-header"><span class="scope-tag">[KEY 1]</span><span class="scope-title">RF Pneumatic Torque Wrench</span></div>
+                <p class="scope-desc">Aerospace torque driver with digital strain gauge calibrated for 0.05 Nm increments on RF waveguide flanges.</p>
+              </div>
+              <div class="paper-scope-card">
+                <div class="scope-card-header"><span class="scope-tag">[KEY 2]</span><span class="scope-title">Laser Alignment Sight</span></div>
+                <p class="scope-desc">650nm Class II collimated diode laser with concentric target optics for bore-sighting the High Gain Antenna feedhorn.</p>
+              </div>
+              <div class="paper-scope-card">
+                <div class="scope-card-header"><span class="scope-tag">[KEY 3]</span><span class="scope-title">Fiber Stripper & Cleaver</span></div>
+                <p class="scope-desc">Three-hole precision thermal stripper and diamond wheel blade cleaver for 125μm space-qualified singlemode optical fibers.</p>
+              </div>
+              <div class="paper-scope-card">
+                <div class="scope-card-header"><span class="scope-tag">[KEY 4]</span><span class="scope-title">Gold RF Waveguide Coupler</span></div>
+                <p class="scope-desc">Ultra-low-loss gold-plated waveguide transition block linking receiver chassis to gimbaled antenna coax.</p>
+              </div>
+              <div class="paper-scope-card">
+                <div class="scope-card-header"><span class="scope-tag">[KEY 5]</span><span class="scope-title">Fusion Splice Protection Modules</span></div>
+                <p class="scope-desc">Heat-shrinkable fluoropolymer tubing with internal stainless steel reinforcement strength member.</p>
+              </div>
             </div>
           </div>
         </div>
@@ -1613,25 +1670,21 @@
        MODAL: NETWORK WORKBENCH STATION (Desk 03 - Network Department - South Wall)
        ========================================================================= -->
   <div id="modalNetworkWorkbench" class="facility-modal-backdrop hidden" aria-hidden="true">
-    <div class="facility-modal-window modal-workbench-interactive">
-      <div class="modal-header">
-        <div class="modal-badge-title">
-          <span class="modal-dot market-dot"></span>
-          <span>NETWORK & COMM DEPARTMENT // GSFC RF & OPTICAL WORKBENCH</span>
-        </div>
-        <div class="wb-nav-tabs">
-          <button class="wb-nav-tab active" id="tabSubtaskN01">[SUB-TSK-N-01] HGA TRANSCEIVER & GIMBAL</button>
-          <button class="wb-nav-tab" id="tabSubtaskN02">[SUB-TSK-N-02] SI-C&DH FIBER BUS SPLICING</button>
-        </div>
-        <div class="wb-modal-actions">
-          <button id="btnWbNetRestart" class="hud-action-pill-btn restart" title="Restart Mission" aria-label="Restart Mission">
+    <div class="facility-modal-window modal-workbench-figma">
+      
+      <!-- TOP HEADER (Figma 419:2) -->
+      <div class="wb-figma-top-bar">
+        <div class="wb-figma-top-left">Workbench</div>
+        <div class="wb-figma-top-title">Network & Comm Department</div>
+        <div class="wb-figma-top-actions">
+          <button id="btnWbNetRestart" class="wb-figma-btn restart" title="Restart Mission" aria-label="Restart Mission">
             <svg class="hud-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
               <path d="M3 3v5h5"></path>
             </svg>
             <span>RESTART</span>
           </button>
-          <button id="btnWbNetQuit" class="hud-action-pill-btn quit" title="Quit to Main Menu" aria-label="Quit to Main Menu">
+          <button id="btnWbNetQuit" class="wb-figma-btn quit" title="Quit to Main Menu" aria-label="Quit to Main Menu">
             <svg class="hud-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
               <polyline points="16 17 21 12 16 7"></polyline>
@@ -1639,17 +1692,30 @@
             </svg>
             <span>QUIT</span>
           </button>
+          <button class="wb-figma-close-btn" id="btnCloseNetworkWorkbenchModal" aria-label="Close Modal">&times;</button>
         </div>
-        <button class="modal-close-btn" id="btnCloseNetworkWorkbenchModal" aria-label="Close Modal">&times;</button>
       </div>
 
-      <div class="modal-content wb-modal-body">
-        <div id="wb3dCanvasContainerNet" class="wb3d-viewport-container">
+      <!-- SUB-HEADER TAB BAR -->
+      <div class="wb-figma-sub-tabs">
+        <button class="wb-figma-sub-tab active" id="tabSubtaskN01">
+          <span>[SUB-TSK-N-01] HGA Transceiver & Ku-Band Gimbal</span>
+        </button>
+        <button class="wb-figma-sub-tab" id="tabSubtaskN02">
+          <span>[SUB-TSK-N-02] SI-C&DH Fiber Bus Fusion Splice</span>
+        </button>
+      </div>
+
+      <!-- 3D SIMULATION VIEWPORT WRAPPER -->
+      <div class="wb-figma-viewport-wrapper">
+        <div id="wb3dCanvasContainerNet" class="wb3d-viewport-container rf-mat-bg">
           <!-- 3D Canvas rendered by NetworkWorkbench3D -->
         </div>
+      </div>
 
-        <!-- Bottom Requisition Status Footer -->
-        <div class="wb-subtask-footer">
+      <!-- LOWER FOOTER -->
+      <div class="wb-figma-lower-footer">
+        <div class="wb-figma-footer-left">
           <div class="wb-footer-status">
             <span class="status-indicator-dot" id="wbNetOverallDot"></span>
             <span id="netPartStatus">3D NETWORK WORKBENCH ACTIVE</span>
@@ -1661,6 +1727,10 @@
             <span class="req-tag" id="reqRfCoupler">GOLD RF COUPLER</span>
             <span class="req-tag" id="reqSpliceModule">FUSION SLEEVE</span>
           </div>
+        </div>
+        <div class="wb-figma-prompt-box">
+          <span class="wb-figma-prompt-prefix">ACTIVE STEP:</span>
+          <span class="wb-figma-prompt-text" id="wbNetPromptText">PRESS [1] TO EQUIP RF PNEUMATIC TORQUE WRENCH</span>
         </div>
       </div>
     </div>
@@ -2066,16 +2136,16 @@
   </script>
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  <script src="multiplayerManager.js?v=3.3"></script>
-  <script src="voiceManager.js?v=3.3"></script>
-  <script src="facility3d.js?v=3.3"></script>
-  <script src="workbench3d.js?v=3.3"></script>
-  <script src="sadm3d.js?v=3.3"></script>
-  <script src="electronicsWorkbench3d.js?v=3.3"></script>
-  <script src="networkWorkbench3d.js?v=3.3"></script>
-  <script src="assembly3d.js?v=3.3"></script>
-  <script src="authManager.js?v=3.3"></script>
-  <script src="script.js?v=3.3"></script>
+  <script src="multiplayerManager.js?v=3.4"></script>
+  <script src="voiceManager.js?v=3.4"></script>
+  <script src="facility3d.js?v=3.4"></script>
+  <script src="workbench3d.js?v=3.4"></script>
+  <script src="sadm3d.js?v=3.4"></script>
+  <script src="electronicsWorkbench3d.js?v=3.4"></script>
+  <script src="networkWorkbench3d.js?v=3.4"></script>
+  <script src="assembly3d.js?v=3.4"></script>
+  <script src="authManager.js?v=3.4"></script>
+  <script src="script.js?v=3.4"></script>
 
   <!-- =========================================================================
        PHASE 02: HUBBLE SUBSYSTEM ASSEMBLY & INTEGRATION FACILITY (Figma Node 427:2)

@@ -6755,3 +6755,53 @@ html, body {
   background: #ef4444;
   box-shadow: 0 0 8px #ef4444;
 }
+
+
+/* =========================================================================
+   STANDARDIZED ALL-DEPARTMENT FIGMA SCREENS (ELEC & NET)
+   ========================================================================= */
+.spine-elec {
+  background: linear-gradient(180deg, #064e3b 0%, #022c22 100%) !important;
+  border-right: 2px solid #10b981 !important;
+}
+
+.spine-net {
+  background: linear-gradient(180deg, #0e7490 0%, #083344 100%) !important;
+  border-right: 2px solid #06b6d4 !important;
+}
+
+.esd-mat-bg {
+  background: radial-gradient(circle at center, #064e3b 0%, #022c22 100%) !important;
+  border: 1px solid rgba(16, 185, 129, 0.4) !important;
+}
+
+.rf-mat-bg {
+  background: radial-gradient(circle at center, #0e7490 0%, #083344 100%) !important;
+  border: 1px solid rgba(6, 182, 212, 0.4) !important;
+}
+
+/* Prompt box in lower footer */
+.wb-figma-prompt-box {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  padding: 8px 14px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wb-figma-prompt-prefix {
+  font-size: 10px;
+  font-family: 'Share Tech Mono', monospace;
+  color: #38bdf8;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+
+.wb-figma-prompt-text {
+  font-size: 12px;
+  font-family: 'Share Tech Mono', monospace;
+  color: #f8fafc;
+  font-weight: bold;
+}
