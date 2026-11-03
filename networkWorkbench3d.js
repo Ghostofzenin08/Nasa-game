@@ -259,6 +259,7 @@ class NetworkWorkbench3D {
     // 9. Event Listeners
     this.setupEvents();
     this.createStepTargetBeacon();
+    this.createNetToolShelf();
 
     // 10. Start Animation Loop
     this.animate();
@@ -1246,32 +1247,32 @@ class NetworkWorkbench3D {
     if (this.activeTask === 'subtask01') {
       stepTitle = 'ID: [SUB-TSK-N-01] HGA TRANSCEIVER & GIMBAL REALIGNMENT';
       if (!this.n01.oldCouplerLoosened) {
-        msg = 'PRESS [1] OR CLICK SILVER COAXIAL COUPLER TO LOOSEN (WRENCH: LOOSEN)';
-        stepDesc = 'STEP 1: Select Pneumatic RF Torque Wrench. With mode at [LOOSEN], click silver coaxial coupler on dish base.';
+        msg = 'EQUIP RF TORQUE WRENCH & CLICK SILVER COUPLER TO LOOSEN';
+        stepDesc = 'STEP 1A: Disconnect Cracked Coupler. Select Pneumatic RF Torque Wrench in [LOOSEN] mode and click the silver coaxial coupler on the dish base.';
         toolIndex = 1;
       } else if (!this.n01.oldCouplerExtracted) {
-        msg = 'PRESS [1] OR CLICK LOOSENED COUPLER TO EXTRACT FROM SOCKET';
-        stepDesc = 'STEP 1: Click the loosened silver coupler to extract it from the antenna socket.';
+        msg = 'CLICK LOOSENED SILVER COUPLER TO EXTRACT FROM BASE SOCKET';
+        stepDesc = 'STEP 1B: Extract Damaged Coupler. Click the loosened silver coupler to remove it from the antenna socket.';
         toolIndex = 1;
       } else if (!this.n01.newCouplerSeated) {
-        msg = 'PRESS [SPACE] OR CLICK REPLACEMENT GOLD RF COUPLER TO SEAT';
-        stepDesc = 'STEP 1: Click replacement Gold RF Waveguide Coupler to seat into socket.';
-        toolIndex = 6;
+        msg = 'CLICK REPLACEMENT GOLD RF COUPLER TO SEAT INTO SOCKET';
+        stepDesc = 'STEP 1C: Seat Waveguide. Click the gold-plated RF Waveguide Coupler to align and slide it into the dish socket.';
+        toolIndex = 4;
       } else if (!this.n01.newCouplerTorqued) {
-        msg = 'PRESS [1] OR CLICK GOLD COUPLER TO TORQUE TO 12 N·m';
-        stepDesc = 'STEP 1: Toggle wrench to [TORQUE: 12 N·m] and click gold coupler to torque until confirmation beep.';
+        msg = 'SWITCH WRENCH TO [TORQUE] & CLICK GOLD COUPLER TO TORQUE TO 12 N·m';
+        stepDesc = 'STEP 1D: Torque to Specification. Toggle wrench to [TORQUE 12 N·m] and click the gold coupler until confirmation beep.';
         toolIndex = 1;
       } else if (!this.n01.laserSightMounted) {
-        msg = 'PRESS [2] OR CLICK FEED HORN TIP TO MOUNT LASER SIGHT';
-        stepDesc = 'STEP 2: Click the center feed horn tip to snap the ruby Laser Alignment Sight device into place.';
+        msg = 'CLICK FEED HORN TIP TO MOUNT RUBY LASER ALIGNMENT SIGHT';
+        stepDesc = 'STEP 2A: Mount Laser Sight. Click the center feed horn tip to snap the ruby laser alignment fixture into place.';
         toolIndex = 2;
       } else if (!this.n01.gimbalAligned) {
-        msg = 'ADJUST PITCH & YAW TO CENTER RED LASER DOT IN TARGET CROSSHAIRS';
-        stepDesc = 'STEP 2: Use Pitch and Yaw slider cranks to center red laser dot inside target grid crosshairs (±0.5°).';
+        msg = 'ADJUST PITCH & YAW CONTROLS TO CENTER RED LASER IN CROSSHAIRS';
+        stepDesc = 'STEP 2B: Gimbal Coarse Alignment. Drag Pitch and Yaw slider controls until the red laser dot centers on the cleanroom target grid (±0.5°).';
         toolIndex = 2;
       } else if (!this.n01.phaseLocked) {
-        msg = 'PRESS [3] OR TURN PHASE DIAL ON RADAR UNTIL DOTS MERGE, THEN CLICK LOCK';
-        stepDesc = 'STEP 3: Turn Phase Δφ dial on vector radar until signal dots merge, then click [CARRIER LOCK].';
+        msg = 'TURN PHASE Δφ DIAL UNTIL CARRIER DOTS MERGE, THEN CLICK [CARRIER LOCK]';
+        stepDesc = 'STEP 3: Vector Phase Synchronization. Turn the Phase Δφ dial on the radar station until Hubble and TDRSS signal dots merge, then click [CARRIER LOCK].';
         toolIndex = 3;
       } else {
         msg = 'SUBTASK N-01 COMPLETE! KU-BAND TDRSS DOWNLINK CARRIER LOCKED';
@@ -1280,33 +1281,33 @@ class NetworkWorkbench3D {
     } else {
       stepTitle = 'ID: [SUB-TSK-N-02] SI-C&DH FIBER-OPTIC BUS REPAIR';
       if (!this.n02.fiberStripped) {
-        msg = 'PRESS [4] OR CLICK [STRIP BUFFER JACKET] TO EXPOSE GLASS CORE';
-        stepDesc = 'STEP 1: Precision Fiber Stripper. Click [STRIP BUFFER JACKET] to expose the silica glass core.';
-        toolIndex = 4;
+        msg = 'CLICK [STRIP BUFFER JACKET] TO EXPOSE OPTICAL SILICA CORE';
+        stepDesc = 'STEP 1A: Precision Stripping. Click [STRIP BUFFER JACKET] to peel back the orange protective jacket.';
+        toolIndex = 3;
       } else if (!this.n02.fiberCleaved) {
-        msg = 'PRESS [4] OR CLICK [CLEAVE 90° FLAT CUT] FOR MIRROR FACE';
-        stepDesc = 'STEP 1: Click [CLEAVE 90° FLAT CUT] to produce an optical mirror face.';
-        toolIndex = 4;
+        msg = 'CLICK [CLEAVE 90° FLAT CUT] TO PRODUCE OPTICAL MIRROR FACE';
+        stepDesc = 'STEP 1B: Precision Cleaving. Click [CLEAVE 90° FLAT CUT] to snap the glass fiber with an optical mirror finish.';
+        toolIndex = 3;
       } else if (!this.n02.fiberInVGrooves) {
-        msg = 'PRESS [5] OR CLICK [PLACE IN V-GROOVES] TO CLAMP FIBER ENDS';
-        stepDesc = 'STEP 2: Click [PLACE IN V-GROOVES] to insert both fiber ends into the automated splicer clamps.';
+        msg = 'CLICK [PLACE IN V-GROOVES] TO CLAMP FIBER IN FUSION SPLICER';
+        stepDesc = 'STEP 2A: V-Groove Seating. Click [PLACE IN V-GROOVES] to clamp both prepared fiber ends into the automated splicer.';
         toolIndex = 5;
       } else if (!this.n02.microAligned) {
-        msg = 'USE D-PAD ARROWS TO ALIGN X & Y AXES WITHIN ±3µm ON LCD SCREEN';
-        stepDesc = 'STEP 2: Use microscopic D-Pad arrows to align X and Y core axes within ±3µm on the LCD screen.';
+        msg = 'USE D-PAD ARROWS TO ALIGN X & Y CORES WITHIN ±3µm ON LCD';
+        stepDesc = 'STEP 2B: Microscopic Alignment. Use the on-screen D-Pad arrows to align the X and Y core axes within ±3µm tolerance.';
         toolIndex = 5;
       } else if (!this.n02.arcDischarged) {
-        msg = 'PRESS [SPACE] OR CLICK [DISCHARGE ELECTRIC ARC] TO FUSE GLASS CORE';
-        stepDesc = 'STEP 2: Click [DISCHARGE ELECTRIC ARC] to fuse the silica glass core together.';
+        msg = 'CLICK [DISCHARGE ELECTRIC ARC] TO FUSE GLASS CORES TOGETHER';
+        stepDesc = 'STEP 2C: Fusion Welding. Click [DISCHARGE ELECTRIC ARC] to fire high-voltage arc and weld the silica cores.';
         toolIndex = 5;
       } else if (!this.n02.sleeveApplied) {
-        msg = 'PRESS [E] OR CLICK [APPLY THERMAL SLEEVE] OVER JOINT';
-        stepDesc = 'STEP 3: Click [APPLY THERMAL SLEEVE] to slide protective tube over the newly welded joint.';
-        toolIndex = 7;
+        msg = 'CLICK [APPLY THERMAL SLEEVE] OVER WELDED JOINT';
+        stepDesc = 'STEP 3A: Protective Sleeve. Click [APPLY THERMAL SLEEVE] to slide the steel-reinforced heat-shrink tube over the splice.';
+        toolIndex = 5;
       } else if (!this.n02.ovenComplete) {
-        msg = 'PRESS [E] OR CLICK [BAKE 3S IN HEATING OVEN] TO SHRINK SLEEVE';
-        stepDesc = 'STEP 3: Click [BAKE 3S IN HEATING OVEN] to thermally shrink and seal the joint.';
-        toolIndex = 7;
+        msg = 'CLICK [BAKE 3S IN HEATING OVEN] TO SHRINK-WRAP JOINT';
+        stepDesc = 'STEP 3B: Thermal Oven Bake. Click [BAKE 3S IN HEATING OVEN] to shrink and seal the joint. Wait for cooling hiss.';
+        toolIndex = 5;
       } else {
         msg = 'NETWORK DEPARTMENT 100% OPERATIONAL! TELEMETRY READY FOR CLEANROOM';
         stepDesc = 'TASK COMPLETE: SI-C&DH fiber data bus repaired! Attenuation loss < 0.02 dB. Mission certified!';
@@ -1333,11 +1334,14 @@ class NetworkWorkbench3D {
     // Highlight active footer tool tag
     const modal = document.getElementById('modalNetworkWorkbench');
     if (modal) {
-      const tags = modal.querySelectorAll('.wb-figma-tools .wb-figma-tag');
+      const tags = modal.querySelectorAll('.wb-req-tags .req-tag, .wb-figma-tools .wb-figma-tag');
       tags.forEach((tag, idx) => {
         tag.classList.toggle('task-selected-glow', idx === (toolIndex - 1));
       });
     }
+
+    // Sync in-canvas controls
+    this.updateNetToolShelf();
   }
 
   // -------------------------------------------------------------------------
@@ -1379,7 +1383,96 @@ class NetworkWorkbench3D {
     });
   }
 
-  setupEvents() {
+    // -------------------------------------------------------------------------
+  // IN-CANVAS RIGHT-SIDE TOOL SHELF FOR NETWORK WORKBENCH
+  // -------------------------------------------------------------------------
+  createNetToolShelf() {
+    this.netToolShelf = document.createElement('div');
+    this.netToolShelf.className = 'wb-figma-tool-shelf';
+    this.netToolShelf.id = 'wbNetToolShelf';
+    this.netToolShelf.innerHTML = `
+      <div class="wb-figma-tool-card" id="cardToolWrench" title="RF Pneumatic Torque Wrench">
+        <div class="tool-img-box"><img src="assets/images/tool_rf_wrench.svg" alt="RF Wrench"></div>
+        <span class="tool-name-label">RF WRENCH</span>
+      </div>
+      <div class="wb-figma-tool-card" id="cardToolLaser" title="Ruby Laser Alignment Sight">
+        <div class="tool-img-box"><img src="assets/images/tool_laser_sight.svg" alt="Laser Sight"></div>
+        <span class="tool-name-label">LASER SIGHT</span>
+      </div>
+      <div class="wb-figma-tool-card" id="cardToolStripper" title="Fiber Stripper & Cleaver">
+        <div class="tool-img-box"><img src="assets/images/tool_fiber_stripper.svg" alt="Stripper"></div>
+        <span class="tool-name-label">FIBER TOOL</span>
+      </div>
+      <div class="wb-figma-tool-card" id="cardToolCoupler" title="Gold RF Waveguide Coupler">
+        <div class="tool-img-box"><img src="assets/images/part_coupler.svg" alt="Coupler"></div>
+        <span class="tool-name-label">RF COUPLER</span>
+      </div>
+      <div class="wb-figma-tool-card" id="cardToolSplicer" title="Fusion Splicer Module">
+        <div class="tool-img-box"><img src="assets/images/part_splice_module.svg" alt="Splicer"></div>
+        <span class="tool-name-label">SPLICER</span>
+      </div>
+    `;
+    this.container.appendChild(this.netToolShelf);
+
+    const cardWrench = this.netToolShelf.querySelector('#cardToolWrench');
+    const cardLaser = this.netToolShelf.querySelector('#cardToolLaser');
+    const cardStripper = this.netToolShelf.querySelector('#cardToolStripper');
+    const cardCoupler = this.netToolShelf.querySelector('#cardToolCoupler');
+    const cardSplicer = this.netToolShelf.querySelector('#cardToolSplicer');
+
+    if (cardWrench) cardWrench.onclick = () => {
+      if (!this.n01.oldCouplerLoosened || !this.n01.oldCouplerExtracted) this.handleSilverCouplerClick();
+      else if (this.n01.newCouplerSeated && !this.n01.newCouplerTorqued) this.handleGoldCouplerClick();
+    };
+    if (cardLaser) cardLaser.onclick = () => {
+      if (!this.n01.laserSightMounted) this.handleFeedHornClick();
+    };
+    if (cardStripper) cardStripper.onclick = () => {
+      if (!this.n02.fiberStripped) this.stripFiber();
+      else if (!this.n02.fiberCleaved) this.cleaveFiber();
+    };
+    if (cardCoupler) cardCoupler.onclick = () => {
+      if (!this.n01.newCouplerSeated && this.n01.oldCouplerExtracted) this.handleGoldCouplerClick();
+    };
+    if (cardSplicer) cardSplicer.onclick = () => {
+      if (!this.n02.fiberInVGrooves) this.placeFiberInVGrooves();
+      else if (!this.n02.arcDischarged) this.dischargeArc();
+      else if (!this.n02.sleeveApplied) this.applyThermalSleeve();
+      else if (!this.n02.ovenComplete) this.startOvenBake();
+    };
+  }
+
+  updateNetToolShelf() {
+    if (!this.netToolShelf) return;
+    const cards = this.netToolShelf.querySelectorAll('.wb-figma-tool-card');
+    cards.forEach(c => c.classList.remove('task-selected-glow'));
+
+    if (this.activeTask === 'subtask01') {
+      if (!this.n01.oldCouplerLoosened || !this.n01.oldCouplerExtracted) {
+        const c = this.netToolShelf.querySelector('#cardToolWrench');
+        if (c) c.classList.add('task-selected-glow');
+      } else if (!this.n01.newCouplerSeated) {
+        const c = this.netToolShelf.querySelector('#cardToolCoupler');
+        if (c) c.classList.add('task-selected-glow');
+      } else if (!this.n01.newCouplerTorqued) {
+        const c = this.netToolShelf.querySelector('#cardToolWrench');
+        if (c) c.classList.add('task-selected-glow');
+      } else if (!this.n01.laserSightMounted) {
+        const c = this.netToolShelf.querySelector('#cardToolLaser');
+        if (c) c.classList.add('task-selected-glow');
+      }
+    } else if (this.activeTask === 'subtask02') {
+      if (!this.n02.fiberStripped || !this.n02.fiberCleaved) {
+        const c = this.netToolShelf.querySelector('#cardToolStripper');
+        if (c) c.classList.add('task-selected-glow');
+      } else if (!this.n02.ovenComplete) {
+        const c = this.netToolShelf.querySelector('#cardToolSplicer');
+        if (c) c.classList.add('task-selected-glow');
+      }
+    }
+  }
+
+setupEvents() {
     this.container.addEventListener('pointerdown', (e) => {
       this.onPointerDown(e);
     });

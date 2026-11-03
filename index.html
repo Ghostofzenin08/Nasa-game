@@ -24,9 +24,9 @@
   </script>
   <script src="assets/js/STLLoader.js"></script>
   <!-- Embedded Real NASA Hubble GLB Data (Ensures 100% original textures load even without network) -->
-  <script src="assets/js/hubbleGlbData.js?v=3.5"></script>
+  <script src="assets/js/hubbleGlbData.js?v=3.6"></script>
   <!-- Embedded ReadyPlayerMe 3D Character Avatar Data (Zero-latency instant spawn on both Firebase & Vercel) -->
-  <script src="assets/js/avatarGlbData.js?v=3.5"></script>
+  <script src="assets/js/avatarGlbData.js?v=3.6"></script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -1379,18 +1379,18 @@
             <span id="elecPartStatus">3D ELECTRONICS WORKBENCH ACTIVE</span>
           </div>
           <div class="wb-req-tags">
-            <span class="req-tag" id="reqWristStrap">ESD WRIST STRAP [1]</span>
-            <span class="req-tag" id="reqTweezers">TWEEZERS [2]</span>
-            <span class="req-tag" id="reqIcExtractor">IC EXTRACTOR [3]</span>
-            <span class="req-tag" id="reqProbes">PROBES [4]</span>
-            <span class="req-tag" id="reqScrewdriver">TUNING SCREWDRIVER [5]</span>
+            <span class="req-tag" id="reqWristStrap">ESD WRIST STRAP</span>
+            <span class="req-tag" id="reqTweezers">PRECISION TWEEZERS</span>
+            <span class="req-tag" id="reqIcExtractor">IC EXTRACTOR</span>
+            <span class="req-tag" id="reqProbes">MULTIMETER PROBES</span>
+            <span class="req-tag" id="reqScrewdriver">TUNING SCREWDRIVER</span>
             <span class="req-tag" id="reqPcbPart">FLIGHT PCB</span>
             <span class="req-tag" id="reqRibbonPart">DATA RIBBON</span>
           </div>
         </div>
         <div class="wb-figma-prompt-box">
           <span class="wb-figma-prompt-prefix">ACTIVE STEP:</span>
-          <span class="wb-figma-prompt-text" id="wbElecPromptText">PRESS [1] TO ATTACH GROUNDING WRIST STRAP</span>
+          <span class="wb-figma-prompt-text" id="wbElecPromptText">CLICK BLUE WRIST STRAP TO EQUALIZE ESD POTENTIAL</span>
         </div>
       </div>
     </div>
@@ -1513,7 +1513,7 @@
         </div>
 
         <div class="market-items-grid" id="marketCatalogGridNet">
-          <!-- Dynamically populated via renderMarketplaceNet() in script.js?v=3.5 -->
+          <!-- Dynamically populated via renderMarketplaceNet() in script.js?v=3.6 -->
         </div>
       </div>
     </div>
@@ -1721,16 +1721,16 @@
             <span id="netPartStatus">3D NETWORK WORKBENCH ACTIVE</span>
           </div>
           <div class="wb-req-tags">
-            <span class="req-tag" id="reqRfWrench">RF TORQUE WRENCH [1]</span>
-            <span class="req-tag" id="reqLaserSight">LASER SIGHT [2]</span>
-            <span class="req-tag" id="reqFiberStripper">FIBER STRIPPER [3]</span>
-            <span class="req-tag" id="reqRfCoupler">GOLD RF COUPLER</span>
-            <span class="req-tag" id="reqSpliceModule">FUSION SLEEVE</span>
+            <span class="req-tag" id="reqRfWrench">RF TORQUE WRENCH</span>
+            <span class="req-tag" id="reqLaserSight">LASER ALIGNMENT SIGHT</span>
+            <span class="req-tag" id="reqFiberStripper">FIBER STRIPPER & CLEAVER</span>
+            <span class="req-tag" id="reqRfCoupler">GOLD RF WAVEGUIDE</span>
+            <span class="req-tag" id="reqSpliceModule">FUSION SPLICER & SLEEVE</span>
           </div>
         </div>
         <div class="wb-figma-prompt-box">
           <span class="wb-figma-prompt-prefix">ACTIVE STEP:</span>
-          <span class="wb-figma-prompt-text" id="wbNetPromptText">PRESS [1] TO EQUIP RF PNEUMATIC TORQUE WRENCH</span>
+          <span class="wb-figma-prompt-text" id="wbNetPromptText">EQUIP RF TORQUE WRENCH & CLICK SILVER COUPLER</span>
         </div>
       </div>
     </div>
@@ -2136,16 +2136,16 @@
   </script>
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  <script src="multiplayerManager.js?v=3.5"></script>
-  <script src="voiceManager.js?v=3.5"></script>
-  <script src="facility3d.js?v=3.5"></script>
-  <script src="workbench3d.js?v=3.5"></script>
-  <script src="sadm3d.js?v=3.5"></script>
-  <script src="electronicsWorkbench3d.js?v=3.5"></script>
-  <script src="networkWorkbench3d.js?v=3.5"></script>
-  <script src="assembly3d.js?v=3.5"></script>
-  <script src="authManager.js?v=3.5"></script>
-  <script src="script.js?v=3.5"></script>
+  <script src="multiplayerManager.js?v=3.6"></script>
+  <script src="voiceManager.js?v=3.6"></script>
+  <script src="facility3d.js?v=3.6"></script>
+  <script src="workbench3d.js?v=3.6"></script>
+  <script src="sadm3d.js?v=3.6"></script>
+  <script src="electronicsWorkbench3d.js?v=3.6"></script>
+  <script src="networkWorkbench3d.js?v=3.6"></script>
+  <script src="assembly3d.js?v=3.6"></script>
+  <script src="authManager.js?v=3.6"></script>
+  <script src="script.js?v=3.6"></script>
 
   <!-- =========================================================================
        PHASE 02: HUBBLE SUBSYSTEM ASSEMBLY & INTEGRATION FACILITY (Figma Node 427:2)

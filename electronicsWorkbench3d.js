@@ -325,6 +325,7 @@ class ElectronicsWorkbench3D {
     this.createMasterBreakerPanel();
     this.createGroundingWristStrap();
     this.createStepTargetBeacon();
+    this.createMiniGamePanels();
 
     this.setupInputEvents();
     this.setTaskView(this.activeTask);
@@ -1042,44 +1043,44 @@ class ElectronicsWorkbench3D {
 
     if (this.activeTask === 'subtask01') {
       if (!this.e01.wristStrapAttached) {
-        msg = 'PRESS [1] OR CLICK BLUE WRIST STRAP TO ATTACH GROUND';
+        msg = 'CLICK BLUE WRIST STRAP TO EQUALIZE ESD POTENTIAL';
         stepTitle = 'ID: [SUB-TSK-E-01] DF-224 CORE COMPUTER REPAIR';
-        stepDesc = 'STEP 1: Electrostatic Discharge Protocol. Click the blue Grounding Wrist Strap or press [1] to equalize zero potential.';
+        stepDesc = 'STEP 1: Electrostatic Discharge Protocol. Click the blue Grounding Wrist Strap on the mat to attach ground.';
         toolIndex = 1;
       } else if (!this.e01.tabLeftUnlocked) {
-        msg = 'PRESS [2] OR CLICK LEFT LOCKING PIN (GOLD TAB ON LEFT)';
+        msg = 'CLICK LEFT GOLD SAFETY TAB TO UNLATCH CONNECTOR';
         stepTitle = 'ID: [SUB-TSK-E-01] DF-224 CORE COMPUTER REPAIR';
-        stepDesc = 'STEP 2A: Disengage Left Locking Pin. Press [2] or click the gold tab on the left of the ribbon header.';
+        stepDesc = 'STEP 2A: Disengage Left Safety Tab. Click the gold tab on the left side of the Kapton ribbon header.';
         toolIndex = 2;
       } else if (!this.e01.tabRightUnlocked) {
-        msg = 'PRESS [2] OR CLICK RIGHT LOCKING PIN (GOLD TAB ON RIGHT)';
+        msg = 'CLICK RIGHT GOLD SAFETY TAB TO UNLATCH CONNECTOR';
         stepTitle = 'ID: [SUB-TSK-E-01] DF-224 CORE COMPUTER REPAIR';
-        stepDesc = 'STEP 2B: Disengage Right Locking Pin. Press [2] or click the gold tab on the right of the ribbon header.';
+        stepDesc = 'STEP 2B: Disengage Right Safety Tab. Click the gold tab on the right side of the Kapton ribbon header.';
         toolIndex = 2;
       } else if (!this.e01.ribbonExtracted) {
-        msg = 'PRESS [2] OR CLICK AMBER KAPTON RIBBON CABLE TO UNSEAT';
+        msg = 'CLICK AMBER KAPTON RIBBON CABLE TO UNSEAT DATA HARNESS';
         stepTitle = 'ID: [SUB-TSK-E-01] DF-224 CORE COMPUTER REPAIR';
-        stepDesc = 'STEP 3: Unseat Amber Kapton Ribbon Cable. Click the cable or press [2] to extract data harness.';
+        stepDesc = 'STEP 3: Unseat Amber Kapton Ribbon Cable. Click the cable connector to extract it from the motherboard socket.';
         toolIndex = 2;
       } else if (!this.e01.burntPcbRemoved) {
-        msg = 'PRESS [3] OR CLICK BURNT FLIGHT PCB TO EXTRACT VIA IC EXTRACTOR';
+        msg = 'CLICK SCORCHED CIRCUIT BOARD TO EXTRACT VIA IC EXTRACTOR';
         stepTitle = 'ID: [SUB-TSK-E-01] DF-224 CORE COMPUTER REPAIR';
-        stepDesc = 'STEP 4: Remove Damaged PCB. Press [3] or click the scorched circuit board to lift it from slot.';
+        stepDesc = 'STEP 4: Remove Damaged PCB. Click the burnt circuit board to lift it out of the card guide rails into the scrap tray.';
         toolIndex = 3;
       } else if (!this.e01.newPcbSeated) {
-        msg = 'CLICK CLEAN FLIGHT PCB ON RIGHT OR PRESS [SPACE] TO SEAT';
+        msg = 'CLICK GREEN FLIGHT REPLACEMENT PCB ON RIGHT TO SLIDE INTO SLOT';
         stepTitle = 'ID: [SUB-TSK-E-01] DF-224 CORE COMPUTER REPAIR';
-        stepDesc = 'STEP 5: Insert Replacement PCB. Click the green HST-DF224 replacement board on the right or press [Space].';
+        stepDesc = 'STEP 5: Insert Replacement PCB. Click the green HST-DF224 flight board on the right tray to align and seat into slot.';
         toolIndex = 6;
       } else if (!this.e01.ribbonReconnected) {
-        msg = 'CLICK RIBBON CABLE OR PRESS [E] TO RE-SEAT DATA HARNESS';
+        msg = 'CLICK DATA RIBBON CABLE TO RE-SEAT INTO MOTHERBOARD HEADER';
         stepTitle = 'ID: [SUB-TSK-E-01] DF-224 CORE COMPUTER REPAIR';
-        stepDesc = 'STEP 6: Re-seat Data Harness. Click the Kapton ribbon or press [E] to engage motherboard socket.';
+        stepDesc = 'STEP 6: Re-seat Data Harness. Click the Kapton ribbon to slide it forward and mate with the new circuit board.';
         toolIndex = 7;
       } else if (!this.e01.pinsLocked) {
-        msg = 'PRESS [E] OR CLICK PINS TO ENGAGE SAFETY LOCK';
+        msg = 'CLICK SAFETY TABS TO LOCK DATA HARNESS IN PLACE';
         stepTitle = 'ID: [SUB-TSK-E-01] DF-224 CORE COMPUTER REPAIR';
-        stepDesc = 'STEP 7: Lock Safety Retainers. Press [E] or click locking tabs to seal the flight computer.';
+        stepDesc = 'STEP 7: Lock Safety Retainers. Click the gold locking tabs to clamp the connector shut.';
         toolIndex = 2;
       } else {
         msg = 'SUBTASK E-01 VERIFIED! PROCEED TO [SUB-TSK-E-02] FGS CALIBRATION TAB';
@@ -1088,30 +1089,30 @@ class ElectronicsWorkbench3D {
       }
     } else if (this.activeTask === 'subtask02') {
       if (!this.e02.probeRedAttached) {
-        msg = 'PRESS [4] OR CLICK NODE A TO CONNECT RED (+) MULTIMETER PROBE';
+        msg = 'CLICK TEST POINT NODE A TO CONNECT RED (+) MULTIMETER PROBE';
         stepTitle = 'ID: [SUB-TSK-E-02] FGS ELECTRONICS CALIBRATION';
-        stepDesc = 'STEP 1: Multimeter Setup. Press [4] or click the red test point (Node A) to connect positive probe.';
+        stepDesc = 'STEP 1: Multimeter Setup. Click the red test lead (Node A) on the sensor module to connect positive probe.';
         toolIndex = 4;
       } else if (!this.e02.probeBlackAttached) {
-        msg = 'PRESS [4] OR CLICK NODE B TO CONNECT BLACK (-) PROBE';
+        msg = 'CLICK TEST POINT NODE B TO CONNECT BLACK (-) GROUND PROBE';
         stepTitle = 'ID: [SUB-TSK-E-02] FGS ELECTRONICS CALIBRATION';
-        stepDesc = 'STEP 2: Multimeter Setup. Press [4] or click the black test point (Node B) to ground the reference.';
+        stepDesc = 'STEP 2: Multimeter Setup. Click the black test lead (Node B) to ground the multimeter reference.';
         toolIndex = 4;
       } else if (!this.e02.voltageTuned) {
-        msg = 'PRESS [5] OR CLICK POTENTIOMETER SCREW TO TUNE VOLTAGE TO 5.00V';
+        msg = 'TUNE POTENTIOMETER SCREW TO REACH 5.00V (±0.05V)';
         stepTitle = 'ID: [SUB-TSK-E-02] FGS ELECTRONICS CALIBRATION';
-        stepDesc = 'STEP 3: Voltage Trimming. Reading 3.20V. Press [5] or click potentiometer screw until reading is 5.00V ±0.05V.';
+        stepDesc = 'STEP 3: Voltage Trimming Mini-Game. Reading: 3.20V. Click the potentiometer screw or use on-screen trimmer to tune to 5.00V.';
         toolIndex = 5;
       } else if (!this.e02.waveLocked) {
-        msg = 'ROTATE OSCILLOSCOPE FREQ & AMP KNOBS TO PHASE-LOCK SINE WAVE';
+        msg = 'CLICK OSCILLOSCOPE FREQ & AMP KNOBS TO ACHIEVE 100% PHASE LOCK';
         stepTitle = 'ID: [SUB-TSK-E-02] FGS ELECTRONICS CALIBRATION';
-        stepDesc = 'STEP 4: Waveform Alignment. Click Frequency and Amplitude knobs on the oscilloscope until phase lock reaches 100%.';
+        stepDesc = 'STEP 4: Waveform Alignment Mini-Game. Click Frequency and Amplitude knobs on the oscilloscope until live wave locks onto reference template for 2s.';
       } else if (!this.breakerMasterOn) {
-        msg = 'CLICK MASTER CIRCUIT BREAKER ON LEFT TO ENERGIZE TELESCOPE';
+        msg = 'OPEN SAFETY COVER & FLIP MASTER CIRCUIT BREAKER TO ENERGIZE';
         stepTitle = 'ID: [SUB-TSK-E-02] FGS ELECTRONICS CALIBRATION';
-        stepDesc = 'STEP 5: Power Energize. Click the master circuit breaker panel on the left to power on the telescope!';
+        stepDesc = 'STEP 5: Power Energize. Click the transparent cover to open, then flip the red master circuit breaker switch to power on the telescope!';
       } else {
-        msg = 'ELECTRONIC DEPARTMENT 100% OPERATIONAL! PROCEED TO CLEANROOM';
+        msg = 'ELECTRONIC DEPARTMENT 100% OPERATIONAL! ALL AVIONICS VERIFIED';
         stepTitle = 'ELECTRONIC SYSTEMS NOMINAL';
         stepDesc = 'All avionics and fine guidance sensors flight-certified. Mission ready for assembly and checkout!';
       }
@@ -1126,7 +1127,7 @@ class ElectronicsWorkbench3D {
     const dEl = document.getElementById('wbElecTaskDesc');
     if (dEl && stepDesc) dEl.textContent = stepDesc;
 
-    // Legacy fallbacks if present
+    // Legacy fallbacks
     const badge = document.getElementById('ticketBadge');
     if (badge && stepTitle) badge.textContent = stepTitle;
     const title = document.getElementById('ticketTitle');
@@ -1137,11 +1138,14 @@ class ElectronicsWorkbench3D {
     // Highlight corresponding footer tool slot
     const modal = document.getElementById('modalElectronicsWorkbench');
     if (modal) {
-      const tags = modal.querySelectorAll('.wb-figma-tools .wb-figma-tag');
+      const tags = modal.querySelectorAll('.wb-req-tags .req-tag, .wb-figma-tools .wb-figma-tag');
       tags.forEach((tag, idx) => {
         tag.classList.toggle('task-selected-glow', idx === (toolIndex - 1));
       });
     }
+
+    // Sync in-canvas mini-game panels
+    this.updateMiniGamePanels();
   }
 
   // -------------------------------------------------------------------------
@@ -1181,6 +1185,184 @@ class ElectronicsWorkbench3D {
         }
       });
     });
+  }
+
+  // -------------------------------------------------------------------------
+  // IN-CANVAS INTERACTIVE MINI-GAME PANELS (FGS Voltage Trimmer & Scope Knobs)
+  // -------------------------------------------------------------------------
+  createMiniGamePanels() {
+    // 1. Right-side tool shelf inside 3D viewport (matching Mechanical Workbench)
+    this.toolShelf = document.createElement('div');
+    this.toolShelf.className = 'wb-figma-tool-shelf';
+    this.toolShelf.id = 'wbElecToolShelf';
+    this.toolShelf.innerHTML = `
+      <div class="wb-figma-tool-card" id="cardToolWrist" title="ESD Grounding Wrist Strap">
+        <div class="tool-img-box"><img src="assets/images/tool_wriststrap.svg" alt="Wrist Strap"></div>
+        <span class="tool-name-label">WRIST STRAP</span>
+      </div>
+      <div class="wb-figma-tool-card" id="cardToolTweezers" title="Precision Tweezers">
+        <div class="tool-img-box"><img src="assets/images/tool_tweezers.svg" alt="Tweezers"></div>
+        <span class="tool-name-label">TWEEZERS</span>
+      </div>
+      <div class="wb-figma-tool-card" id="cardToolExtractor" title="IC Extractor Tool">
+        <div class="tool-img-box"><img src="assets/images/tool_icextractor.svg" alt="IC Extractor"></div>
+        <span class="tool-name-label">EXTRACTOR</span>
+      </div>
+      <div class="wb-figma-tool-card" id="cardToolProbes" title="Multimeter Probes">
+        <div class="tool-img-box"><img src="assets/images/tool_probes.svg" alt="Probes"></div>
+        <span class="tool-name-label">PROBES</span>
+      </div>
+      <div class="wb-figma-tool-card" id="cardToolScrewdriver" title="Tuning Screwdriver">
+        <div class="tool-img-box"><img src="assets/images/tool_screwdriver.svg" alt="Screwdriver"></div>
+        <span class="tool-name-label">TRIMMER</span>
+      </div>
+      <div class="wb-figma-tool-card" id="cardToolPcb" title="Replacement Flight PCB">
+        <div class="tool-img-box"><img src="assets/images/part_pcb.svg" alt="Flight PCB"></div>
+        <span class="tool-name-label">FLIGHT PCB</span>
+      </div>
+    `;
+    this.container.appendChild(this.toolShelf);
+
+    // Wire clicks on tool shelf cards
+    const cardWrist = this.toolShelf.querySelector('#cardToolWrist');
+    const cardTweezers = this.toolShelf.querySelector('#cardToolTweezers');
+    const cardExtractor = this.toolShelf.querySelector('#cardToolExtractor');
+    const cardProbes = this.toolShelf.querySelector('#cardToolProbes');
+    const cardScrewdriver = this.toolShelf.querySelector('#cardToolScrewdriver');
+    const cardPcb = this.toolShelf.querySelector('#cardToolPcb');
+
+    if (cardWrist) cardWrist.onclick = () => this.handleClickObject('targetWristStrap');
+    if (cardTweezers) cardTweezers.onclick = () => {
+      if (!this.e01.tabLeftUnlocked) this.unlockLeftTab();
+      else if (!this.e01.tabRightUnlocked) this.unlockRightTab();
+      else if (!this.e01.ribbonExtracted) this.extractRibbonCable();
+    };
+    if (cardExtractor) cardExtractor.onclick = () => this.handleClickObject('targetBurntPcb');
+    if (cardProbes) cardProbes.onclick = () => {
+      if (!this.e02.probeRedAttached) this.attachRedProbe();
+      else if (!this.e02.probeBlackAttached) this.attachBlackProbe();
+    };
+    if (cardScrewdriver) cardScrewdriver.onclick = () => this.tuneVoltage(0.15);
+    if (cardPcb) cardPcb.onclick = () => this.handleClickObject('targetNewPcb');
+
+    // 2. Interactive FGS Voltage Trimming Mini-Game Widget
+    this.voltageTrimmerPanel = document.createElement('div');
+    this.voltageTrimmerPanel.className = 'wb-elec-minigame-panel hidden';
+    this.voltageTrimmerPanel.id = 'wbElecVoltageTrimmer';
+    this.voltageTrimmerPanel.innerHTML = `
+      <div class="elec-mini-card">
+        <div class="elec-mini-title">⚡ FGS VOLTAGE REGULATOR CALIBRATION</div>
+        <div class="elec-dmm-display">
+          <span class="dmm-lbl">DMM READING:</span>
+          <span class="dmm-voltage-digits" id="dmmDigits">3.20 V</span>
+          <span class="dmm-target-lbl">(TARGET: 5.00 V ±0.05)</span>
+        </div>
+        <div class="elec-trim-controls">
+          <button type="button" class="elec-btn-trim" id="btnTrimDown">◀ TUNE -0.15V</button>
+          <button type="button" class="elec-btn-trim primary" id="btnTrimUp">TUNE +0.15V ▶</button>
+        </div>
+        <div class="elec-trim-hint">Rotate potentiometer screw until voltage enters 5.00V nominal band.</div>
+      </div>
+    `;
+    this.container.appendChild(this.voltageTrimmerPanel);
+
+    const btnTrimDown = this.voltageTrimmerPanel.querySelector('#btnTrimDown');
+    const btnTrimUp = this.voltageTrimmerPanel.querySelector('#btnTrimUp');
+    if (btnTrimDown) btnTrimDown.onclick = () => this.tuneVoltage(-0.15);
+    if (btnTrimUp) btnTrimUp.onclick = () => this.tuneVoltage(0.15);
+
+    // 3. Oscilloscope Interactive Knobs Panel
+    this.scopeKnobsPanel = document.createElement('div');
+    this.scopeKnobsPanel.className = 'wb-elec-minigame-panel hidden';
+    this.scopeKnobsPanel.id = 'wbElecScopeKnobs';
+    this.scopeKnobsPanel.innerHTML = `
+      <div class="elec-mini-card">
+        <div class="elec-mini-title">📡 OSCILLOSCOPE DUAL-BEAM SYNCHRONIZATION</div>
+        <div class="scope-status-line">
+          <span class="scope-lbl">STATUS:</span>
+          <span class="scope-val" id="scopePhaseStatus" style="color: #facc15;">ALIGNING WAVEFORMS...</span>
+        </div>
+        <div class="scope-knobs-row">
+          <div class="scope-knob-col">
+            <span class="knob-label">FREQUENCY</span>
+            <div class="knob-btn-pair">
+              <button type="button" class="elec-knob-btn" id="btnFreqDown">-</button>
+              <button type="button" class="elec-knob-btn" id="btnFreqUp">+</button>
+            </div>
+          </div>
+          <div class="scope-knob-col">
+            <span class="knob-label">AMPLITUDE</span>
+            <div class="knob-btn-pair">
+              <button type="button" class="elec-knob-btn" id="btnAmpDown">-</button>
+              <button type="button" class="elec-knob-btn" id="btnAmpUp">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="elec-trim-hint">Align live yellow wave with green template. Hold steady for 2 seconds.</div>
+      </div>
+    `;
+    this.container.appendChild(this.scopeKnobsPanel);
+
+    const btnFreqDown = this.scopeKnobsPanel.querySelector('#btnFreqDown');
+    const btnFreqUp = this.scopeKnobsPanel.querySelector('#btnFreqUp');
+    const btnAmpDown = this.scopeKnobsPanel.querySelector('#btnAmpDown');
+    const btnAmpUp = this.scopeKnobsPanel.querySelector('#btnAmpUp');
+
+    if (btnFreqDown) btnFreqDown.onclick = () => this.adjustScopeFrequency(-0.1);
+    if (btnFreqUp) btnFreqUp.onclick = () => this.adjustScopeFrequency(0.1);
+    if (btnAmpDown) btnAmpDown.onclick = () => this.adjustScopeAmplitude(-0.1);
+    if (btnAmpUp) btnAmpUp.onclick = () => this.adjustScopeAmplitude(0.1);
+  }
+
+  updateMiniGamePanels() {
+    // Sync digital multimeter digits
+    const digitsEl = document.getElementById('dmmDigits');
+    if (digitsEl && this.e02) {
+      digitsEl.textContent = this.e02.currentVoltage.toFixed(2) + ' V';
+      digitsEl.style.color = Math.abs(this.e02.currentVoltage - 5.0) <= 0.05 ? '#10b981' : '#f59e0b';
+    }
+
+    // Toggle Trimmer Panel visibility
+    if (this.voltageTrimmerPanel) {
+      const showTrimmer = (this.activeTask === 'subtask02' && this.e02.probeRedAttached && this.e02.probeBlackAttached && !this.e02.voltageTuned);
+      this.voltageTrimmerPanel.classList.toggle('hidden', !showTrimmer);
+    }
+
+    // Toggle Scope Knobs Panel visibility
+    if (this.scopeKnobsPanel) {
+      const showScope = (this.activeTask === 'subtask02' && this.e02.voltageTuned && !this.e02.waveLocked);
+      this.scopeKnobsPanel.classList.toggle('hidden', !showScope);
+    }
+
+    // Highlight active tool shelf card
+    if (this.toolShelf) {
+      const cards = this.toolShelf.querySelectorAll('.wb-figma-tool-card');
+      cards.forEach(c => c.classList.remove('task-selected-glow'));
+
+      if (this.activeTask === 'subtask01') {
+        if (!this.e01.wristStrapAttached) {
+          const c = this.toolShelf.querySelector('#cardToolWrist');
+          if (c) c.classList.add('task-selected-glow');
+        } else if (!this.e01.ribbonExtracted || !this.e01.pinsLocked) {
+          const c = this.toolShelf.querySelector('#cardToolTweezers');
+          if (c) c.classList.add('task-selected-glow');
+        } else if (!this.e01.burntPcbRemoved) {
+          const c = this.toolShelf.querySelector('#cardToolExtractor');
+          if (c) c.classList.add('task-selected-glow');
+        } else if (!this.e01.newPcbSeated) {
+          const c = this.toolShelf.querySelector('#cardToolPcb');
+          if (c) c.classList.add('task-selected-glow');
+        }
+      } else if (this.activeTask === 'subtask02') {
+        if (!this.e02.probeRedAttached || !this.e02.probeBlackAttached) {
+          const c = this.toolShelf.querySelector('#cardToolProbes');
+          if (c) c.classList.add('task-selected-glow');
+        } else if (!this.e02.voltageTuned) {
+          const c = this.toolShelf.querySelector('#cardToolScrewdriver');
+          if (c) c.classList.add('task-selected-glow');
+        }
+      }
+    }
   }
 
 setupInputEvents() {
