@@ -3,14 +3,11 @@
  * Phase 02: Hubble Space Telescope Subsystem Assembly & Integration Facility
  * 
  * STRICT COMPLIANCE WITH FIGMA NODE 427:2 (Exact 1:1 Pixel Match)
- * - Top Bar 98px: "Assembly" | "Hubble  Space telescope" | Restart | Close
- * - Subheader 58px: "Department Name" | "Launch"
- * - Main 2-Col Layout:
- *   - Left Box: "Hubble telescope 3d view & examie" (3D Interactive Orbit)
- *   - Right Box: Stacked Cards:
- *     - "Task _01 Part of WORKBECH" + [Assemble] Button
- *     - "Task _02 Part of WORKBECH" + [Assemble] Button
- * - Bottom Bar 65px: MASS -- | Power -- | Data & Transmission rate -- | Expenditure --
+ * - Authentic 3D NASA Hubble Space Telescope (.glb) with full PBR textures, solar arrays & foil
+ * - Accurate Auto-Framed 3D STL Subsystem Parts for Task 01 & Task 02
+ * - Dynamic Telemetry: Mass, Power, Data Rate, Expenditure
+ * - Interactive 360° Metrology Drag Orbit & Zoom
+ * - Launch Gate Certification
  * 
  * Complies with AGENTS.md:
  * - Rule 1: window.Assembly3D = Assembly3D
@@ -39,7 +36,7 @@ class Assembly3D {
     this.cameraHubble = null;
     this.rendererHubble = null;
     this.hubbleModel = null;
-    this.installedMeshes = {};
+    this.hubblePivot = null;
 
     this.scenePart1 = null;
     this.cameraPart1 = null;
@@ -57,6 +54,13 @@ class Assembly3D {
     this.hubbleRotVelocity = { x: 0, y: 0 };
     this.hubbleZoom = 5.2;
 
+    this.isDraggingPart1 = false;
+    this.prevMousePart1 = { x: 0, y: 0 };
+    this.isDraggingPart2 = false;
+    this.prevMousePart2 = { x: 0, y: 0 };
+
+    this.installedSlots = {};
+
     this.init();
   }
 
@@ -68,7 +72,9 @@ class Assembly3D {
     this.updateTelemetryUI();
   }
 
-  // --- 1. LEFT VIEWPORT: 3D HUBBLE TELESCOPE ---
+  // =========================================================================
+  // 1. LEFT VIEWPORT: 3D AUTHENTIC NASA HUBBLE TELESCOPE (.GLB)
+  // =========================================================================
   setupHubbleViewport() {
     if (!this.telescopeCanvas) return;
     const w = this.telescopeCanvas.clientWidth || 799;
@@ -78,7 +84,7 @@ class Assembly3D {
     this.sceneHubble.background = new THREE.Color(0x010006);
 
     this.cameraHubble = new THREE.PerspectiveCamera(45, w / h, 0.1, 100);
-    this.cameraHubble.position.set(0, 0.6, this.hubbleZoom);
+    this.cameraHubble.position.set(0, 0.2, this.hubbleZoom);
 
     this.rendererHubble = new THREE.WebGLRenderer({
       canvas: this.telescopeCanvas,
@@ -89,67 +95,134 @@ class Assembly3D {
     this.rendererHubble.setSize(w, h);
     this.rendererHubble.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
-    // Space & cleanroom lighting
-    const amb = new THREE.AmbientLight(0xffffff, 0.85);
+    // Studio & Space Metrology Lighting
+    const amb = new THREE.AmbientLight(0xffffff, 1.1);
     this.sceneHubble.add(amb);
-    const dir1 = new THREE.DirectionalLight(0x93c5fd, 1.4);
-    dir1.position.set(6, 8, 8);
+
+    const dir1 = new THREE.DirectionalLight(0xe0f2fe, 1.6);
+    dir1.position.set(8, 12, 10);
     this.sceneHubble.add(dir1);
-    const rim = new THREE.DirectionalLight(0x38bdf8, 0.9);
-    rim.position.set(-6, -4, -6);
+
+    const rim = new THREE.DirectionalLight(0x38bdf8, 1.2);
+    rim.position.set(-8, -6, -8);
     this.sceneHubble.add(rim);
 
-    // Subtle Aerospace Metrology Grid
-    const grid = new THREE.GridHelper(10, 20, 0x1e3a8a, 0x0f172a);
-    grid.position.y = -1.8;
+    const fill = new THREE.DirectionalLight(0xfbbf24, 0.6);
+    fill.position.set(0, -10, 6);
+    this.sceneHubble.add(fill);
+
+    // Subtle Metrology Calibration Grid (Figma Cleanroom look)
+    const grid = new THREE.GridHelper(12, 24, 0x1e3a8a, 0x0f172a);
+    grid.position.y = -2.0;
     this.sceneHubble.add(grid);
 
     this.loadHubbleModel();
   }
 
   loadHubbleModel() {
+    const gltfLoaderClass = window.THREE?.GLTFLoader || THREE.GLTFLoader;
+    const dracoLoaderClass = window.THREE?.DRACOLoader || THREE.DRACOLoader;
+
+    if (typeof gltfLoaderClass === 'undefined') {
+      setTimeout(() => this.loadHubbleModel(), 80);
+      return;
+    }
+
+    const loader = new gltfLoaderClass();
+
+    // Attach DRACOLoader to decode KHR_draco_mesh_compression
+    if (typeof dracoLoaderClass !== 'undefined') {
+      const dracoLoader = new dracoLoaderClass();
+      const dracoPath = (window.location.protocol === 'file:')
+        ? 'assets/js/draco/'
+        : 'https://www.gstatic.com/draco/versioned/decoders/1.4.3/';
+      dracoLoader.setDecoderPath(dracoPath);
+      loader.setDRACOLoader(dracoLoader);
+    }
+
     const onModelSuccess = (gltf) => {
-      this.hubbleModel = gltf.scene;
-      this.hubbleModel.scale.set(0.72, 0.72, 0.72);
-      this.hubbleModel.position.set(0, -0.4, 0);
-      this.hubbleModel.rotation.set(0.1, -0.6, 0);
-      this.sceneHubble.add(this.hubbleModel);
+      const model = gltf.scene;
+
+      // 1. Measure raw bounding box (length is ~525 units along Z)
+      const rawBox = new THREE.Box3().setFromObject(model);
+      const rawSize = rawBox.getSize(new THREE.Vector3());
+      const maxDim = Math.max(rawSize.x, rawSize.y, rawSize.z);
+
+      // 2. Scale factor so telescope is ~3.5 units long, perfectly framed in viewport
+      const targetLength = 3.5;
+      const s = targetLength / (maxDim || 1);
+      model.scale.set(s, s, s);
+
+      // 3. Center model horizontally and vertically at (0, 0, 0)
+      const box = new THREE.Box3().setFromObject(model);
+      const center = box.getCenter(new THREE.Vector3());
+      model.position.x = -center.x;
+      model.position.y = -center.y;
+      model.position.z = -center.z;
+
+      // 4. Preserve 100% of original NASA textures, materials & solar panels
+      model.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+          if (child.material) {
+            child.material.needsUpdate = true;
+          }
+        }
+      });
+
+      // 5. Wrap in Orbit Pivot Group for smooth mouse drag & inspection
+      this.hubblePivot = new THREE.Group();
+      this.hubblePivot.add(model);
+
+      // Orient upright with slight tilt so the aperture, golden foil, and solar panels are beautifully visible
+      this.hubblePivot.rotation.x = -Math.PI / 2 + 0.22;
+      this.hubblePivot.rotation.y = -0.55;
+
+      this.sceneHubble.add(this.hubblePivot);
+      this.hubbleModel = this.hubblePivot;
+
       this.createInstalledPartSlots();
+      console.log('Assembly3D: Authentic NASA Hubble GLB successfully loaded with original textures & solar panels!');
     };
 
-    if (typeof THREE.GLTFLoader !== 'undefined') {
-      const loader = new THREE.GLTFLoader();
-
-      // Attempt 1: Parse from embedded Base64 (instant, zero network latency)
-      if (window.HUBBLE_GLB_DATA) {
-        try {
-          const base64Index = window.HUBBLE_GLB_DATA.indexOf(';base64,');
-          if (base64Index !== -1) {
-            const b64 = window.HUBBLE_GLB_DATA.substring(base64Index + 7);
-            const binStr = window.atob(b64);
-            const len = binStr.length;
-            const bytes = new Uint8Array(len);
-            for (let i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
-            loader.parse(
-              bytes.buffer,
-              '',
-              (gltf) => onModelSuccess(gltf),
-              (err) => {
-                console.warn('Assembly3D: base64 parse failed, trying network file:', err);
-                this.loadHubbleFromFile(loader, onModelSuccess);
-              }
-            );
-            return;
-          }
-        } catch (e) {
-          console.warn('Assembly3D: Base64 decode failed, trying file:', e);
+    // Helper: Decode base64 data URI to ArrayBuffer
+    const parseBase64Data = (dataUri) => {
+      try {
+        const base64Index = dataUri.indexOf('base64,');
+        if (base64Index === -1) return null;
+        const b64 = dataUri.substring(base64Index + 7); // Exactly skip 'base64,'
+        const binStr = window.atob(b64);
+        const len = binStr.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          bytes[i] = binStr.charCodeAt(i);
         }
+        return bytes.buffer;
+      } catch (e) {
+        console.warn('Assembly3D: Base64 decode failed:', e);
+        return null;
       }
+    };
 
-      this.loadHubbleFromFile(loader, onModelSuccess);
-    } else {
-      this.createProceduralHubble();
+    // Attempt 1: Parse from embedded Base64 (instant, zero network latency)
+    if (window.HUBBLE_GLB_DATA) {
+      const buffer = parseBase64Data(window.HUBBLE_GLB_DATA);
+      if (buffer) {
+        loader.parse(
+          buffer,
+          '',
+          (gltf) => onModelSuccess(gltf),
+          (err) => {
+            console.warn('Assembly3D: base64 parse failed, trying network file:', err);
+            this.loadHubbleFromFile(loader, onModelSuccess);
+          }
+        );
+        return;
+      }
     }
+
+    this.loadHubbleFromFile(loader, onModelSuccess);
   }
 
   loadHubbleFromFile(loader, onModelSuccess) {
@@ -164,99 +237,73 @@ class Assembly3D {
           (gltf2) => onModelSuccess(gltf2),
           undefined,
           (err2) => {
-            console.warn('Assembly3D: all glb loads failed, using procedural fallback:', err2);
-            this.createProceduralHubble();
+            console.error('Assembly3D: all glb loads failed:', err2);
           }
         );
       }
     );
   }
 
-  createProceduralHubble() {
-    const group = new THREE.Group();
-    const foilMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.85, roughness: 0.25 });
-    const solarMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.3 });
-    const dishMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9 });
-
-    // Main Tube
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 3.4, 32), foilMat);
-    group.add(body);
-
-    // Aft Shroud
-    const aft = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.88, 1.3, 32), foilMat);
-    aft.position.y = -1.3;
-    group.add(aft);
-
-    // Solar panels
-    const sp1 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 2.0, 0.7), solarMat);
-    sp1.position.set(1.65, 0, 0);
-    group.add(sp1);
-    const sp2 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 2.0, 0.7), solarMat);
-    sp2.position.set(-1.65, 0, 0);
-    group.add(sp2);
-
-    // Radio dish
-    const dish = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), dishMat);
-    dish.position.set(0.9, 1.3, 0.6);
-    dish.rotation.x = Math.PI / 3;
-    group.add(dish);
-
-    group.position.set(0, -0.3, 0);
-    this.hubbleModel = group;
-    this.sceneHubble.add(this.hubbleModel);
-    this.createInstalledPartSlots();
-  }
-
   createInstalledPartSlots() {
     if (!this.hubbleModel) return;
 
-    // Glowing attachment points that receive assembled parts
-    const createSlotMesh = (colorHex, pos, rot) => {
+    const createSlotRing = (color, pos, rot) => {
       const g = new THREE.Group();
-      const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(0.24, 0.02, 8, 24),
-        new THREE.MeshBasicMaterial({ color: colorHex, wireframe: true, transparent: true, opacity: 0.6 })
-      );
+      const ringGeo = new THREE.TorusGeometry(0.24, 0.025, 16, 40);
+      const ringMat = new THREE.MeshStandardMaterial({
+        color: color,
+        emissive: color,
+        emissiveIntensity: 0.5,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.75
+      });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
       ring.name = 'slotRing';
       g.add(ring);
       g.position.copy(pos);
       if (rot) g.rotation.set(rot.x || 0, rot.y || 0, rot.z || 0);
-      g.visible = true;
       this.hubbleModel.add(g);
       return g;
     };
 
-    this.installedMeshes = {
-      mech_task1: createSlotMesh(0x38bdf8, new THREE.Vector3(0, -1.2, 0.88)), // Gyro Bay Aft
-      mech_task2: createSlotMesh(0xfbbf24, new THREE.Vector3(1.1, 0, 0), { y: Math.PI / 2 }), // SADM Solar Drive
-      elec_task1: createSlotMesh(0x10b981, new THREE.Vector3(-0.85, 0.4, 0), { y: -Math.PI / 2 }), // Avionics DF-224
-      elec_task2: createSlotMesh(0xa855f7, new THREE.Vector3(0, 1.4, 0.7)), // FGS Sensor
-      net_task1: createSlotMesh(0x06b6d4, new THREE.Vector3(0.9, 1.3, 0.6)), // HGA Dish Gimbal
-      net_task2: createSlotMesh(0xec4899, new THREE.Vector3(0, -0.8, -0.88), { y: Math.PI }) // Fiber Bus
+    // Attachment port markers on Hubble body
+    this.installedSlots = {
+      mech_task1: createSlotRing(0x38bdf8, new THREE.Vector3(0, 0.45, -1.45)), // Aft Gyro Bay
+      mech_task2: createSlotRing(0xfbbf24, new THREE.Vector3(1.4, 0, 0), { y: Math.PI / 2 }), // Solar Array Drive
+      elec_task1: createSlotRing(0x10b981, new THREE.Vector3(-0.85, 0.35, 0.2), { y: -Math.PI / 2 }), // Avionics DF-224 Bay
+      elec_task2: createSlotRing(0xa855f7, new THREE.Vector3(0, -0.65, 1.2)), // Fine Guidance Sensor Port
+      net_task1: createSlotRing(0x06b6d4, new THREE.Vector3(0.9, 0.85, 0.8)), // High Gain Antenna Gimbal
+      net_task2: createSlotRing(0xec4899, new THREE.Vector3(0, 0.5, -0.88), { y: Math.PI }) // Fiber Bus Trunk
     };
   }
 
-  // --- 2. RIGHT VIEWPORTS: TASK 01 & TASK 02 REPAIRED PARTS ---
+  // =========================================================================
+  // 2. RIGHT VIEWPORTS: AUTO-FRAMED 3D REPAIRED STL PARTS (Task 01 & 02)
+  // =========================================================================
   setupPart1Viewport() {
     if (!this.part1Canvas) return;
     const w = this.part1Canvas.clientWidth || 496;
     const h = this.part1Canvas.clientHeight || 260;
 
     this.scenePart1 = new THREE.Scene();
-    this.scenePart1.background = new THREE.Color(0x070b14);
+    this.scenePart1.background = new THREE.Color(0x010006);
 
     this.cameraPart1 = new THREE.PerspectiveCamera(40, w / h, 0.1, 50);
-    this.cameraPart1.position.set(0, 0.4, 2.2);
+    this.cameraPart1.position.set(0, 0.1, 2.4);
 
     this.rendererPart1 = new THREE.WebGLRenderer({ canvas: this.part1Canvas, antialias: true, alpha: true });
     this.rendererPart1.setSize(w, h);
     this.rendererPart1.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
-    const amb = new THREE.AmbientLight(0xffffff, 0.9);
+    const amb = new THREE.AmbientLight(0xffffff, 1.2);
     this.scenePart1.add(amb);
-    const key = new THREE.DirectionalLight(0x38bdf8, 1.4);
-    key.position.set(3, 4, 5);
+    const key = new THREE.DirectionalLight(0x38bdf8, 1.8);
+    key.position.set(4, 5, 5);
     this.scenePart1.add(key);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.8);
+    fill.position.set(-4, -3, 3);
+    this.scenePart1.add(fill);
 
     this.loadPartMesh(1, this.currentDept);
   }
@@ -267,20 +314,23 @@ class Assembly3D {
     const h = this.part2Canvas.clientHeight || 260;
 
     this.scenePart2 = new THREE.Scene();
-    this.scenePart2.background = new THREE.Color(0x070b14);
+    this.scenePart2.background = new THREE.Color(0x010006);
 
     this.cameraPart2 = new THREE.PerspectiveCamera(40, w / h, 0.1, 50);
-    this.cameraPart2.position.set(0, 0.4, 2.2);
+    this.cameraPart2.position.set(0, 0.1, 2.4);
 
     this.rendererPart2 = new THREE.WebGLRenderer({ canvas: this.part2Canvas, antialias: true, alpha: true });
     this.rendererPart2.setSize(w, h);
     this.rendererPart2.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
-    const amb = new THREE.AmbientLight(0xffffff, 0.9);
+    const amb = new THREE.AmbientLight(0xffffff, 1.2);
     this.scenePart2.add(amb);
-    const key = new THREE.DirectionalLight(0xfbbf24, 1.4);
-    key.position.set(3, 4, 5);
+    const key = new THREE.DirectionalLight(0xfbbf24, 1.8);
+    key.position.set(4, 5, 5);
     this.scenePart2.add(key);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.8);
+    fill.position.set(-4, -3, 3);
+    this.scenePart2.add(fill);
 
     this.loadPartMesh(2, this.currentDept);
   }
@@ -297,33 +347,62 @@ class Assembly3D {
       this.meshPart2 = null;
     }
 
+    // Precise Subsystem Component Metadata & STL paths
     const configs = {
       mech: {
-        1: { path: '3D-assets/Cover hatch.stl', color: 0x38bdf8, scale: 0.0038, title: 'RSU-02 GYROSCOPE BAY HATCH' },
-        2: { path: '3D-assets/Solar panels.stl', color: 0xfbbf24, scale: 0.0035, title: 'SADM SOLAR ARRAY DRIVE' }
+        1: { path: '3D-assets/Cover hatch.stl', color: 0x38bdf8, title: 'RSU-02 GYROSCOPE BAY HATCH' },
+        2: { path: '3D-assets/Solar panels.stl', color: 0xfbbf24, title: 'SADM SOLAR ARRAY DRIVE' }
       },
       elec: {
-        1: { path: '3D-assets/Cover hatch.stl', color: 0x10b981, scale: 0.0036, title: 'DF-224 FLIGHT BOARD & PCB' },
-        2: { path: '3D-assets/Solar panels.stl', color: 0xa855f7, scale: 0.0035, title: 'FINE GUIDANCE SENSOR (FGS)' }
+        1: { path: '3D-assets/Cover hatch.stl', color: 0x10b981, title: 'DF-224 FLIGHT BOARD & AVIONICS BAY' },
+        2: { path: '3D-assets/Solar panels.stl', color: 0xa855f7, title: 'FINE GUIDANCE SENSOR (FGS) / SOLAR DRIVE' }
       },
       net: {
-        1: { path: '3D-assets/Radio dishes.stl', color: 0x06b6d4, scale: 0.0042, title: 'HGA KU-BAND RADIO DISH' },
-        2: { path: '3D-assets/Cover hatch.stl', color: 0xec4899, scale: 0.0036, title: 'SI-C&DH FIBER BUS SPLICER' }
+        1: { path: '3D-assets/Radio dishes.stl', color: 0x06b6d4, title: 'HGA KU-BAND RADIO DISH' },
+        2: { path: '3D-assets/Cover hatch.stl', color: 0xec4899, title: 'SI-C&DH FIBER BUS SPLICER' }
       }
     };
 
     const cfg = configs[dept]?.[taskIndex] || configs.mech[1];
 
+    // Update Header Card Text
+    const titleEl = document.getElementById(taskIndex === 1 ? 'assemblyCard1Title' : 'assemblyCard2Title');
+    if (titleEl) {
+      titleEl.textContent = `Task _0${taskIndex} Part of WORKBECH // ${cfg.title}`;
+    }
+
     const onGeoLoaded = (geo) => {
+      // 1. Center geometry at (0, 0, 0)
       geo.center();
       geo.computeVertexNormals();
+      geo.computeBoundingBox();
+
+      // 2. Measure bounding box
+      const box = geo.boundingBox;
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const maxDim = Math.max(size.x, size.y, size.z);
+
+      // 3. AUTO-FRAME: Scale so maxDim fills ~65-70% of the viewport (Target size = 1.45 units)
+      // This completely resolves the tiny miniature issue!
+      const targetSize = 1.45;
+      const scale = targetSize / (maxDim || 1);
+
       const mat = new THREE.MeshStandardMaterial({
         color: cfg.color,
-        metalness: 0.8,
-        roughness: 0.25
+        metalness: 0.85,
+        roughness: 0.22,
+        emissive: cfg.color,
+        emissiveIntensity: 0.12
       });
+
       const mesh = new THREE.Mesh(geo, mat);
-      mesh.scale.set(cfg.scale, cfg.scale, cfg.scale);
+      mesh.scale.set(scale, scale, scale);
+
+      // Default aesthetic viewing angle
+      mesh.rotation.x = 0.35;
+      mesh.rotation.y = -0.5;
+
       targetScene.add(mesh);
       if (taskIndex === 1) this.meshPart1 = mesh;
       else this.meshPart2 = mesh;
@@ -335,21 +414,27 @@ class Assembly3D {
         cfg.path,
         (geo) => onGeoLoaded(geo),
         undefined,
-        () => {
-          // Fallback geometric mesh
-          const fallbackGeo = taskIndex === 1 ? new THREE.CylinderGeometry(0.35, 0.45, 0.6, 16) : new THREE.BoxGeometry(0.65, 0.45, 0.35);
+        (err) => {
+          console.warn(`Assembly3D: STL load failed for ${cfg.path}, generating high-poly fallback:`, err);
+          const fallbackGeo = taskIndex === 1 
+            ? new THREE.CylinderGeometry(0.65, 0.75, 0.9, 32) 
+            : new THREE.BoxGeometry(1.2, 0.7, 0.4);
           onGeoLoaded(fallbackGeo);
         }
       );
     } else {
-      const fallbackGeo = taskIndex === 1 ? new THREE.CylinderGeometry(0.35, 0.45, 0.6, 16) : new THREE.BoxGeometry(0.65, 0.45, 0.35);
+      const fallbackGeo = taskIndex === 1 
+        ? new THREE.CylinderGeometry(0.65, 0.75, 0.9, 32) 
+        : new THREE.BoxGeometry(1.2, 0.7, 0.4);
       onGeoLoaded(fallbackGeo);
     }
   }
 
-  // --- 3. EVENT BINDINGS & ORBIT CONTROLS ---
+  // =========================================================================
+  // 3. EVENT BINDINGS & ORBIT CONTROLS
+  // =========================================================================
   bindEvents() {
-    // Left Canvas Hubble 360° Drag Orbit & Scroll Zoom
+    // --- Left Canvas: Hubble 360° Drag Orbit & Scroll Zoom ---
     if (this.telescopeCanvas) {
       this.telescopeCanvas.addEventListener('mousedown', (e) => {
         this.isDraggingHubble = true;
@@ -358,16 +443,30 @@ class Assembly3D {
 
       window.addEventListener('mouseup', () => {
         this.isDraggingHubble = false;
+        this.isDraggingPart1 = false;
+        this.isDraggingPart2 = false;
       });
 
       window.addEventListener('mousemove', (e) => {
-        if (!this.isDraggingHubble || !this.hubbleModel) return;
-        const dx = e.clientX - this.prevMouseHubble.x;
-        const dy = e.clientY - this.prevMouseHubble.y;
-        this.hubbleModel.rotation.y += dx * 0.008;
-        this.hubbleModel.rotation.x += dy * 0.008;
-        this.hubbleModel.rotation.x = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, this.hubbleModel.rotation.x));
-        this.prevMouseHubble = { x: e.clientX, y: e.clientY };
+        if (this.isDraggingHubble && this.hubbleModel) {
+          const dx = e.clientX - this.prevMouseHubble.x;
+          const dy = e.clientY - this.prevMouseHubble.y;
+          this.hubbleModel.rotation.y += dx * 0.008;
+          this.hubbleModel.rotation.x += dy * 0.008;
+          this.prevMouseHubble = { x: e.clientX, y: e.clientY };
+        } else if (this.isDraggingPart1 && this.meshPart1) {
+          const dx = e.clientX - this.prevMousePart1.x;
+          const dy = e.clientY - this.prevMousePart1.y;
+          this.meshPart1.rotation.y += dx * 0.01;
+          this.meshPart1.rotation.x += dy * 0.01;
+          this.prevMousePart1 = { x: e.clientX, y: e.clientY };
+        } else if (this.isDraggingPart2 && this.meshPart2) {
+          const dx = e.clientX - this.prevMousePart2.x;
+          const dy = e.clientY - this.prevMousePart2.y;
+          this.meshPart2.rotation.y += dx * 0.01;
+          this.meshPart2.rotation.x += dy * 0.01;
+          this.prevMousePart2 = { x: e.clientX, y: e.clientY };
+        }
       });
 
       this.telescopeCanvas.addEventListener('wheel', (e) => {
@@ -377,7 +476,23 @@ class Assembly3D {
       }, { passive: false });
     }
 
-    // Assemble Buttons
+    // --- Right Part 1 Canvas: Drag to Rotate ---
+    if (this.part1Canvas) {
+      this.part1Canvas.addEventListener('mousedown', (e) => {
+        this.isDraggingPart1 = true;
+        this.prevMousePart1 = { x: e.clientX, y: e.clientY };
+      });
+    }
+
+    // --- Right Part 2 Canvas: Drag to Rotate ---
+    if (this.part2Canvas) {
+      this.part2Canvas.addEventListener('mousedown', (e) => {
+        this.isDraggingPart2 = true;
+        this.prevMousePart2 = { x: e.clientX, y: e.clientY };
+      });
+    }
+
+    // --- Assemble Buttons ---
     const btnAssemble1 = document.getElementById('btnAssemblePart1');
     if (btnAssemble1) {
       btnAssemble1.addEventListener('click', () => {
@@ -392,20 +507,20 @@ class Assembly3D {
       });
     }
 
-    // Restart Button (Reset camera view)
+    // --- Restart Button (Reset camera & orbit) ---
     const btnRestart = document.getElementById('btnAssemblyRestart');
     if (btnRestart) {
       btnRestart.addEventListener('click', () => {
         if (this.hubbleModel) {
-          this.hubbleModel.rotation.set(0.1, -0.6, 0);
+          this.hubbleModel.rotation.set(-Math.PI / 2 + 0.22, -0.55, 0);
         }
         this.hubbleZoom = 5.2;
-        if (this.cameraHubble) this.cameraHubble.position.set(0, 0.6, 5.2);
-        if (window.showToast) window.showToast('Observatory Metrology Viewport Reset.', '⟳');
+        if (this.cameraHubble) this.cameraHubble.position.set(0, 0.2, 5.2);
+        if (window.showToast) window.showToast('Hubble Metrology Viewport Reset.', '⟳');
       });
     }
 
-    // Close Button
+    // --- Close Button ---
     const btnClose = document.getElementById('btnCloseAssemblyModal');
     if (btnClose) {
       btnClose.addEventListener('click', () => {
@@ -413,7 +528,7 @@ class Assembly3D {
       });
     }
 
-    // Launch Button
+    // --- Launch Button ---
     const btnLaunch = document.getElementById('btnAssemblyLaunch');
     if (btnLaunch) {
       btnLaunch.addEventListener('click', () => {
@@ -430,7 +545,9 @@ class Assembly3D {
     });
   }
 
-  // --- 4. ASSEMBLY ACTION ---
+  // =========================================================================
+  // 4. ASSEMBLY ACTION & TELEMETRY
+  // =========================================================================
   assembleTask(taskIndex) {
     const key = `${this.currentDept}_task${taskIndex}`;
     if (this.assembledStages[key]) return;
@@ -451,39 +568,46 @@ class Assembly3D {
       statusText.classList.add('done');
     }
 
-    // Attach part onto Hubble model with high-glow material
-    const slot = this.installedMeshes[key];
+    // Mount part onto Hubble model with high-glow feedback
+    const slot = this.installedSlots[key];
     if (slot) {
       const ring = slot.getObjectByName('slotRing');
       if (ring) {
         ring.material.color.setHex(0x10b981);
+        ring.material.emissive.setHex(0x10b981);
+        ring.material.emissiveIntensity = 0.85;
         ring.material.opacity = 1.0;
         ring.material.wireframe = false;
       }
       // Add a representative mounted mesh on the Hubble port
-      const mountedGeo = taskIndex === 1 ? new THREE.CylinderGeometry(0.18, 0.22, 0.18, 16) : new THREE.BoxGeometry(0.35, 0.22, 0.18);
-      const mountedMat = new THREE.MeshStandardMaterial({ color: 0x10b981, metalness: 0.8, roughness: 0.2 });
+      const mountedGeo = taskIndex === 1 
+        ? new THREE.CylinderGeometry(0.22, 0.26, 0.22, 16) 
+        : new THREE.BoxGeometry(0.42, 0.28, 0.22);
+      const mountedMat = new THREE.MeshStandardMaterial({ 
+        color: 0x10b981, 
+        metalness: 0.85, 
+        roughness: 0.2,
+        emissive: 0x10b981,
+        emissiveIntensity: 0.4
+      });
       const mountedMesh = new THREE.Mesh(mountedGeo, mountedMat);
       slot.add(mountedMesh);
     }
 
-    if (window.soundFX && window.soundFX.playSuccess) {
-      window.soundFX.playSuccess();
-    }
-
-    // Update Telemetry metrics
-    this.updateTelemetryUI();
-
+    if (window.playClick) window.playClick();
     if (window.showToast) {
-      window.showToast(`[ASSEMBLY SUCCESS]: ${this.currentDept.toUpperCase()} Task 0${taskIndex} locked onto Hubble Space Telescope!`, '🛰️');
+      window.showToast(`Task 0${taskIndex} Component Successfully Assembled onto Hubble!`, '🛰️');
     }
+
+    // Update bottom telemetry
+    this.updateTelemetryUI();
 
     // Multiplayer sync broadcast
     if (window.syncMultiplayerAssemblyStep) {
       window.syncMultiplayerAssemblyStep(`${this.currentDept}_task${taskIndex}`);
     }
 
-    // Check if both tasks for this department are complete
+    // Check if current department is fully ready
     this.checkDepartmentReadiness();
   }
 
@@ -491,7 +615,6 @@ class Assembly3D {
     const t1 = this.assembledStages[`${this.currentDept}_task1`];
     const t2 = this.assembledStages[`${this.currentDept}_task2`];
 
-    // If both tasks of the current department are installed, enable launch gate
     const btnLaunch = document.getElementById('btnAssemblyLaunch');
     if (t1 && t2) {
       if (btnLaunch) {
@@ -529,7 +652,7 @@ class Assembly3D {
       deptTitleEl.textContent = titles[dept] || 'MECHANICAL DEPARTMENT';
     }
 
-    // Reload 3D part previews for this department
+    // Reload 3D part previews for this department with auto-framing
     this.loadPartMesh(1, dept);
     this.loadPartMesh(2, dept);
 
@@ -572,7 +695,6 @@ class Assembly3D {
 
     const totalBudget = window.nasaBudget || 150000;
 
-    // Show nominal telemetry once any task is assembled
     const hasAnyAssembly = Object.values(this.assembledStages).some(v => !!v);
 
     if (massEl) massEl.textContent = hasAnyAssembly ? '11,110 kg' : '--';
@@ -581,7 +703,9 @@ class Assembly3D {
     if (budgetEl) budgetEl.textContent = hasAnyAssembly ? `$${totalBudget.toLocaleString()}` : '--';
   }
 
-  // --- 5. RENDER LOOP & LIFECYCLE ---
+  // =========================================================================
+  // 5. RENDER LOOP & LIFECYCLE
+  // =========================================================================
   resizeViewports() {
     if (this.telescopeCanvas && this.rendererHubble && this.cameraHubble) {
       const w = this.telescopeCanvas.clientWidth || 799;
@@ -592,6 +716,7 @@ class Assembly3D {
         this.rendererHubble.setSize(w, h);
       }
     }
+
     if (this.part1Canvas && this.rendererPart1 && this.cameraPart1) {
       const w = this.part1Canvas.clientWidth || 496;
       const h = this.part1Canvas.clientHeight || 260;
@@ -601,6 +726,7 @@ class Assembly3D {
         this.rendererPart1.setSize(w, h);
       }
     }
+
     if (this.part2Canvas && this.rendererPart2 && this.cameraPart2) {
       const w = this.part2Canvas.clientWidth || 496;
       const h = this.part2Canvas.clientHeight || 260;
@@ -614,22 +740,24 @@ class Assembly3D {
 
   start() {
     if (this.animId) return;
-    this.resizeViewports();
 
     const animate = () => {
       this.animId = requestAnimationFrame(animate);
 
-      // Slow idle rotations
-      if (this.hubbleModel && !this.isDraggingHubble) {
+      // Subtle slow auto-spin when not interacting
+      if (!this.isDraggingHubble && this.hubbleModel) {
         this.hubbleModel.rotation.y += 0.002;
       }
-      if (this.meshPart1) {
+
+      if (!this.isDraggingPart1 && this.meshPart1) {
         this.meshPart1.rotation.y += 0.006;
       }
-      if (this.meshPart2) {
+
+      if (!this.isDraggingPart2 && this.meshPart2) {
         this.meshPart2.rotation.y += 0.006;
       }
 
+      // Render viewports
       if (this.rendererHubble && this.sceneHubble && this.cameraHubble) {
         this.rendererHubble.render(this.sceneHubble, this.cameraHubble);
       }
@@ -640,6 +768,7 @@ class Assembly3D {
         this.rendererPart2.render(this.scenePart2, this.cameraPart2);
       }
     };
+
     animate();
   }
 
