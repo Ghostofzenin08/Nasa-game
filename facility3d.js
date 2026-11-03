@@ -3443,6 +3443,19 @@ class FacilityFPSRoom {
     this.remotePlayers.clear();
   }
 
+  setRemotePlayerSpeaking(socketId, isSpeaking) {
+    if (!this.remotePlayers) return;
+    const rData = this.remotePlayers.get(socketId);
+    if (!rData || !rData.nameplate) return;
+    if (rData.nameplate.material) {
+      if (isSpeaking) {
+        rData.nameplate.material.color.setHex(0x10b981);
+      } else {
+        rData.nameplate.material.color.setHex(0xffffff);
+      }
+    }
+  }
+
     // --- Load Local 3D Character Avatar (ReadyPlayerMe glTF Model) ---
   loadLocalAvatarModel(retries = 0) {
     const gltfLoaderClass = window.THREE?.GLTFLoader || THREE.GLTFLoader;

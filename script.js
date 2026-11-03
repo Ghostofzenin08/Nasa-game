@@ -419,14 +419,30 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnRoom = document.getElementById('btnRoom');
   const btnSettings = document.getElementById('btnSettings');
 
+  function enableAudioOnUserGesture() {
+    getAudioContext();
+    if (isAudioMuted) {
+      isAudioMuted = false;
+      updateAudioUI();
+      if (bgMusic && bgMusic.paused) {
+        bgMusic.play().then(() => {
+          bgMusicStarted = true;
+        }).catch(() => {});
+      }
+    }
+  }
+  window.enableAudioOnUserGesture = enableAudioOnUserGesture;
+
   if (btnContinue) {
     btnContinue.addEventListener('click', () => {
+      enableAudioOnUserGesture();
       loadAutoSave();
     });
   }
 
   if (btnStart) {
     btnStart.addEventListener('click', () => {
+      enableAudioOnUserGesture();
       resetGameState();
       showScreen('missions');
     });
@@ -444,8 +460,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const missionCard2 = document.getElementById('missionCard2');
   const btnMissionsBack = document.getElementById('btnMissionsBack');
 
-  if (missionCard1) missionCard1.addEventListener('click', () => showScreen('objective'));
-  if (missionCard2) missionCard2.addEventListener('click', () => showScreen('objective'));
+  if (missionCard1) missionCard1.addEventListener('click', () => { enableAudioOnUserGesture(); showScreen('objective'); });
+  if (missionCard2) missionCard2.addEventListener('click', () => { enableAudioOnUserGesture(); showScreen('objective'); });
   if (btnMissionsBack) btnMissionsBack.addEventListener('click', () => showScreen('menu'));
 
   // --- Objective Navigation ---
@@ -454,7 +470,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (btnObjectivePrev) btnObjectivePrev.addEventListener('click', () => showScreen('missions'));
   if (btnObjectiveStart) {
-    btnObjectiveStart.addEventListener('click', () => triggerFacilitySpawnTransition());
+    btnObjectiveStart.addEventListener('click', () => {
+      enableAudioOnUserGesture();
+      triggerFacilitySpawnTransition();
+    });
   }
 
   function triggerFacilitySpawnTransition() {
@@ -1020,6 +1039,227 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // =========================================================================
+  // AUTHENTIC NASA GSFC FLIGHT CONTROLLER RADIO VOICE & SPEECH SYNTHESIS ENGINE
+  // =========================================================================
+  let activeFlightUtterance = null;
+  let cachedSpeechVoices = [];
+  let speechKeepAliveInterval = null;
+
+  function populateSpeechVoices() {
+    if (!('speechSynthesis' in window)) return [];
+    try {
+      cachedSpeechVoices = window.speechSynthesis.getVoices() || [];
+    } catch (e) {
+      cachedSpeechVoices = [];
+    }
+    return cachedSpeechVoices;
+  }
+
+  if ('speechSynthesis' in window) {
+    populateSpeechVoices();
+    window.speechSynthesis.onvoiceschanged = () => {
+      populateSpeechVoices();
+    };
+  }
+
+  function getBestFlightControllerVoice() {
+    if (!cachedSpeechVoices || cachedSpeechVoices.length === 0) {
+      populateSpeechVoices();
+    }
+    const enVoices = cachedSpeechVoices.filter(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+    if (!enVoices.length) return null;
+
+    // Prefer clear authoritative / natural radio dispatcher voices
+    const preferred = enVoices.find(v => 
+      v.name.includes('David') || 
+      v.name.includes('Guy') || 
+      v.name.includes('Natural') || 
+      v.name.includes('Google US English') || 
+      v.name.includes('Mark') || 
+      v.name.includes('Christopher') ||
+      v.name.includes('Male')
+    );
+    if (preferred) return preferred;
+
+    const enUS = enVoices.find(v => v.lang === 'en-US' || v.lang === 'en_US');
+    return enUS || enVoices[0];
+  }
+
+  function cancelFlightControllerSpeech() {
+    if (speechKeepAliveInterval) {
+      clearInterval(speechKeepAliveInterval);
+      speechKeepAliveInterval = null;
+    }
+    activeFlightUtterance = null;
+    window._activeFlightUtterance = null;
+    if ('speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch (e) {}
+    }
+  }
+  window.cancelFlightControllerSpeech = cancelFlightControllerSpeech;
+
+  function speakFlightController(text, { title = 'GROUND CONTROL DISPATCH', icon = '📡', onEnd = null, rate = 1.02, pitch = 0.95, showNotification = true } = {}) {
+    if (!text || typeof text !== 'string') return;
+    
+    // Ensure Audio Context is active on user gesture
+    getAudioContext();
+
+    // 1. Play NASA Quindar intro tone (2525 Hz) & chirp
+    playQuindarTone('intro');
+    playCommsChirp();
+
+    // 2. Synchronized visual notification so subtitles always accompany voice
+    if (showNotification && window.showCenterCalmAlert) {
+      window.showCenterCalmAlert(title, text, icon);
+    }
+
+    // If audio is muted by user or Web Speech API is absent, finish gracefully
+    if (isAudioMuted || !('speechSynthesis' in window)) {
+      if (typeof onEnd === 'function') {
+        setTimeout(onEnd, 1400);
+      }
+      return;
+    }
+
+    try {
+      // Chrome deadlock fix: cancel existing speech, and resume if paused
+      cancelFlightControllerSpeech();
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+
+      // Allow 50ms for browser IPC cancel event to clear before queuing new utterance
+      setTimeout(() => {
+        try {
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.rate = rate;
+          utterance.pitch = pitch;
+          utterance.volume = 1.0;
+
+          const voice = getBestFlightControllerVoice();
+          if (voice) {
+            utterance.voice = voice;
+          }
+
+          // Chrome Garbage Collection Bug Fix: Store reference on window
+          activeFlightUtterance = utterance;
+          window._activeFlightUtterance = utterance;
+
+          // Chrome keep-alive hack: Chrome halts speech >14s unless resume() is periodically called
+          if (speechKeepAliveInterval) clearInterval(speechKeepAliveInterval);
+          speechKeepAliveInterval = setInterval(() => {
+            if (window.speechSynthesis && window.speechSynthesis.speaking) {
+              window.speechSynthesis.pause();
+              window.speechSynthesis.resume();
+            } else {
+              clearInterval(speechKeepAliveInterval);
+              speechKeepAliveInterval = null;
+            }
+          }, 10000);
+
+          utterance.onend = () => {
+            if (speechKeepAliveInterval) {
+              clearInterval(speechKeepAliveInterval);
+              speechKeepAliveInterval = null;
+            }
+            activeFlightUtterance = null;
+            window._activeFlightUtterance = null;
+            playQuindarTone('outro');
+            if (typeof onEnd === 'function') onEnd();
+          };
+
+          utterance.onerror = (err) => {
+            if (speechKeepAliveInterval) {
+              clearInterval(speechKeepAliveInterval);
+              speechKeepAliveInterval = null;
+            }
+            activeFlightUtterance = null;
+            window._activeFlightUtterance = null;
+            if (typeof onEnd === 'function') onEnd();
+          };
+
+          window.speechSynthesis.speak(utterance);
+        } catch (e) {
+          console.warn('[VOICE] SpeechSynthesis error:', e);
+          if (typeof onEnd === 'function') onEnd();
+        }
+      }, 50);
+
+    } catch (e) {
+      console.warn('[VOICE] Synthesis setup error:', e);
+      if (typeof onEnd === 'function') onEnd();
+    }
+  }
+  window.speakFlightController = speakFlightController;
+
+  // --- Department Ground Control Radio Dispatches ---
+  let hasPlayedNetDispatch = false;
+  let hasPlayedElecDispatch = false;
+  let hasPlayedMechDispatch = false;
+
+  function triggerNetworkDepartmentDispatchAudio(force = false) {
+    if (hasPlayedNetDispatch && !force) return;
+    hasPlayedNetDispatch = true;
+
+    const msg = "Apprentice, ground control has lost the high-gain data link with Hubble. The main transmitter antenna is misaligned, and the fiber data bus is showing critical attenuation. Get the telemetry stream back online.";
+    
+    const hudMainTask = document.getElementById('hudMainTaskText');
+    if (hudMainTask) {
+      hudMainTask.textContent = '[MAIN TASK]: Take control of the Network & Communication Department.';
+    }
+
+    speakFlightController(msg, {
+      title: 'GSFC GROUND CONTROL // DESK 03 DISPATCH',
+      icon: '📡',
+      rate: 1.04,
+      pitch: 0.95
+    });
+  }
+  window.triggerNetworkDepartmentDispatchAudio = triggerNetworkDepartmentDispatchAudio;
+
+  function triggerElectronicDepartmentDispatchAudio(force = false) {
+    if (hasPlayedElecDispatch && !force) return;
+    hasPlayedElecDispatch = true;
+
+    const msg = "Apprentice, Hubble's DF-224 flight computer memory bank has experienced a dual-channel bit-flip and the Fine Guidance Sensor electronics require recalibration. Restore core computing and verify flight bus voltage.";
+
+    const hudMainTask = document.getElementById('hudMainTaskText');
+    if (hudMainTask) {
+      hudMainTask.textContent = '[MAIN TASK]: Take control of the Electronic Department.';
+    }
+
+    speakFlightController(msg, {
+      title: 'GSFC GROUND CONTROL // DESK 02 DISPATCH',
+      icon: '⚡',
+      rate: 1.04,
+      pitch: 0.96
+    });
+  }
+  window.triggerElectronicDepartmentDispatchAudio = triggerElectronicDepartmentDispatchAudio;
+
+  function triggerMechanicalDepartmentDispatchAudio(force = false) {
+    if (hasPlayedMechDispatch && !force) return;
+    hasPlayedMechDispatch = true;
+
+    const msg = "Apprentice, Hubble's secondary solar array drive mechanism and rate sensor gyros are showing telemetry drift. Perform critical bench inspections, replace worn gyros, and calibrate the drive mechanism.";
+
+    const hudMainTask = document.getElementById('hudMainTaskText');
+    if (hudMainTask) {
+      hudMainTask.textContent = '[MAIN TASK]: Take control of the Mechanical Department.';
+    }
+
+    speakFlightController(msg, {
+      title: 'GSFC GROUND CONTROL // DESK 01 DISPATCH',
+      icon: '⚙️',
+      rate: 1.04,
+      pitch: 0.95
+    });
+  }
+  window.triggerMechanicalDepartmentDispatchAudio = triggerMechanicalDepartmentDispatchAudio;
+
   // --- Facility Controller Transmission Sequencer ---
   const commsDialogues = [
     "You are assigned to repair and assemble the minor parts of the Hubble Space Telescope",
@@ -1050,26 +1290,18 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    playQuindarTone('intro');
-    playCommsChirp();
     const text = commsDialogues[index];
     if (commsDialogueText) commsDialogueText.textContent = `"${text}"`;
     if (commsProgressText) commsProgressText.textContent = `TRANSMISSION ${index + 1} / ${commsDialogues.length}`;
 
     // Web Speech API Voiceover (Voice of Chief Flight Controller)
-    if (!isAudioMuted && 'speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.rate = 1.02;
-        utterance.pitch = 0.95;
-        // Search for natural English voice
-        const voices = window.speechSynthesis.getVoices();
-        const enVoice = voices.find(v => v.lang.startsWith('en') && (v.name.includes('Natural') || v.name.includes('David') || v.name.includes('Google') || v.name.includes('Male')));
-        if (enVoice) utterance.voice = enVoice;
-        window.speechSynthesis.speak(utterance);
-      } catch (e) {}
-    }
+    speakFlightController(text, {
+      title: `GSFC FLIGHT DIRECTOR // TRANSMISSION ${index + 1}`,
+      icon: '🎙️',
+      showNotification: false,
+      rate: 1.02,
+      pitch: 0.95
+    });
   }
 
   function nextCommsStep() {
@@ -1085,9 +1317,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function closeComms() {
     playQuindarTone('outro');
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
+    cancelFlightControllerSpeech();
     commsActive = false;
     gameState.commsDone = true;
     if (commsOverlay) commsOverlay.classList.add('hidden');
@@ -3425,35 +3655,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
 
-  
-  // Facility Controller Voice Dispatch for Desk No. 03 (Network & Comm)
-  function triggerNetworkDepartmentDispatchAudio() {
-    const msg = "Apprentice, ground control has lost the high-gain data link with Hubble. The main transmitter antenna is misaligned, and the fiber data bus is showing critical attenuation. Get the telemetry stream back online.";
-    
-    // 1. Update HUD Active Task Banner
-    const hudMainTask = document.getElementById('hudMainTaskText');
-    if (hudMainTask) {
-      hudMainTask.textContent = '[MAIN TASK]: Take control of the Network & Communication Department.';
-    }
-
-    // 2. Show Calm Center Notification
-    if (window.showCenterCalmAlert) {
-      window.showCenterCalmAlert('GROUND CONTROL DISPATCH', msg, '📡');
-    }
-
-    // 3. Play Web Speech Synthesis Radio Dispatch Voice
-    try {
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(msg);
-        utter.rate = 1.05;
-        utter.pitch = 0.95;
-        utter.volume = 0.9;
-        window.speechSynthesis.speak(utter);
-      }
-    } catch (e) {}
-  }
-  window.triggerNetworkDepartmentDispatchAudio = triggerNetworkDepartmentDispatchAudio;
 
   function initOrResizeNetworkWorkbench3D() {
     const container = document.getElementById('wb3dCanvasContainerNet');
@@ -3821,6 +4022,15 @@ document.addEventListener('DOMContentLoaded', () => {
     gameState.activeDept = dept;
     const isNet = dept === 'network';
     const isElec = dept === 'electronic';
+
+    // Trigger Ground Control Dispatch Audio for the selected department
+    if (isNet) {
+      triggerNetworkDepartmentDispatchAudio();
+    } else if (isElec) {
+      triggerElectronicDepartmentDispatchAudio();
+    } else {
+      triggerMechanicalDepartmentDispatchAudio();
+    }
 
     // HUD department switcher pills
     const btnHudElec = document.getElementById('btnHudDeptElec');
@@ -4670,7 +4880,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.key === 'm' || e.key === 'M') {
       const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
       if (activeTag === 'input' || activeTag === 'textarea') return;
-      if (activeScreenKey === 'facility') {
+      if (activeScreenKey !== 'menu') {
         if (window.voiceManager) window.voiceManager.toggleMute();
       }
     }
@@ -4682,6 +4892,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (slot1) slot1.classList.toggle('speaking', speaking);
       const wave = document.getElementById('micBreathWave');
       if (wave) wave.classList.toggle('active', speaking);
+      const btn = document.getElementById('btnVoiceMicToggle');
+      if (btn) btn.classList.toggle('speaking', speaking);
     };
 
     window.voiceManager.onRemoteSpeakingChanged = (socketId, speaking) => {
@@ -4691,6 +4903,9 @@ document.addEventListener('DOMContentLoaded', () => {
           s.classList.toggle('speaking', speaking);
         }
       });
+      if (facilityRoomInstance && typeof facilityRoomInstance.setRemotePlayerSpeaking === 'function') {
+        facilityRoomInstance.setRemotePlayerSpeaking(socketId, speaking);
+      }
     };
   }
 
