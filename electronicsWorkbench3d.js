@@ -776,7 +776,9 @@ class ElectronicsWorkbench3D {
     const headerMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 });
     const headerMesh = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 0.08), headerMat);
     headerMesh.position.set(0, 0.02, -0.17);
+    headerMesh.name = 'targetRibbonCable';
     this.ribbonGroup.add(headerMesh);
+    this.interactiveObjects.push(headerMesh);
 
     // Left Locking Tab (Gold / Yellow)
     const tabMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8, roughness: 0.2 });
@@ -1394,9 +1396,17 @@ class ElectronicsWorkbench3D {
 
     if (cardWrist) cardWrist.onclick = () => this.handleClickObject('targetWristStrap');
     if (cardTweezers) cardTweezers.onclick = () => {
-      if (!this.e01.tabLeftUnlocked) this.unlockLeftTab();
-      else if (!this.e01.tabRightUnlocked) this.unlockRightTab();
-      else if (!this.e01.ribbonExtracted) this.extractRibbonCable();
+      if (!this.e01.tabLeftUnlocked) {
+        this.unlockLeftTab();
+      } else if (!this.e01.tabRightUnlocked) {
+        this.unlockRightTab();
+      } else if (!this.e01.ribbonExtracted) {
+        this.extractRibbonCable();
+      } else if (this.e01.newPcbSeated && !this.e01.ribbonReconnected) {
+        this.reconnectRibbonCable();
+      } else if (this.e01.ribbonReconnected && !this.e01.pinsLocked) {
+        this.lockRibbonPins();
+      }
     };
     if (cardExtractor) cardExtractor.onclick = () => this.handleClickObject('targetBurntPcb');
     if (cardProbes) cardProbes.onclick = () => {
@@ -1646,9 +1656,17 @@ setupInputEvents() {
     // --- TASK 01 WORKFLOWS ---
     if (this.activeTask === 'subtask01') {
       if (name === 'tabLeft') {
-        this.unlockLeftTab();
+        if (!this.e01.tabLeftUnlocked) {
+          this.unlockLeftTab();
+        } else if (this.e01.ribbonReconnected && !this.e01.pinsLocked) {
+          this.lockRibbonPins();
+        }
       } else if (name === 'tabRight') {
-        this.unlockRightTab();
+        if (!this.e01.tabRightUnlocked) {
+          this.unlockRightTab();
+        } else if (this.e01.ribbonReconnected && !this.e01.pinsLocked) {
+          this.lockRibbonPins();
+        }
       } else if (name === 'targetRibbonCable') {
         if (!this.e01.tabLeftUnlocked || !this.e01.tabRightUnlocked) {
           if (window.showCenterCalmAlert) {
@@ -1660,6 +1678,8 @@ setupInputEvents() {
           this.extractRibbonCable();
         } else if (this.e01.newPcbSeated && !this.e01.ribbonReconnected) {
           this.reconnectRibbonCable();
+        } else if (this.e01.ribbonReconnected && !this.e01.pinsLocked) {
+          this.lockRibbonPins();
         }
       } else if (name === 'targetBurntPcb') {
         if (!this.e01.ribbonExtracted) {
@@ -1676,7 +1696,11 @@ setupInputEvents() {
           }
           return;
         }
-        this.seatNewPCB();
+        if (!this.e01.newPcbSeated) {
+          this.seatNewPCB();
+        } else if (this.e01.ribbonReconnected && !this.e01.pinsLocked) {
+          this.lockRibbonPins();
+        }
       }
     }
 
@@ -2094,8 +2118,8 @@ setupInputEvents() {
         targetPos = new THREE.Vector3(0, 0.40, 0.28);
         beaconColor = 0x00f0ff;
       } else if (!this.e01.pinsLocked) {
-        // Step 7: Lock tabs
-        targetPos = new THREE.Vector3(-0.52, 0.40, 0.22);
+        // Step 7: Lock tabs (Centered directly over the gold locking tabs on ribbon header)
+        targetPos = new THREE.Vector3(0, 0.36, 0.53);
         beaconColor = 0xfacc15;
       }
     } else if (this.activeTask === 'subtask02') {

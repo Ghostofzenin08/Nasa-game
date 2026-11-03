@@ -3278,6 +3278,13 @@ document.addEventListener('DOMContentLoaded', () => {
           updateElecWorkbenchUI();
           showToast('SUBTASK E-01 COMPLETE: DF-224 Flight PCB Seated & Ribbon Locked!', '⚡');
           autoSaveGame();
+          if (tabSubtaskE01 && tabSubtaskE02) {
+            tabSubtaskE01.classList.remove('active');
+            tabSubtaskE02.classList.add('active');
+            if (electronicsWorkbenchInstance) {
+              electronicsWorkbenchInstance.setTaskView('subtask02');
+            }
+          }
         },
         onCompleteTask02: () => {
           gameState.subtaskE02Complete = true;
