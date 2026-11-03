@@ -582,46 +582,55 @@ class FacilityFPSRoom {
 
     createDepartmentWallText(deptName, subText, posX, posY, posZ, rotY) {
     const canvas = document.createElement('canvas');
-    canvas.width = 1024;
-    canvas.height = 256;
+    canvas.width = 2048;
+    canvas.height = 512;
     const ctx = canvas.getContext('2d');
 
-    // 100% Transparent background - NO dark banner box, NO heavy black rectangle
-    ctx.clearRect(0, 0, 1024, 256);
+    // 100% Transparent background - NO dark banner box, zero edge clipping
+    ctx.clearRect(0, 0, 2048, 512);
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
     // Top cleanroom facility indicator in sleek aerospace blue
     ctx.fillStyle = '#0284c7';
-    ctx.font = '700 24px "Tektur", sans-serif';
-    ctx.fillText('NASA GSFC // CLEANROOM FACILITY', 512, 42);
+    ctx.font = '700 36px "Tektur", sans-serif';
+    ctx.fillText('NASA GSFC // CLEANROOM FACILITY', 1024, 90);
+
+    // Dynamic auto-fit font sizing with ample horizontal padding so text NEVER clips
+    let fontSize = 76;
+    ctx.font = `900 ${fontSize}px "Tektur", sans-serif`;
+    while (ctx.measureText(deptName).width > 1750 && fontSize > 36) {
+      fontSize -= 2;
+      ctx.font = `900 ${fontSize}px "Tektur", sans-serif`;
+    }
 
     // Main Department Name in bold vibrant NASA Blue (#014BAA)
     ctx.fillStyle = '#014baa';
-    ctx.font = '900 62px "Tektur", sans-serif';
-    ctx.fillText(deptName, 512, 110);
+    ctx.fillText(deptName, 1024, 220);
 
-    // Sleek architectural accent line in NASA Blue
+    // Sleek dynamic architectural accent line matching text width
+    const textWidth = ctx.measureText(deptName).width;
     ctx.strokeStyle = '#014baa';
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.moveTo(160, 150);
-    ctx.lineTo(864, 150);
+    ctx.moveTo(1024 - (textWidth / 2) - 40, 295);
+    ctx.lineTo(1024 + (textWidth / 2) + 40, 295);
     ctx.stroke();
 
     // Desk location in sharp aerospace blue
     ctx.fillStyle = '#0369a1';
-    ctx.font = '700 26px monospace';
-    ctx.fillText(subText, 512, 190);
+    ctx.font = '700 38px monospace';
+    ctx.fillText(subText, 1024, 375);
 
     const texture = new THREE.CanvasTexture(canvas);
     texture.minFilter = THREE.LinearFilter;
-    const signGeo = new THREE.PlaneGeometry(3.6, 0.9);
+    const signGeo = new THREE.PlaneGeometry(4.4, 1.1);
     const signMat = new THREE.MeshBasicMaterial({
       map: texture,
       transparent: true,
       alphaTest: 0.02,
+      depthWrite: false,
       side: THREE.DoubleSide
     });
     const signMesh = new THREE.Mesh(signGeo, signMat);
@@ -629,6 +638,17 @@ class FacilityFPSRoom {
     signMesh.rotation.y = rotY;
     this.scene.add(signMesh);
     return signMesh;
+  }
+
+  createEastWallDepartmentSign(posX, posY, posZ) {
+    return this.createDepartmentWallText(
+      'MECHANICAL DEPARTMENT',
+      'DESK 01 [EAST WALL] // RATE GYROSCOPE RSU & SADM',
+      posX,
+      posY,
+      posZ,
+      -Math.PI / 2
+    );
   }
 
   createWestWallDigitalSign(posX, posY, posZ) {
@@ -930,7 +950,10 @@ class FacilityFPSRoom {
     this.create3DWorkbenchZone(4.8, deskY, 1.8);
 
     // 6. Digital Cleanroom Wall Clock (Clock.png) - Mounted above Computer Station
-    this.createEastWallDigitalClock(5.96, 2.20, -0.2);
+    this.createEastWallDigitalClock(5.96, 2.05, -0.2);
+
+    // East Wall Digital Department Typography
+    this.createEastWallDepartmentSign(5.98, 2.65, 0.0);
 
     // 7. Modern Cleanroom Dust Bin with Pictogram (Dust-bin.jpeg) - Floor by South edge
     this.create3DDustBin(5.65, 0.0, -3.15);
