@@ -580,37 +580,66 @@ class FacilityFPSRoom {
 
   }
 
-  createWestWallDigitalSign(posX, posY, posZ) {
+    createDepartmentWallText(deptName, subText, posX, posY, posZ, rotY) {
     const canvas = document.createElement('canvas');
     canvas.width = 1024;
     canvas.height = 256;
     const ctx = canvas.getContext('2d');
 
-    ctx.fillStyle = '#0a0e17';
-    ctx.fillRect(0, 0, 1024, 256);
-    ctx.strokeStyle = '#00f0ff';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(10, 10, 1004, 236);
+    // 100% Transparent background - NO dark banner box, NO heavy black rectangle
+    ctx.clearRect(0, 0, 1024, 256);
 
-    ctx.fillStyle = '#00f0ff';
-    ctx.font = '700 42px "Tektur", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('GSFC CLEANROOM // DESK NO. 02', 512, 85);
+    ctx.textBaseline = 'middle';
 
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '600 30px "Tektur", sans-serif';
-    ctx.fillText('ELECTRONIC & DIGITAL AVIONICS DEPARTMENT', 512, 145);
+    // Top cleanroom facility indicator in sleek aerospace blue
+    ctx.fillStyle = '#0284c7';
+    ctx.font = '700 24px "Tektur", sans-serif';
+    ctx.fillText('NASA GSFC // CLEANROOM FACILITY', 512, 42);
 
-    ctx.fillStyle = '#fbbf24';
-    ctx.font = '500 22px "Tektur", monospace';
-    ctx.fillText('DF-224 CORE COMMAND // FINE GUIDANCE SENSOR (FGS)', 512, 195);
+    // Main Department Name in bold vibrant NASA Blue (#014BAA)
+    ctx.fillStyle = '#014baa';
+    ctx.font = '900 62px "Tektur", sans-serif';
+    ctx.fillText(deptName, 512, 110);
 
-    const signTex = new THREE.CanvasTexture(canvas);
+    // Sleek architectural accent line in NASA Blue
+    ctx.strokeStyle = '#014baa';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(160, 150);
+    ctx.lineTo(864, 150);
+    ctx.stroke();
+
+    // Desk location in sharp aerospace blue
+    ctx.fillStyle = '#0369a1';
+    ctx.font = '700 26px monospace';
+    ctx.fillText(subText, 512, 190);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.minFilter = THREE.LinearFilter;
     const signGeo = new THREE.PlaneGeometry(3.6, 0.9);
-    const signMesh = new THREE.Mesh(signGeo, new THREE.MeshBasicMaterial({ map: signTex, transparent: true }));
+    const signMat = new THREE.MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      alphaTest: 0.02,
+      side: THREE.DoubleSide
+    });
+    const signMesh = new THREE.Mesh(signGeo, signMat);
     signMesh.position.set(posX, posY, posZ);
-    signMesh.rotation.y = Math.PI / 2;
+    signMesh.rotation.y = rotY;
     this.scene.add(signMesh);
+    return signMesh;
+  }
+
+  createWestWallDigitalSign(posX, posY, posZ) {
+    return this.createDepartmentWallText(
+      'ELECTRONIC DEPARTMENT',
+      'DESK 02 [WEST WALL] // DF-224 AVIONICS & FGS',
+      posX,
+      posY,
+      posZ,
+      Math.PI / 2
+    );
   }
 
   create3DLaptopElec(x, y, z) {
@@ -3712,44 +3741,14 @@ class FacilityFPSRoom {
   }
 
   createSouthWallDigitalSign(posX, posY, posZ) {
-    const canvas = document.createElement('canvas');
-    canvas.width = 1024;
-    canvas.height = 256;
-    const ctx = canvas.getContext('2d');
-
-    ctx.fillStyle = '#090d16';
-    ctx.fillRect(0, 0, 1024, 256);
-
-    ctx.strokeStyle = '#10b981';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(6, 6, 1012, 244);
-
-    ctx.fillStyle = '#065f46';
-    ctx.fillRect(12, 12, 1000, 36);
-
-    ctx.fillStyle = '#6ee7b7';
-    ctx.font = 'bold 22px monospace';
-    ctx.fillText('GSFC SPACE TELECOMMUNICATIONS // TRACKING & DATA RELAY SYSTEM', 24, 38);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 54px monospace';
-    ctx.fillText('NETWORK & COMM DEPARTMENT', 24, 115);
-
-    ctx.fillStyle = '#34d399';
-    ctx.font = 'bold 26px monospace';
-    ctx.fillText('DESK 03 [SOUTH WALL] // HGA S/KU-BAND & SI-C&DH FIBER BUS', 24, 165);
-
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = '20px monospace';
-    ctx.fillText('STATUS: TDRSS SATELLITE CONSTELLATION LINK ACTIVE // FREQ 15.003 GHz', 24, 218);
-
-    const texture = new THREE.CanvasTexture(canvas);
-    const signGeo = new THREE.PlaneGeometry(3.6, 0.9);
-    const signMat = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
-    const signMesh = new THREE.Mesh(signGeo, signMat);
-    signMesh.rotation.y = Math.PI; // Face North toward room center
-    signMesh.position.set(posX, posY, posZ);
-    this.scene.add(signMesh);
+    return this.createDepartmentWallText(
+      'NETWORK & COMM DEPARTMENT',
+      'DESK 03 [SOUTH WALL] // HGA S/KU-BAND & FIBER BUS',
+      posX,
+      posY,
+      posZ,
+      Math.PI
+    );
   }
 
   create3DLaptopNet(x, y, z) {
