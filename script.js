@@ -3364,27 +3364,35 @@ document.addEventListener('DOMContentLoaded', () => {
     if (reqPcbPart) reqPcbPart.classList.toggle('ready', hasPcb);
     if (reqRibbonPart) reqRibbonPart.classList.toggle('ready', hasRibbon);
 
-    if (elecPartStatus) {
-      if (gameState.subtaskE01Complete && gameState.subtaskE02Complete) {
-        const breakerOn = gameState.breakerMasterOn || (electronicsWorkbenchInstance && electronicsWorkbenchInstance.breakerMasterOn);
-        if (breakerOn) {
-          elecPartStatus.textContent = 'ALL REPAIRS VERIFIED & ENERGIZED [PROCEED TO CHECK-OUT]';
-          elecPartStatus.style.color = '#10b981';
-          if (wbElecOverallDot) wbElecOverallDot.style.background = '#10b981';
-        } else {
-          elecPartStatus.textContent = 'HARDWARE NOMINAL: ENERGIZE MASTER CIRCUIT BREAKER';
-          elecPartStatus.style.color = '#f59e0b';
-          if (wbElecOverallDot) wbElecOverallDot.style.background = '#f59e0b';
-        }
-      } else if (gameState.subtaskE01Complete) {
-        elecPartStatus.textContent = '[SUB-TSK-E-02] FGS SENSOR CALIBRATION ACTIVE';
-        elecPartStatus.style.color = '#38bdf8';
-        if (wbElecOverallDot) wbElecOverallDot.style.background = '#38bdf8';
+    const elecErrMsg = document.getElementById('wbElecLowerErrorMsg');
+    let elecStatusTxt = '';
+    let elecStatusColor = '#38bdf8';
+
+    if (gameState.subtaskE01Complete && gameState.subtaskE02Complete) {
+      const breakerOn = gameState.breakerMasterOn || (electronicsWorkbenchInstance && electronicsWorkbenchInstance.breakerMasterOn);
+      if (breakerOn) {
+        elecStatusTxt = 'ALL REPAIRS VERIFIED & ENERGIZED [PROCEED TO CHECK-OUT]';
+        elecStatusColor = '#10b981';
       } else {
-        elecPartStatus.textContent = '[SUB-TSK-E-01] DF-224 COMPUTER REPAIR ACTIVE';
-        elecPartStatus.style.color = '#38bdf8';
-        if (wbElecOverallDot) wbElecOverallDot.style.background = '#38bdf8';
+        elecStatusTxt = 'HARDWARE NOMINAL: ENERGIZE MASTER CIRCUIT BREAKER';
+        elecStatusColor = '#f59e0b';
       }
+    } else if (gameState.subtaskE01Complete) {
+      elecStatusTxt = '[SUB-TSK-E-02] FGS SENSOR CALIBRATION ACTIVE';
+      elecStatusColor = '#38bdf8';
+    } else {
+      elecStatusTxt = '[SUB-TSK-E-01] DF-224 COMPUTER REPAIR ACTIVE';
+      elecStatusColor = '#38bdf8';
+    }
+
+    if (elecPartStatus) {
+      elecPartStatus.textContent = elecStatusTxt;
+      elecPartStatus.style.color = elecStatusColor;
+      if (wbElecOverallDot) wbElecOverallDot.style.background = elecStatusColor;
+    }
+    if (elecErrMsg) {
+      elecErrMsg.textContent = elecStatusTxt;
+      elecErrMsg.style.color = elecStatusColor;
     }
   }
 
@@ -3532,20 +3540,29 @@ document.addEventListener('DOMContentLoaded', () => {
     const wbNetOverallDot = document.getElementById('wbNetOverallDot');
     const netPartStatus = document.getElementById('netPartStatus');
 
+    const netErrMsg = document.getElementById('wbNetLowerErrorMsg');
+    let netStatusTxt = '';
+    let netStatusColor = '#f59e0b';
+
+    if (gameState.subtaskN01Complete && gameState.subtaskN02Complete) {
+      netStatusTxt = 'ALL REPAIRS VERIFIED // TELEMETRY LOCKED [PROCEED TO CHECK-OUT]';
+      netStatusColor = '#10b981';
+    } else if (gameState.subtaskN01Complete) {
+      netStatusTxt = '[SUB-TSK-N-02] SI-C&DH FIBER CORE SPLICING IN PROGRESS';
+      netStatusColor = '#38bdf8';
+    } else {
+      netStatusTxt = '[SUB-TSK-N-01] HGA GIMBAL REALIGNMENT & COAXIAL COUPLER SWAP';
+      netStatusColor = '#f59e0b';
+    }
+
     if (netPartStatus) {
-      if (gameState.subtaskN01Complete && gameState.subtaskN02Complete) {
-        netPartStatus.textContent = 'ALL REPAIRS VERIFIED // TELEMETRY LOCKED [PROCEED TO CHECK-OUT]';
-        netPartStatus.style.color = '#10b981';
-        if (wbNetOverallDot) wbNetOverallDot.style.background = '#10b981';
-      } else if (gameState.subtaskN01Complete) {
-        netPartStatus.textContent = '[SUB-TSK-N-02] SI-C&DH FIBER CORE SPLICING IN PROGRESS';
-        netPartStatus.style.color = '#38bdf8';
-        if (wbNetOverallDot) wbNetOverallDot.style.background = '#38bdf8';
-      } else {
-        netPartStatus.textContent = '[SUB-TSK-N-01] HGA GIMBAL REALIGNMENT & COAXIAL COUPLER SWAP';
-        netPartStatus.style.color = '#f59e0b';
-        if (wbNetOverallDot) wbNetOverallDot.style.background = '#f59e0b';
-      }
+      netPartStatus.textContent = netStatusTxt;
+      netPartStatus.style.color = netStatusColor;
+      if (wbNetOverallDot) wbNetOverallDot.style.background = netStatusColor;
+    }
+    if (netErrMsg) {
+      netErrMsg.textContent = netStatusTxt;
+      netErrMsg.style.color = netStatusColor;
     }
   }
 

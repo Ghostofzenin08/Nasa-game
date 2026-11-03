@@ -24,9 +24,9 @@
   </script>
   <script src="assets/js/STLLoader.js"></script>
   <!-- Embedded Real NASA Hubble GLB Data (Ensures 100% original textures load even without network) -->
-  <script src="assets/js/hubbleGlbData.js?v=3.7"></script>
+  <script src="assets/js/hubbleGlbData.js?v=4.0"></script>
   <!-- Embedded ReadyPlayerMe 3D Character Avatar Data (Zero-latency instant spawn on both Firebase & Vercel) -->
-  <script src="assets/js/avatarGlbData.js?v=3.7"></script>
+  <script src="assets/js/avatarGlbData.js?v=4.0"></script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -1372,25 +1372,27 @@
       </div>
 
       <!-- LOWER FOOTER -->
+      <!-- LOWER FOOTER COLUMNS (Figma 414:122, 414:124, 414:126, 414:129, 414:131, 414:133) -->
       <div class="wb-figma-lower-footer">
+        <!-- Lower Left Controls -->
         <div class="wb-figma-footer-left">
-          <div class="wb-footer-status">
-            <span class="status-indicator-dot" id="wbElecOverallDot"></span>
-            <span id="elecPartStatus">3D ELECTRONICS WORKBENCH ACTIVE</span>
+          <!-- Box 1: Mode Switcher -->
+          <div class="wb-figma-mode-box" id="wbElecFooterModeBox">
+            <button class="wb-arrow-btn" id="btnWbElecModePrev" title="Previous Mode">◄</button>
+            <span class="wb-mode-text" id="wbElecFooterModeText">[ ESD Grounded | 0.0V ]</span>
+            <button class="wb-arrow-btn" id="btnWbElecModeNext" title="Next Mode">►</button>
           </div>
-          <div class="wb-req-tags">
-            <span class="req-tag" id="reqWristStrap">ESD WRIST STRAP</span>
-            <span class="req-tag" id="reqTweezers">PRECISION TWEEZERS</span>
-            <span class="req-tag" id="reqIcExtractor">IC EXTRACTOR</span>
-            <span class="req-tag" id="reqProbes">MULTIMETER PROBES</span>
-            <span class="req-tag" id="reqScrewdriver">TUNING SCREWDRIVER</span>
-            <span class="req-tag" id="reqPcbPart">FLIGHT PCB</span>
-            <span class="req-tag" id="reqRibbonPart">DATA RIBBON</span>
+          <!-- Box 2: Readout -->
+          <div class="wb-figma-torque-box" id="wbElecFooterVoltageBox">
+            <span class="wb-torque-label">Bus Voltage :</span>
+            <span class="wb-torque-val" id="wbElecFooterVoltageVal">5.00 V</span>
           </div>
         </div>
-        <div class="wb-figma-prompt-box">
-          <span class="wb-figma-prompt-prefix">ACTIVE STEP:</span>
-          <span class="wb-figma-prompt-text" id="wbElecPromptText">CLICK BLUE WRIST STRAP TO EQUALIZE ESD POTENTIAL</span>
+
+        <!-- Lower Center / Right: ERROR & CALM STATUS COLUMN -->
+        <div class="wb-figma-error-column" id="wbElecLowerErrorCol">
+          <span class="wb-error-icon" id="wbElecErrorIcon">●</span>
+          <span class="wb-error-message" id="wbElecLowerErrorMsg">SYSTEM READY // CLASS 100 ESD WORKSTATION GROUNDED</span>
         </div>
       </div>
     </div>
@@ -1513,7 +1515,7 @@
         </div>
 
         <div class="market-items-grid" id="marketCatalogGridNet">
-          <!-- Dynamically populated via renderMarketplaceNet() in script.js?v=3.7 -->
+          <!-- Dynamically populated via renderMarketplaceNet() in script.js?v=4.0 -->
         </div>
       </div>
     </div>
@@ -1714,23 +1716,27 @@
       </div>
 
       <!-- LOWER FOOTER -->
+      <!-- LOWER FOOTER COLUMNS (Figma 414:122, 414:124, 414:126, 414:129, 414:131, 414:133) -->
       <div class="wb-figma-lower-footer">
+        <!-- Lower Left Controls -->
         <div class="wb-figma-footer-left">
-          <div class="wb-footer-status">
-            <span class="status-indicator-dot" id="wbNetOverallDot"></span>
-            <span id="netPartStatus">3D NETWORK WORKBENCH ACTIVE</span>
+          <!-- Box 1: Mode Switcher -->
+          <div class="wb-figma-mode-box" id="wbNetFooterModeBox">
+            <button class="wb-arrow-btn" id="btnWbNetModePrev" title="Previous Mode">◄</button>
+            <span class="wb-mode-text" id="wbNetFooterModeText">[ Ku-Band | High Gain ]</span>
+            <button class="wb-arrow-btn" id="btnWbNetModeNext" title="Next Mode">►</button>
           </div>
-          <div class="wb-req-tags">
-            <span class="req-tag" id="reqRfWrench">RF TORQUE WRENCH</span>
-            <span class="req-tag" id="reqLaserSight">LASER ALIGNMENT SIGHT</span>
-            <span class="req-tag" id="reqFiberStripper">FIBER STRIPPER & CLEAVER</span>
-            <span class="req-tag" id="reqRfCoupler">GOLD RF WAVEGUIDE</span>
-            <span class="req-tag" id="reqSpliceModule">FUSION SPLICER & SLEEVE</span>
+          <!-- Box 2: Readout -->
+          <div class="wb-figma-torque-box" id="wbNetFooterLinkBox">
+            <span class="wb-torque-label">RF Waveguide :</span>
+            <span class="wb-torque-val" id="wbNetFooterTorqueVal">12 N-m</span>
           </div>
         </div>
-        <div class="wb-figma-prompt-box">
-          <span class="wb-figma-prompt-prefix">ACTIVE STEP:</span>
-          <span class="wb-figma-prompt-text" id="wbNetPromptText">EQUIP RF TORQUE WRENCH & CLICK SILVER COUPLER</span>
+
+        <!-- Lower Center / Right: ERROR & CALM STATUS COLUMN -->
+        <div class="wb-figma-error-column" id="wbNetLowerErrorCol">
+          <span class="wb-error-icon" id="wbNetErrorIcon">●</span>
+          <span class="wb-error-message" id="wbNetLowerErrorMsg">SYSTEM READY // RF WAVEGUIDE IMPEDANCE 50Ω MATCHED</span>
         </div>
       </div>
     </div>
@@ -2085,8 +2091,8 @@
         </div>
       </div>
     </div>
-  </div>
-
+  </div>
+
   <!-- Audio Elements -->
   <audio id="bgMusic" src="assets/audio/Bg-music-calm.mp3" loop preload="auto"></audio>
   <audio id="clickSfx" src="assets/audio/click-audio-modern.wav" preload="auto"></audio>
@@ -2136,16 +2142,16 @@
   </script>
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  <script src="multiplayerManager.js?v=3.7"></script>
-  <script src="voiceManager.js?v=3.7"></script>
-  <script src="facility3d.js?v=3.7"></script>
-  <script src="workbench3d.js?v=3.7"></script>
-  <script src="sadm3d.js?v=3.7"></script>
-  <script src="electronicsWorkbench3d.js?v=3.7"></script>
-  <script src="networkWorkbench3d.js?v=3.7"></script>
-  <script src="assembly3d.js?v=3.7"></script>
-  <script src="authManager.js?v=3.7"></script>
-  <script src="script.js?v=3.7"></script>
+  <script src="multiplayerManager.js?v=4.0"></script>
+  <script src="voiceManager.js?v=4.0"></script>
+  <script src="facility3d.js?v=4.0"></script>
+  <script src="workbench3d.js?v=4.0"></script>
+  <script src="sadm3d.js?v=4.0"></script>
+  <script src="electronicsWorkbench3d.js?v=4.0"></script>
+  <script src="networkWorkbench3d.js?v=4.0"></script>
+  <script src="assembly3d.js?v=4.0"></script>
+  <script src="authManager.js?v=4.0"></script>
+  <script src="script.js?v=4.0"></script>
 
   <!-- =========================================================================
        PHASE 02: HUBBLE SUBSYSTEM ASSEMBLY & INTEGRATION FACILITY (Figma Node 427:2)

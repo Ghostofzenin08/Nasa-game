@@ -989,32 +989,45 @@ class ElectronicsWorkbench3D {
   // DOM OVERLAYS & UI CONTROLS
   // -------------------------------------------------------------------------
   createDomOverlays() {
-    const overlay = document.createElement('div');
-    overlay.className = 'wb-elec-dom-overlay';
-    overlay.innerHTML = `
-      <!-- Top Instruction Ticket Banner -->
-      <div class="wb-elec-ticket-banner" id="wbElecTicketBanner">
-        <div class="ticket-header">
-          <span class="ticket-badge" id="ticketBadge">ID: [SUB-TSK-E-01]</span>
-          <span class="ticket-title" id="ticketTitle">DF-224 CORE COMPUTER REPAIR</span>
-        </div>
-        <div class="ticket-instructions" id="ticketInstructions">
-          STEP 1: Attach Grounding Wrist Strap for ESD protection before touching electronics.
-        </div>
-      </div>
+    if (!this.ui) this.ui = {};
 
-      <!-- ESD Wrist Strap Status Pill -->
-      <div class="wb-elec-esd-pill ungrounded" id="wbEsdPill">
-        <span class="esd-dot"></span>
-        <span id="wbEsdStatusText">ESD: UNGROUNDED (CLICK STRAP)</span>
-      </div>
+    // 1. Top-Left Step Card (.wb-figma-step-card matching Mechanical Workbench 1:1)
+    this.ui.taskPanel = document.createElement('div');
+    this.ui.taskPanel.className = 'wb-figma-step-card';
+    this.container.appendChild(this.ui.taskPanel);
 
-      <!-- Quick Action Controls Hint -->
-      <div class="wb-elec-controls-hint" id="wbElecHint">
-        [CLICK / DRAG] Interact with components | [KEY 1-5] Equip Tool | [E] Lock Harness
-      </div>
+    // 2. Floating ESD Safety Status Pill (Top-Right of 3D Canvas)
+    this.ui.esdPill = document.createElement('div');
+    this.ui.esdPill.className = 'wb-elec-esd-pill ' + (this.e01.wristStrapAttached ? 'grounded' : 'ungrounded');
+    this.ui.esdPill.id = 'wbEsdPill';
+    this.ui.esdPill.innerHTML = `
+      <span class="esd-dot"></span>
+      <span id="wbEsdStatusText">${this.e01.wristStrapAttached ? 'ESD: GROUNDED (0.0V)' : 'ESD: UNGROUNDED (CLICK STRAP)'}</span>
     `;
-    this.container.appendChild(overlay);
+    this.container.appendChild(this.ui.esdPill);
+
+    if (this.ui.esdPill) {
+      this.ui.esdPill.addEventListener('click', () => {
+        if (!this.e01.wristStrapAttached) this.attachWristStrap();
+      });
+    }
+
+    // 3. Lower footer mode switcher buttons
+    const btnModePrev = document.getElementById('btnWbElecModePrev');
+    const btnModeNext = document.getElementById('btnWbElecModeNext');
+    const toggleElecMode = () => {
+      const modeText = document.getElementById('wbElecFooterModeText');
+      if (modeText) {
+        if (modeText.textContent.includes('ESD Grounded')) {
+          modeText.textContent = '[ 5V Power Rail | DMM ]';
+        } else {
+          modeText.textContent = this.e01.wristStrapAttached ? '[ ESD Grounded | 0.0V ]' : '[ ESD UNGROUNDED | 120V ]';
+        }
+      }
+      this.playProbeClick();
+    };
+    if (btnModePrev) btnModePrev.onclick = toggleElecMode;
+    if (btnModeNext) btnModeNext.onclick = toggleElecMode;
   }
 
   // -------------------------------------------------------------------------
@@ -1146,6 +1159,154 @@ class ElectronicsWorkbench3D {
 
     // Sync in-canvas mini-game panels
     this.updateMiniGamePanels();
+    this.updateTaskPanel();
+  }
+
+  updateTaskPanel() {
+    if (!this.ui || !this.ui.taskPanel) return;
+
+    let stepTitle = '';
+    let stepLines = '';
+    let activeToolId = 'cardToolWrist';
+
+    if (this.activeTask === 'subtask01') {
+      if (!this.e01.wristStrapAttached) {
+        stepTitle = 'Step 1 : Electrostatic Discharge Safety Protocol';
+        stepLines = `
+          <div class="step-instruction-line">• Equip ESD Wrist Strap from tool shelf or click on cleanroom table</div>
+          <div class="step-instruction-line">• Operator chassis potential : <span class="step-count-badge" style="color: #ef4444;">UNGROUNDED [HIGH RISK]</span></div>
+          <div class="step-instruction-line" style="color: #f59e0b; margin-top: 4px;">• Mandatory Class-100 ESD grounding protocol before touching flight electronics.</div>
+        `;
+        activeToolId = 'cardToolWrist';
+      } else if (!this.e01.tabLeftUnlocked || !this.e01.tabRightUnlocked) {
+        const unlatched = (this.e01.tabLeftUnlocked ? 1 : 0) + (this.e01.tabRightUnlocked ? 1 : 0);
+        stepTitle = 'Step 2 : Connector Safety Tab Disengagement';
+        stepLines = `
+          <div class="step-instruction-line">• Equip Precision Tweezers from shelf or click gold clips</div>
+          <div class="step-instruction-line">• Disengage gold locking tabs on ribbon header <span class="step-count-badge">[ ${unlatched}/2 ]</span></div>
+          <div class="step-instruction-line" style="color: #10b981;">✓ ESD Grounded: 0.00 V. Safe to handle circuit card.</div>
+        `;
+        activeToolId = 'cardToolTweezers';
+      } else if (!this.e01.ribbonExtracted) {
+        stepTitle = 'Step 3 : Harness Extraction';
+        stepLines = `
+          <div class="step-instruction-line">• Click amber Kapton ribbon cable to extract data bus connector</div>
+          <div class="step-instruction-line">• Unseat high-density gold pins from motherboard header socket</div>
+        `;
+        activeToolId = 'cardToolTweezers';
+      } else if (!this.e01.burntPcbRemoved) {
+        stepTitle = 'Step 4 : Damaged PCB Extraction';
+        stepLines = `
+          <div class="step-instruction-line">• Equip IC Extractor from tool shelf or click scorched card</div>
+          <div class="step-instruction-line">• Lift damaged board from card rails into scrap container</div>
+          <div class="step-instruction-line" style="color: #ef4444; margin-top: 4px;">• Scorched memory module in Socket B-04 showing dielectric breakdown.</div>
+        `;
+        activeToolId = 'cardToolExtractor';
+      } else if (!this.e01.newPcbSeated) {
+        stepTitle = 'Step 5 : Flight PCB Installation';
+        stepLines = `
+          <div class="step-instruction-line">• Click green HST-DF224 flight PCB on the right anti-static tray</div>
+          <div class="step-instruction-line">• Align with card cage guide rails and seat into motherboard connector</div>
+        `;
+        activeToolId = 'cardToolPcb';
+      } else if (!this.e01.ribbonReconnected) {
+        stepTitle = 'Step 6 : Re-mate Data Ribbon Harness';
+        stepLines = `
+          <div class="step-instruction-line">• Click amber Kapton data ribbon to slide forward and mate</div>
+          <div class="step-instruction-line">• Ensure zero pin-deflection before latching retainers</div>
+        `;
+        activeToolId = 'cardToolTweezers';
+      } else if (!this.e01.pinsLocked) {
+        stepTitle = 'Step 7 : Clamp Safety Retainers';
+        stepLines = `
+          <div class="step-instruction-line">• Click gold safety clips to lock data harness firmly in place</div>
+          <div class="step-instruction-line">• Verify flight lock engagement</div>
+        `;
+        activeToolId = 'cardToolTweezers';
+      } else {
+        stepTitle = 'Subtask E-01 Complete!';
+        stepLines = `
+          <div class="step-instruction-line" style="color: #10b981; font-weight: 700;">✓ DF-224 Main Computer fully repaired, flight board seated and locked!</div>
+          <div class="step-instruction-line">• Click [SUB-TSK-E-02] tab at top to calibrate FGS electronics.</div>
+        `;
+        activeToolId = null;
+      }
+    } else if (this.activeTask === 'subtask02') {
+      if (!this.e02.probeRedAttached || !this.e02.probeBlackAttached) {
+        const probesCount = (this.e02.probeRedAttached ? 1 : 0) + (this.e02.probeBlackAttached ? 1 : 0);
+        stepTitle = 'Step 1 : Multimeter Test Lead Connection';
+        stepLines = `
+          <div class="step-instruction-line">• Equip Multimeter Probes from tool shelf</div>
+          <div class="step-instruction-line">• Connect Red Probe (+) to Node A and Black Probe (-) to Node B <span class="step-count-badge">[ ${probesCount}/2 ]</span></div>
+          <div class="step-instruction-line" style="color: #f59e0b; margin-top: 4px;">• Measures regulated 5V power bus before energizing sensor.</div>
+        `;
+        activeToolId = 'cardToolProbes';
+      } else if (!this.e02.voltageTuned) {
+        stepTitle = 'Step 2 : Voltage Trimmer Potentiometer Calibration';
+        stepLines = `
+          <div class="step-instruction-line">• Equip Tuning Screwdriver from shelf or use on-screen trimmer widget</div>
+          <div class="step-instruction-line">• Current Reading : <span class="step-count-badge" style="color: #f59e0b;">${this.e02.currentVoltage.toFixed(2)} V</span> (Target : 5.00 V ±0.05)</div>
+          <div class="step-instruction-line">• Adjust trimmer until voltage enters green nominal band</div>
+        `;
+        activeToolId = 'cardToolScrewdriver';
+      } else if (!this.e02.waveLocked) {
+        const holdPct = Math.min(100, Math.floor((this.e02.alignmentTimer / this.e02.requiredHoldTime) * 100));
+        stepTitle = 'Step 3 : Dual-Beam Oscilloscope Waveform Alignment';
+        stepLines = `
+          <div class="step-instruction-line">• Use Oscilloscope Knobs widget to adjust Frequency and Amplitude</div>
+          <div class="step-instruction-line">• Align live wave with cyan reference template</div>
+          <div class="step-instruction-line">• Waveform Lock Hold : <span class="step-count-badge">[ ${holdPct}% ]</span></div>
+        `;
+        activeToolId = null;
+      } else if (!this.breakerMasterOn) {
+        stepTitle = 'Step 4 : Master Circuit Breaker Energize';
+        stepLines = `
+          <div class="step-instruction-line">• Click clear acrylic safety guard to flip open</div>
+          <div class="step-instruction-line">• Flip Red Master Circuit Breaker switch to ENERGIZE telescope avionics!</div>
+        `;
+        activeToolId = null;
+      } else {
+        stepTitle = 'Subtask E-02 Complete!';
+        stepLines = `
+          <div class="step-instruction-line" style="color: #10b981; font-weight: 700;">✓ FGS Electronics nominal! All avionics channels flight-certified!</div>
+        `;
+        activeToolId = null;
+      }
+    }
+
+    this.ui.taskPanel.innerHTML = `
+      <div class="step-title-line">${stepTitle}</div>
+      ${stepLines}
+    `;
+
+    // Highlight active tool card in tool shelf
+    if (this.toolShelf) {
+      const cards = this.toolShelf.querySelectorAll('.wb-figma-tool-card');
+      cards.forEach(c => {
+        c.classList.toggle('task-selected-glow', c.id === activeToolId);
+      });
+    }
+
+    // Update lower footer elements if present
+    const voltEl = document.getElementById('wbElecFooterVoltageVal');
+    if (voltEl) voltEl.textContent = this.e02.currentVoltage.toFixed(2) + ' V';
+    const modeEl = document.getElementById('wbElecFooterModeText');
+    if (modeEl) {
+      modeEl.textContent = this.e01.wristStrapAttached ? '[ ESD Grounded | 0.0V ]' : '[ ESD UNGROUNDED | 120V ]';
+    }
+    const errEl = document.getElementById('wbElecLowerErrorMsg');
+    if (errEl) {
+      if (!this.e01.wristStrapAttached) {
+        errEl.textContent = 'WARNING: ESD STRAP DISCONNECTED // HIGH RISK OF CHIP DAMAGE';
+        errEl.style.color = '#ef4444';
+      } else if (this.e01.isComplete && this.e02.isComplete) {
+        errEl.textContent = 'SYSTEM OPERATIONAL // ELECTRONIC BAY 100% NOMINAL';
+        errEl.style.color = '#10b981';
+      } else {
+        errEl.textContent = 'SYSTEM READY // CLASS 100 ESD WORKSTATION GROUNDED';
+        errEl.style.color = '#38bdf8';
+      }
+    }
   }
 
   // -------------------------------------------------------------------------
