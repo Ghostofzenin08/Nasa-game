@@ -2018,11 +2018,13 @@ class FacilityFPSRoom {
     // 360° Mouse look (Works both when locked AND when dragging)
     window.addEventListener('mousemove', (e) => {
       const maxPitch = Math.PI / 2.2;
+      const hMult = (typeof window.horizSensitivity === 'number' ? window.horizSensitivity : 80) / 80;
+      const vMult = (typeof window.vertSensitivity === 'number' ? window.vertSensitivity : 80) / 80;
 
       if (this.isLocked) {
-        const sensitivity = 0.0022;
-        this.player.yaw -= e.movementX * sensitivity;
-        this.player.pitch -= e.movementY * sensitivity;
+        const baseSens = 0.0022;
+        this.player.yaw -= e.movementX * baseSens * hMult;
+        this.player.pitch -= e.movementY * baseSens * vMult;
         this.player.pitch = Math.max(-maxPitch, Math.min(maxPitch, this.player.pitch));
       } else if (isMouseDown) {
         const dx = e.clientX - lastMouseX;
@@ -2030,9 +2032,9 @@ class FacilityFPSRoom {
         lastMouseX = e.clientX;
         lastMouseY = e.clientY;
 
-        const sensitivity = 0.0035;
-        this.player.yaw -= dx * sensitivity;
-        this.player.pitch -= dy * sensitivity;
+        const baseSens = 0.0035;
+        this.player.yaw -= dx * baseSens * hMult;
+        this.player.pitch -= dy * baseSens * vMult;
         this.player.pitch = Math.max(-maxPitch, Math.min(maxPitch, this.player.pitch));
       }
     });

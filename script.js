@@ -357,7 +357,15 @@ document.addEventListener('DOMContentLoaded', () => {
     playClick();
 
     if (screenKey === 'settings') {
-      screenBeforeSettings = activeScreenKey;
+      if (activeScreenKey !== 'settings') {
+        screenBeforeSettings = activeScreenKey;
+      }
+      if (typeof syncSettingsInputsFromGameState === 'function') {
+        syncSettingsInputsFromGameState();
+      }
+      if (typeof captureBaselineSettings === 'function') {
+        captureBaselineSettings();
+      }
     }
     activeScreenKey = screenKey;
 
@@ -5977,17 +5985,46 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  window.horizSensitivity = 80;
+  window.vertSensitivity = 80;
+
   if (sliderBrightness) {
     sliderBrightness.addEventListener('input', (e) => {
       applyGameBrightness(e.target.value);
     });
+  }
+  if (sliderMasterVolume) {
+    sliderMasterVolume.addEventListener('input', (e) => {
+      if (bgMusic) bgMusic.volume = (parseFloat(e.target.value) / 100) * 0.5;
+    });
+  }
+  if (sliderInstrumentVolume) {
+    sliderInstrumentVolume.addEventListener('input', (e) => {
+      if (clickSfx) clickSfx.volume = (parseFloat(e.target.value) / 100);
+    });
+  }
+  if (sliderHorizSens) {
+    sliderHorizSens.addEventListener('input', (e) => {
+      window.horizSensitivity = parseInt(e.target.value) || 80;
+    });
+  }
+  if (sliderVertSens) {
+    sliderVertSens.addEventListener('input', (e) => {
+      window.vertSensitivity = parseInt(e.target.value) || 80;
+    });
+  }
+
+  function syncSettingsInputsFromGameState() {
+    if (!settingPlayerName) return;
+    const currentName = gameState.operatorName || gameState.elecOperatorName || gameState.netOperatorName || (window.authManager && window.authManager.operatorName) || settingPlayerName.value || 'Player_0223';
+    settingPlayerName.value = currentName;
   }
 
   let baselineSettings = {};
 
   function captureBaselineSettings() {
     baselineSettings = {
-      playerName: settingPlayerName ? settingPlayerName.value : '',
+      playerName: settingPlayerName ? settingPlayerName.value : 'Player_0223',
       masterVolume: sliderMasterVolume ? sliderMasterVolume.value : '80',
       brightness: sliderBrightness ? sliderBrightness.value : '50',
       horizSens: sliderHorizSens ? sliderHorizSens.value : '80',
@@ -5995,9 +6032,14 @@ document.addEventListener('DOMContentLoaded', () => {
       instrumentVolume: sliderInstrumentVolume ? sliderInstrumentVolume.value : '80'
     };
   }
+  captureBaselineSettings();
 
   function hasSettingsChanged() {
     if (!settingPlayerName) return false;
+    if (!baselineSettings || typeof baselineSettings.playerName === 'undefined') {
+      captureBaselineSettings();
+      return false;
+    }
     return (
       settingPlayerName.value !== baselineSettings.playerName ||
       sliderMasterVolume.value !== baselineSettings.masterVolume ||
@@ -6009,11 +6051,35 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function applySettings() {
+    if (settingPlayerName && settingPlayerName.value.trim()) {
+      const cleanName = settingPlayerName.value.trim();
+      gameState.operatorName = cleanName;
+      gameState.elecOperatorName = cleanName;
+      gameState.netOperatorName = cleanName;
+      const hudNameEl = document.getElementById('hudOperatorNameDisplay');
+      if (hudNameEl) hudNameEl.textContent = cleanName;
+      if (inputOperatorName) inputOperatorName.value = cleanName;
+      const elecIn = document.getElementById('inputOperatorNameElec');
+      if (elecIn) elecIn.value = cleanName;
+      const netIn = document.getElementById('inputOperatorNameNet');
+      if (netIn) netIn.value = cleanName;
+      const menuNameEl = document.getElementById('menuOperatorName');
+      if (menuNameEl) menuNameEl.textContent = cleanName;
+      if (window.authManager && typeof window.authManager.saveLocalName === 'function') {
+        window.authManager.saveLocalName(cleanName);
+      }
+    }
     if (sliderMasterVolume && bgMusic) {
       bgMusic.volume = (sliderMasterVolume.value / 100) * 0.5;
     }
     if (sliderBrightness) {
       applyGameBrightness(sliderBrightness.value);
+    }
+    if (sliderHorizSens) {
+      window.horizSensitivity = parseInt(sliderHorizSens.value) || 80;
+    }
+    if (sliderVertSens) {
+      window.vertSensitivity = parseInt(sliderVertSens.value) || 80;
     }
     if (sliderInstrumentVolume && clickSfx) {
       clickSfx.volume = (sliderInstrumentVolume.value / 100);
@@ -6022,22 +6088,34 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function handleSettingsBack() {
     playClick();
-    const returnTarget = screenBeforeSettings || 'menu';
+    const returnTarget = (screenBeforeSettings && screenBeforeSettings !== 'settings') ? screenBeforeSettings : 'menu';
     if (hasSettingsChanged()) {
       showConfirmation('Really Wants save changes ?', () => {
         applySettings();
         captureBaselineSettings();
         showScreen(returnTarget);
       }, () => {
-        if (settingPlayerName) settingPlayerName.value = baselineSettings.playerName;
-        if (sliderMasterVolume) sliderMasterVolume.value = baselineSettings.masterVolume;
-        if (sliderBrightness) {
+        if (settingPlayerName && baselineSettings.playerName) settingPlayerName.value = baselineSettings.playerName;
+        if (sliderMasterVolume && baselineSettings.masterVolume) {
+          sliderMasterVolume.value = baselineSettings.masterVolume;
+          if (bgMusic) bgMusic.volume = (sliderMasterVolume.value / 100) * 0.5;
+        }
+        if (sliderBrightness && baselineSettings.brightness) {
           sliderBrightness.value = baselineSettings.brightness;
           applyGameBrightness(baselineSettings.brightness);
         }
-        if (sliderHorizSens) sliderHorizSens.value = baselineSettings.horizSens;
-        if (sliderVertSens) sliderVertSens.value = baselineSettings.vertSens;
-        if (sliderInstrumentVolume) sliderInstrumentVolume.value = baselineSettings.instrumentVolume;
+        if (sliderHorizSens && baselineSettings.horizSens) {
+          sliderHorizSens.value = baselineSettings.horizSens;
+          window.horizSensitivity = parseInt(baselineSettings.horizSens) || 80;
+        }
+        if (sliderVertSens && baselineSettings.vertSens) {
+          sliderVertSens.value = baselineSettings.vertSens;
+          window.vertSensitivity = parseInt(baselineSettings.vertSens) || 80;
+        }
+        if (sliderInstrumentVolume && baselineSettings.instrumentVolume) {
+          sliderInstrumentVolume.value = baselineSettings.instrumentVolume;
+          if (clickSfx) clickSfx.volume = (sliderInstrumentVolume.value / 100);
+        }
         showScreen(returnTarget);
       });
     } else {
