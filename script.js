@@ -1393,6 +1393,8 @@ document.addEventListener('DOMContentLoaded', () => {
     assembly: document.getElementById('modalHubbleAssembly')
   };
 
+  let workbench3DInstance = null;
+  let sadm3DInstance = null;
   let electronicsWorkbenchInstance = null;
   let networkWorkbenchInstance = null;
   let assembly3DInstance = null;
@@ -1607,8 +1609,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (assembly3DInstance && assembly3DInstance.stop) {
       assembly3DInstance.stop();
     }
-    if (workbenchInstance && typeof workbenchInstance.stop === 'function') {
-      workbenchInstance.stop();
+    if (workbench3DInstance && typeof workbench3DInstance.stop === 'function') {
+      workbench3DInstance.stop();
     }
     if (electronicsWorkbenchInstance && typeof electronicsWorkbenchInstance.stop === 'function') {
       electronicsWorkbenchInstance.stop();
@@ -1657,6 +1659,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (type === 'laptop') {
       if (!gameState.isCheckedIn) {
         showCenterCalmAlert('SECURITY PROTOCOL', 'Please check in at the Computer Terminal first to authorize Desk 01 session.', '🔒');
+        openModal('computer');
         return;
       }
       openModal('laptop');
@@ -1665,6 +1668,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (type === 'workbench') {
       if (!gameState.isCheckedIn) {
         showCenterCalmAlert('SECURITY PROTOCOL', 'Please check in at the Computer Terminal first to access Workbench 01.', '🔒');
+        openModal('computer');
         return;
       }
       openModal('workbench');
@@ -1678,6 +1682,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (type === 'laptop_elec') {
       if (!gameState.elecCheckedIn) {
         showCenterCalmAlert('SECURITY PROTOCOL', 'Please check in at the Computer Terminal first to authorize Desk 02 session.', '🔒');
+        openModal('computer_elec');
         return;
       }
       openModal('laptop_elec');
@@ -1688,6 +1693,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (type === 'workbench_elec') {
       if (!gameState.elecCheckedIn) {
         showCenterCalmAlert('SECURITY PROTOCOL', 'Please check in at the Computer Terminal first to access Desk 02 Electronics Workbench.', '🔒');
+        openModal('computer_elec');
         return;
       }
       openModal('workbench_elec');
@@ -1700,6 +1706,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (type === 'laptop_net') {
       if (!gameState.netCheckedIn) {
         showCenterCalmAlert('SECURITY PROTOCOL', 'Please check in at the Computer Terminal first to authorize Desk 03 session.', '🔒');
+        openModal('computer_net');
         return;
       }
       openModal('laptop_net');
@@ -1710,6 +1717,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (type === 'workbench_net') {
       if (!gameState.netCheckedIn) {
         showCenterCalmAlert('SECURITY PROTOCOL', 'Please check in at the Computer Terminal first to access Desk 03 Network Workbench.', '🔒');
+        openModal('computer_net');
         return;
       }
       openModal('workbench_net');
@@ -1817,7 +1825,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Check-In Concurrency Lock Enforcement
     const lock1 = stationLocks.mechanical_desk_01;
-    const isLocked1 = lock1 && lock1.lockedBy && lock1.lockedBy !== window.multiplayerManager?.socket?.id;
+    const isLocked1 = lock1 && lock1.lockedBy && lock1.lockedBy !== 'local' && lock1.lockedBy !== window.multiplayerManager?.socket?.id;
     if (isLocked1) {
       if (btnPerformCheckIn) {
         btnPerformCheckIn.disabled = true;
@@ -1828,7 +1836,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (!gameState.isCheckedIn && btnPerformCheckIn) {
       btnPerformCheckIn.disabled = false;
       btnPerformCheckIn.classList.remove('disabled');
-      btnPerformCheckIn.textContent = 'CHECK IN & LOG ARRIVAL';
+      btnPerformCheckIn.textContent = 'CHECK IN';
       if (inputOperatorName) inputOperatorName.disabled = false;
     }
 
@@ -1850,7 +1858,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btnPerformCheckOut.disabled = false;
         btnPerformCheckOut.classList.remove('disabled');
       }
-    } else {
+    } else if (!isLocked1) {
       if (sessionStatusBanner) {
         sessionStatusBanner.classList.remove('checked');
         const dot = sessionStatusBanner.querySelector('.status-indicator-dot');
@@ -1877,9 +1885,12 @@ document.addEventListener('DOMContentLoaded', () => {
       playSuccessChime();
 
       gameState.isCheckedIn = true;
+      gameState.mechCheckedIn = true;
       if (inputOperatorName && inputOperatorName.value.trim()) {
         gameState.operatorName = inputOperatorName.value.trim();
       }
+      const hudOpEl = document.getElementById('hudOperatorNameDisplay');
+      if (hudOpEl) hudOpEl.textContent = gameState.operatorName;
       gameState.checkInTimestamp = new Date();
 
       if (sessionLogCheckinTime) {
@@ -1904,7 +1915,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // Broadcast station lock to peers
       window.multiplayerManager?.syncStationLock('mechanical_desk_01', true);
-      stationLocks.mechanical_desk_01 = { lockedBy: window.multiplayerManager?.socket?.id, playerName: gameState.operatorName };
+      stationLocks.mechanical_desk_01 = { lockedBy: window.multiplayerManager?.socket?.id || 'local', playerName: gameState.operatorName };
 
       // Switch department & sync frame to Mechanical
       setDepartment('mechanical');
@@ -1945,7 +1956,11 @@ document.addEventListener('DOMContentLoaded', () => {
       playClick();
       playCheckoutStamp();
       gameState.isCheckedIn = false;
+      gameState.mechCheckedIn = false;
+      stationLocks.mechanical_desk_01 = null;
+      window.multiplayerManager?.syncStationLock('mechanical_desk_01', false);
       if (gameState.durationInterval) clearInterval(gameState.durationInterval);
+      updateSessionSheetUI();
       updateMissionChecklistUI();
       closeAllModals();
       autoSaveGame();
@@ -2004,7 +2019,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Check-In Concurrency Lock Enforcement
     const lock2 = stationLocks.electronic_desk_02;
-    const isLocked2 = lock2 && lock2.lockedBy && lock2.lockedBy !== window.multiplayerManager?.socket?.id;
+    const isLocked2 = lock2 && lock2.lockedBy && lock2.lockedBy !== 'local' && lock2.lockedBy !== window.multiplayerManager?.socket?.id;
     if (isLocked2) {
       if (btnPerformCheckInElec) {
         btnPerformCheckInElec.disabled = true;
@@ -2015,7 +2030,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (!gameState.elecCheckedIn && btnPerformCheckInElec) {
       btnPerformCheckInElec.disabled = false;
       btnPerformCheckInElec.classList.remove('disabled');
-      btnPerformCheckInElec.textContent = 'CHECK IN & LOG ARRIVAL';
+      btnPerformCheckInElec.textContent = 'CHECK IN';
       if (inputOperatorNameElec) inputOperatorNameElec.disabled = false;
     }
 
@@ -2033,7 +2048,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btnPerformCheckInElec.disabled = true;
         btnPerformCheckInElec.classList.add('disabled');
       }
-    } else {
+    } else if (!isLocked2) {
       if (sessionStatusBannerElec) {
         sessionStatusBannerElec.classList.remove('checked');
         const dot = sessionStatusBannerElec.querySelector('.status-indicator-dot');
@@ -2088,6 +2103,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (inputOperatorNameElec && inputOperatorNameElec.value.trim()) {
         gameState.elecOperatorName = inputOperatorNameElec.value.trim();
       }
+      const hudOpEl = document.getElementById('hudOperatorNameDisplay');
+      if (hudOpEl) hudOpEl.textContent = gameState.elecOperatorName;
       gameState.elecCheckInTimestamp = new Date();
 
       if (sessionLogCheckinTimeElec) {
@@ -2109,7 +2126,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // Broadcast station lock to peers
       window.multiplayerManager?.syncStationLock('electronic_desk_02', true);
-      stationLocks.electronic_desk_02 = { lockedBy: window.multiplayerManager?.socket?.id, playerName: gameState.elecOperatorName };
+      stationLocks.electronic_desk_02 = { lockedBy: window.multiplayerManager?.socket?.id || 'local', playerName: gameState.elecOperatorName };
 
       setDepartment('electronic');
       updateSessionSheetElecUI();
@@ -2180,7 +2197,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
       playCheckoutStamp();
       gameState.elecCheckedIn = false;
+      stationLocks.electronic_desk_02 = null;
+      window.multiplayerManager?.syncStationLock('electronic_desk_02', false);
       if (gameState.elecDurationInterval) clearInterval(gameState.elecDurationInterval);
+      updateSessionSheetElecUI();
       closeAllModals();
       showMissionAccomplishedDebriefElec();
       autoSaveGame();
@@ -2244,7 +2264,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Check-In Concurrency Lock Enforcement
     const lock3 = stationLocks.network_desk_03;
-    const isLocked3 = lock3 && lock3.lockedBy && lock3.lockedBy !== window.multiplayerManager?.socket?.id;
+    const isLocked3 = lock3 && lock3.lockedBy && lock3.lockedBy !== 'local' && lock3.lockedBy !== window.multiplayerManager?.socket?.id;
     if (isLocked3) {
       if (btnPerformCheckInNet) {
         btnPerformCheckInNet.disabled = true;
@@ -2255,7 +2275,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (!gameState.netCheckedIn && btnPerformCheckInNet) {
       btnPerformCheckInNet.disabled = false;
       btnPerformCheckInNet.classList.remove('disabled');
-      btnPerformCheckInNet.textContent = 'CHECK IN & LOG ARRIVAL';
+      btnPerformCheckInNet.textContent = 'CHECK IN';
       if (inputOperatorNameNet) inputOperatorNameNet.disabled = false;
     }
 
@@ -2273,7 +2293,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btnPerformCheckInNet.disabled = true;
         btnPerformCheckInNet.classList.add('disabled');
       }
-    } else {
+    } else if (!isLocked3) {
       if (sessionStatusBannerNet) {
         sessionStatusBannerNet.classList.remove('checked');
         const dot = sessionStatusBannerNet.querySelector('.status-indicator-dot');
@@ -2347,6 +2367,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (inputOperatorNameNet && inputOperatorNameNet.value.trim()) {
         gameState.netOperatorName = inputOperatorNameNet.value.trim();
       }
+      const hudOpEl = document.getElementById('hudOperatorNameDisplay');
+      if (hudOpEl) hudOpEl.textContent = gameState.netOperatorName;
       gameState.netCheckInTimestamp = new Date();
 
       if (sessionLogCheckinTimeNet) {
@@ -2367,7 +2389,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }, 1000);
 
       window.multiplayerManager?.syncStationLock('network_desk_03', true);
-      stationLocks.network_desk_03 = { lockedBy: window.multiplayerManager?.socket?.id, playerName: gameState.netOperatorName };
+      stationLocks.network_desk_03 = { lockedBy: window.multiplayerManager?.socket?.id || 'local', playerName: gameState.netOperatorName };
 
       setDepartment('network');
       updateSessionSheetNetUI();
@@ -2391,7 +2413,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
       playCheckoutStamp();
       gameState.netCheckedIn = false;
+      stationLocks.network_desk_03 = null;
+      window.multiplayerManager?.syncStationLock('network_desk_03', false);
       if (gameState.netDurationInterval) clearInterval(gameState.netDurationInterval);
+      updateSessionSheetNetUI();
       closeAllModals();
       showMissionAccomplishedDebriefNet();
       autoSaveGame();
@@ -3318,6 +3343,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const card = document.createElement('div');
       card.className = `market-item-card ${isPurchased ? 'item-acquired' : ''}`;
+      card.classList.add('market-item-card');
+      if (isPurchased) card.classList.add('item-acquired');
       card.setAttribute('data-tool-id', item.id);
 
       let buttonHtml = '';
@@ -3503,6 +3530,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const card = document.createElement('div');
       card.className = `market-item-card ${isRequired ? 'required-flight-item' : 'optional-flight-item'} ${isPurchased ? 'item-acquired' : ''}`;
+      card.classList.add('market-item-card', isRequired ? 'required-flight-item' : 'optional-flight-item');
+      if (isPurchased) card.classList.add('item-acquired');
       card.setAttribute('data-tool-id', item.id);
 
       let buttonHtml = '';
@@ -3689,6 +3718,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const card = document.createElement('div');
       card.className = `market-item-card ${isRequired ? 'required-flight-item' : 'optional-flight-item'} ${isPurchased ? 'item-acquired' : ''}`;
+      card.classList.add('market-item-card', isRequired ? 'required-flight-item' : 'optional-flight-item');
+      if (isPurchased) card.classList.add('item-acquired');
       card.setAttribute('data-tool-id', item.id);
 
       let buttonHtml = '';
@@ -3908,8 +3939,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // =========================================================================
   // 4. ASSEMBLY WORKBENCH INTERACTION & 3D CALIBRATION
   // =========================================================================
-  let workbench3DInstance = null;
-
   function initOrResizeWorkbench3D() {
     const container = document.getElementById('wb3dCanvasContainer');
     if (!container) return;
@@ -3941,8 +3970,6 @@ document.addEventListener('DOMContentLoaded', () => {
       setTimeout(() => workbench3DInstance.onResize(), 60);
     }
   }
-
-  let sadm3DInstance = null;
 
   function initOrResizeSadm3D() {
     const container = document.getElementById('wb3dCanvasContainerSadm');
@@ -4802,9 +4829,9 @@ document.addEventListener('DOMContentLoaded', () => {
         activeText = '[DESK 02] Avionics Repairs Complete! Proceed to Assembly Bay';
       }
     } else if (dept === 'mechanical') {
-      if (!gameState.mechCheckedIn) {
+      if (!gameState.isCheckedIn && !gameState.mechCheckedIn) {
         activeText = '[DESK 01] Approach Terminal & Check In to Mechanical Dept';
-      } else if (!window.hasPurchasedTool('torque_wrench')) {
+      } else if (!window.hasPurchasedTool('pgt') && !window.hasPurchasedTool('torque_wrench')) {
         activeText = '[DESK 01] Open Laptop Marketplace & Procure PGT Torque Wrench';
       } else if (!gameState.subtask01Complete) {
         activeText = '[DESK 01] Access Workbench: Align & Torque RSU-02 Gyroscope';
@@ -5645,7 +5672,8 @@ document.addEventListener('DOMContentLoaded', () => {
         stationLocks[dept] = payload.inUse ? { lockedBy: socketId, playerName: sender } : null;
         updateSessionSheetUI();
         updateSessionSheetElecUI();
-        const deptName = dept === 'mechanical_desk_01' ? 'Mechanical (Desk 01)' : 'Electronic (Desk 02)';
+        updateSessionSheetNetUI();
+        const deptName = dept === 'mechanical_desk_01' ? 'Mechanical (Desk 01)' : (dept === 'network_desk_03' ? 'Network (Desk 03)' : 'Electronic (Desk 02)');
         if (payload.inUse) {
           showToast(`STATION IN-USE: ${sender} checked in to ${deptName}. Awaiting checkout.`, '🔒');
         } else {
@@ -6121,59 +6149,10 @@ document.addEventListener('DOMContentLoaded', () => {
   if (window.location.hash) {
     handleHashChange();
   }
-});
-
 
   // =========================================================================
   // PHASE 02: TOOL DURABILITY COUNTDOWN & DYSFUNCTION TICKER
   // =========================================================================
-  setInterval(() => {
-    const now = Date.now();
-    let needsUpdate = false;
-
-    // Check local player's tools
-    if (gameState.toolTimers) {
-      Object.keys(gameState.toolTimers).forEach((toolId) => {
-        const t = gameState.toolTimers[toolId];
-        if (t && t.expiresAt) {
-          const remainingSec = Math.max(0, Math.ceil((t.expiresAt - now) / 1000));
-          if (remainingSec <= 0) {
-            // Tool dysfunction!
-            delete gameState.toolTimers[toolId];
-            delete gameState.purchased[toolId];
-            if (gameState.elecPurchased) delete gameState.elecPurchased[toolId];
-            if (gameState.netPurchased) delete gameState.netPurchased[toolId];
-            if (gameState.playerFrame) {
-              const idx = gameState.playerFrame.indexOf(toolId);
-              if (idx !== -1) gameState.playerFrame.splice(idx, 1);
-            }
-            if (gameState.elecPlayerFrame) {
-              const idx = gameState.elecPlayerFrame.indexOf(toolId);
-              if (idx !== -1) gameState.elecPlayerFrame.splice(idx, 1);
-            }
-            if (gameState.netPlayerFrame) {
-              const idx = gameState.netPlayerFrame.indexOf(toolId);
-              if (idx !== -1) gameState.netPlayerFrame.splice(idx, 1);
-            }
-
-            if (typeof showToast === 'function') {
-              showToast(`⚠️ [TOOL DYSFUNCTION]: ${t.name || toolId} has expired after duration! Procure a replacement from the Marketplace.`, 'warning');
-            }
-            needsUpdate = true;
-          }
-        }
-      });
-    }
-
-    if (needsUpdate) {
-      if (typeof updatePlayerFrameHUD === 'function') updatePlayerFrameHUD();
-      if (typeof renderMarketCatalog === 'function') renderMarketCatalog();
-      if (typeof renderMarketCatalogElec === 'function') renderMarketCatalogElec();
-      if (typeof renderMarketCatalogNet === 'function') renderMarketCatalogNet();
-    }
-  }, 1000);
-
-
   window.syncMultiplayerAssemblyStep = function(dept) {
     if (window.multiplayerManager) {
       const payload = {
@@ -6187,7 +6166,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
   };
-
 
   // PHASE 02: GLOBAL TOOL DURABILITY & DYSFUNCTION TICKER (1-sec interval)
   setInterval(() => {
@@ -6297,3 +6275,4 @@ document.addEventListener('DOMContentLoaded', () => {
       osc2.stop(ctx.currentTime + 0.36);
     } catch(e) {}
   }
+});
