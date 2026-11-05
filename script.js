@@ -527,8 +527,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Phase 02: Tiered Tool Durability & Room Lock State
     toolTimers: {}, // { [toolId]: { expiresAt, durationSec, tier, name, dept } }
     toolDysfunctional: {}, // { [toolId]: boolean }
-    roomEquippedTools: {}, // { [toolId]: { equippedBy, tier, expiresAt } }
-    roomEquippedTools: {}, // { [toolId]: { equippedBy, tier, expiresAt } }
+    roomEquippedTools: {}, // { [toolId]: { equippedBy, tier, dept, expiresAt } }
 
     activeDept: 'electronic', // Default to Electronic Department as per user request
 
@@ -1401,6 +1400,9 @@ document.addEventListener('DOMContentLoaded', () => {
   function openAssemblyModal(stageDept) {
     playClick();
     closeAllModals();
+    if (facilityRoomInstance && typeof facilityRoomInstance.pause === 'function') {
+      facilityRoomInstance.pause();
+    }
     if (!window.Assembly3D) {
       console.warn('Assembly3D class not available');
       return;
@@ -1423,10 +1425,118 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   window.openAssemblyModal = openAssemblyModal;
 
+  function openAssemblyClaimModal() {
+    playClick();
+    closeAllModals();
+    const modal = document.getElementById('modalAssemblyClaim');
+    if (!modal) {
+      const activeDept = gameState.activeDept || 'mechanical';
+      const stage = activeDept === 'electronic' ? 'elec' : (activeDept === 'network' ? 'net' : 'mech');
+      openAssemblyModal(stage);
+      return;
+    }
+    if (facilityRoomInstance && typeof facilityRoomInstance.pause === 'function') {
+      facilityRoomInstance.pause();
+    }
+    modal.classList.remove('hidden');
+    modal.setAttribute('aria-hidden', 'false');
+    updateAssemblyClaimUI();
+  }
+  window.openAssemblyClaimModal = openAssemblyClaimModal;
+
+  function updateAssemblyClaimUI() {
+    const locks = window.assemblyLocks || {};
+
+    const depts = [
+      { key: 'mech', cardId: 'cardClaimMech', btnId: 'btnClaimMech', statusId: 'claimStatusMech', label: 'MECHANICAL' },
+      { key: 'elec', cardId: 'cardClaimElec', btnId: 'btnClaimElec', statusId: 'claimStatusElec', label: 'ELECTRONIC' },
+      { key: 'net', cardId: 'cardClaimNet', btnId: 'btnClaimNet', statusId: 'claimStatusNet', label: 'NETWORK' }
+    ];
+
+    depts.forEach(d => {
+      const card = document.getElementById(d.cardId);
+      const btn = document.getElementById(d.btnId);
+      const status = document.getElementById(d.statusId);
+      const lock = locks[d.key];
+
+      if (lock && lock.playerName) {
+        if (card) card.classList.add('occupied');
+        if (status) {
+          status.textContent = `OCCUPIED BY ${lock.playerName.toUpperCase()}`;
+          status.style.color = '#ef4444';
+        }
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = `OCCUPIED BY ${lock.playerName.toUpperCase()}`;
+        }
+      } else {
+        if (card) card.classList.remove('occupied');
+        if (status) {
+          status.textContent = 'AVAILABLE';
+          status.style.color = '#10b981';
+        }
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = `CLAIM ${d.label} ASSEMBLY`;
+        }
+      }
+    });
+  }
+  window.updateAssemblyClaimUI = updateAssemblyClaimUI;
+
+  // Wire claiming modal buttons
+  const btnClaimMech = document.getElementById('btnClaimMech');
+  const btnClaimElec = document.getElementById('btnClaimElec');
+  const btnClaimNet = document.getElementById('btnClaimNet');
+  const btnCloseAssemblyClaim = document.getElementById('btnCloseAssemblyClaim');
+
+  if (btnClaimMech) {
+    btnClaimMech.addEventListener('click', () => {
+      window.multiplayerManager?.syncAssemblyClaim('mech', true);
+      if (!window.assemblyLocks) window.assemblyLocks = {};
+      window.assemblyLocks.mech = { playerName: gameState.operatorName || 'Engineer' };
+      const m = document.getElementById('modalAssemblyClaim');
+      if (m) { m.classList.add('hidden'); m.setAttribute('aria-hidden', 'true'); }
+      openAssemblyModal('mech');
+    });
+  }
+  if (btnClaimElec) {
+    btnClaimElec.addEventListener('click', () => {
+      window.multiplayerManager?.syncAssemblyClaim('elec', true);
+      if (!window.assemblyLocks) window.assemblyLocks = {};
+      window.assemblyLocks.elec = { playerName: gameState.elecOperatorName || gameState.operatorName || 'Engineer' };
+      const m = document.getElementById('modalAssemblyClaim');
+      if (m) { m.classList.add('hidden'); m.setAttribute('aria-hidden', 'true'); }
+      openAssemblyModal('elec');
+    });
+  }
+  if (btnClaimNet) {
+    btnClaimNet.addEventListener('click', () => {
+      window.multiplayerManager?.syncAssemblyClaim('net', true);
+      if (!window.assemblyLocks) window.assemblyLocks = {};
+      window.assemblyLocks.net = { playerName: gameState.netOperatorName || gameState.operatorName || 'Engineer' };
+      const m = document.getElementById('modalAssemblyClaim');
+      if (m) { m.classList.add('hidden'); m.setAttribute('aria-hidden', 'true'); }
+      openAssemblyModal('net');
+    });
+  }
+  if (btnCloseAssemblyClaim) {
+    btnCloseAssemblyClaim.addEventListener('click', () => {
+      const m = document.getElementById('modalAssemblyClaim');
+      if (m) { m.classList.add('hidden'); m.setAttribute('aria-hidden', 'true'); }
+      if (facilityRoomInstance && typeof facilityRoomInstance.resume === 'function') {
+        facilityRoomInstance.resume();
+      }
+    });
+  }
+
   function openModal(modalKey) {
     playClick();
     // Close any other open modal
     closeAllModals();
+    if (facilityRoomInstance && typeof facilityRoomInstance.pause === 'function') {
+      facilityRoomInstance.pause();
+    }
 
     const targetModal = modals[modalKey];
     if (targetModal) {
@@ -1497,6 +1607,28 @@ document.addEventListener('DOMContentLoaded', () => {
     if (assembly3DInstance && assembly3DInstance.stop) {
       assembly3DInstance.stop();
     }
+    if (workbenchInstance && typeof workbenchInstance.stop === 'function') {
+      workbenchInstance.stop();
+    }
+    if (electronicsWorkbenchInstance && typeof electronicsWorkbenchInstance.stop === 'function') {
+      electronicsWorkbenchInstance.stop();
+    }
+    if (networkWorkbenchInstance && typeof networkWorkbenchInstance.stop === 'function') {
+      networkWorkbenchInstance.stop();
+    }
+    if (facilityRoomInstance && typeof facilityRoomInstance.resume === 'function') {
+      facilityRoomInstance.resume();
+    }
+    const claimModal = document.getElementById('modalAssemblyClaim');
+    if (claimModal) {
+      claimModal.classList.add('hidden');
+      claimModal.setAttribute('aria-hidden', 'true');
+    }
+    const miniGameOverlay = document.getElementById('assemblyMiniGameOverlay');
+    if (miniGameOverlay) {
+      miniGameOverlay.classList.add('hidden');
+      miniGameOverlay.setAttribute('aria-hidden', 'true');
+    }
     Object.values(modals).forEach((m) => {
       if (m) {
         m.classList.add('hidden');
@@ -1524,28 +1656,16 @@ document.addEventListener('DOMContentLoaded', () => {
       openModal('computer');
     } else if (type === 'laptop') {
       if (!gameState.isCheckedIn) {
-        gameState.isCheckedIn = true;
-        gameState.operatorName = gameState.operatorName || 'Aerospace Engineer';
-        gameState.checkInTimestamp = new Date();
-        window.multiplayerManager?.syncStationLock('mechanical_desk_01', true);
-        stationLocks.mechanical_desk_01 = { lockedBy: window.multiplayerManager?.socket?.id, playerName: gameState.operatorName };
-        updateSessionSheetUI();
-        updateMissionChecklistUI();
-        showToast(`Desk 01 Check-In Authorized for ${gameState.operatorName}!`, '⚙️');
+        showCenterCalmAlert('SECURITY PROTOCOL', 'Please check in at the Computer Terminal first to authorize Desk 01 session.', '🔒');
+        return;
       }
       openModal('laptop');
     } else if (type === 'papers') {
       openModal('papers');
     } else if (type === 'workbench') {
       if (!gameState.isCheckedIn) {
-        gameState.isCheckedIn = true;
-        gameState.operatorName = gameState.operatorName || 'Aerospace Engineer';
-        gameState.checkInTimestamp = new Date();
-        window.multiplayerManager?.syncStationLock('mechanical_desk_01', true);
-        stationLocks.mechanical_desk_01 = { lockedBy: window.multiplayerManager?.socket?.id, playerName: gameState.operatorName };
-        updateSessionSheetUI();
-        updateMissionChecklistUI();
-        showToast(`Desk 01 Check-In Authorized for ${gameState.operatorName}!`, '⚙️');
+        showCenterCalmAlert('SECURITY PROTOCOL', 'Please check in at the Computer Terminal first to access Workbench 01.', '🔒');
+        return;
       }
       openModal('workbench');
     } else if (type === 'coffee') {
@@ -1556,16 +1676,9 @@ document.addEventListener('DOMContentLoaded', () => {
     else if (type === 'computer_elec') {
       openModal('computer_elec');
     } else if (type === 'laptop_elec') {
-      // Auto-check in if not yet checked in so user can browse procurement instantly
       if (!gameState.elecCheckedIn) {
-        gameState.elecCheckedIn = true;
-        gameState.elecOperatorName = gameState.elecOperatorName || gameState.operatorName || 'Electrical Specialist';
-        gameState.elecCheckInTimestamp = new Date();
-        window.multiplayerManager?.syncStationLock('electronic_desk_02', true);
-        stationLocks.electronic_desk_02 = { lockedBy: window.multiplayerManager?.socket?.id, playerName: gameState.elecOperatorName };
-        updateSessionSheetElecUI();
-        updateMissionChecklistUI();
-        showToast(`Desk 02 Check-In Authorized for ${gameState.elecOperatorName}!`, '⚡');
+        showCenterCalmAlert('SECURITY PROTOCOL', 'Please check in at the Computer Terminal first to authorize Desk 02 session.', '🔒');
+        return;
       }
       openModal('laptop_elec');
     } else if (type === 'papers_elec') {
@@ -1573,19 +1686,10 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (type === 'coffee_elec') {
       showToast('Hot Coffee. Essential fuel for NASA aerospace apprentices. (NIO)', '☕');
     } else if (type === 'workbench_elec') {
-      // Auto-check in if not yet checked in so user is NEVER blocked by security protocol
       if (!gameState.elecCheckedIn) {
-        gameState.elecCheckedIn = true;
-        gameState.elecOperatorName = gameState.elecOperatorName || gameState.operatorName || 'Electrical Specialist';
-        gameState.elecCheckInTimestamp = new Date();
-        window.multiplayerManager?.syncStationLock('electronic_desk_02', true);
-        stationLocks.electronic_desk_02 = { lockedBy: window.multiplayerManager?.socket?.id, playerName: gameState.elecOperatorName };
-        updateSessionSheetElecUI();
-        updateMissionChecklistUI();
-        showToast(`Desk 02 Check-In Authorized for ${gameState.elecOperatorName}!`, '⚡');
+        showCenterCalmAlert('SECURITY PROTOCOL', 'Please check in at the Computer Terminal first to access Desk 02 Electronics Workbench.', '🔒');
+        return;
       }
-
-      // Open the workbench immediately (strict procurement check enforced inside 3D workbench)
       openModal('workbench_elec');
       showToast('Desk 02 Electronics Workbench Active: DF-224 Flight Board Ready!', '⚡');
     }
@@ -1595,14 +1699,8 @@ document.addEventListener('DOMContentLoaded', () => {
       openModal('computer_net');
     } else if (type === 'laptop_net') {
       if (!gameState.netCheckedIn) {
-        gameState.netCheckedIn = true;
-        gameState.netOperatorName = gameState.netOperatorName || 'Network Apprentice';
-        gameState.netCheckInTimestamp = new Date();
-        window.multiplayerManager?.syncStationLock('network_desk_03', true);
-        stationLocks.network_desk_03 = { lockedBy: window.multiplayerManager?.socket?.id, playerName: gameState.netOperatorName };
-        updateSessionSheetNetUI();
-        updateMissionChecklistUI();
-        showToast(`Desk 03 Check-In Authorized for ${gameState.netOperatorName}!`, '📡');
+        showCenterCalmAlert('SECURITY PROTOCOL', 'Please check in at the Computer Terminal first to authorize Desk 03 session.', '🔒');
+        return;
       }
       openModal('laptop_net');
     } else if (type === 'papers_net') {
@@ -1611,14 +1709,8 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast('Hot Coffee. Keeps telemetry packets flowing and carrier locked. (NIO)', '☕');
     } else if (type === 'workbench_net') {
       if (!gameState.netCheckedIn) {
-        gameState.netCheckedIn = true;
-        gameState.netOperatorName = gameState.netOperatorName || 'Network Apprentice';
-        gameState.netCheckInTimestamp = new Date();
-        window.multiplayerManager?.syncStationLock('network_desk_03', true);
-        stationLocks.network_desk_03 = { lockedBy: window.multiplayerManager?.socket?.id, playerName: gameState.netOperatorName };
-        updateSessionSheetNetUI();
-        updateMissionChecklistUI();
-        showToast(`Desk 03 Check-In Authorized for ${gameState.netOperatorName}!`, '📡');
+        showCenterCalmAlert('SECURITY PROTOCOL', 'Please check in at the Computer Terminal first to access Desk 03 Network Workbench.', '🔒');
+        return;
       }
       openModal('workbench_net');
       showToast('Desk 03 Network Workbench Active: HGA Rig & Splicer Ready!', '📡');
@@ -1631,9 +1723,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Central Hubble Space Telescope ---
     else if (type === 'hubble') {
-      const activeDept = gameState.activeDept || 'mechanical';
-      const stage = activeDept === 'electronic' ? 'elec' : (activeDept === 'network' ? 'net' : 'mech');
-      openAssemblyModal(stage);
+      openAssemblyClaimModal();
     } else if (type === 'console') {
       showToast('Mission Computer Terminal Online: Systems nominal.', '💻');
     }
@@ -2357,48 +2447,93 @@ document.addEventListener('DOMContentLoaded', () => {
   const frameCountBadge = document.getElementById('frameCountBadge');
   const frameAlertBanner = document.getElementById('frameAlertBanner');
 
-  
-  // PHASE 02: TIERED INSTRUMENTS (Level 1 = 5m, Level 2 = 15m, Level 3 = 35m)
+  // PHASE 02: SHARED MISSION BUDGET DISPLAY SYNCHRONIZER
+  function updateBudgetDisplays() {
+    const formatted = `$${Number(gameState.budget || 0).toLocaleString()}`;
+    const hudTop = document.getElementById('hudTopBudget');
+    if (hudTop) {
+      hudTop.textContent = formatted;
+      const curr = hudTop.previousElementSibling;
+      if (curr && curr.classList.contains('hud-frame-currency')) {
+        curr.style.display = 'none';
+      }
+    }
+    const hudChip = document.getElementById('hudBudgetChip');
+    if (hudChip) {
+      hudChip.textContent = `BUDGET: ${formatted}`;
+    }
+    const debrief = document.getElementById('debriefBudget');
+    if (debrief) {
+      debrief.textContent = formatted;
+    }
+    const budgetEls = document.querySelectorAll('[id^="marketRemainingBudget"]');
+    budgetEls.forEach(el => {
+      el.textContent = formatted;
+    });
+    ['marketRemainingBudget', 'marketRemainingBudgetElec', 'marketRemainingBudgetNet'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = formatted;
+    });
+  }
+  window.updateBudgetDisplays = updateBudgetDisplays;
+
   // PHASE 02: TIERED INSTRUMENTS (Level 1 = 5m, Level 2 = 15m, Level 3 = 35m)
   const TOOL_TIERS = {
     1: { level: 1, name: 'Level 01', subtitle: 'Economy', durationSec: 300, priceMultiplier: 0.40, label: 'LVL 1 [5m]' },
     2: { level: 2, name: 'Level 02', subtitle: 'Aerospace', durationSec: 900, priceMultiplier: 0.70, label: 'LVL 2 [15m]' },
     3: { level: 3, name: 'Level 03', subtitle: 'NASA Flight', durationSec: 2100, priceMultiplier: 1.00, label: 'LVL 3 [35m]' }
   };
+  window.TOOL_TIERS = TOOL_TIERS;
+
   const selectedToolTiers = {}; // { [toolId]: 1 | 2 | 3 }
 
   function getToolTier(toolId) {
-    return selectedToolTiers[toolId] || 2;
+    return selectedToolTiers[toolId] || 1;
   }
   function setToolTier(toolId, tier) {
     selectedToolTiers[toolId] = tier;
   }
-  
+  window.getToolTier = getToolTier;
+  window.setToolTier = setToolTier;
+
+  function isEquippedByRemotePlayer(itemId) {
+    if (!gameState || !gameState.roomEquippedTools) return false;
+    const info = gameState.roomEquippedTools[itemId];
+    if (!info || !info.equippedBy) return false;
+    const localName = window.multiplayerManager?.localPlayerName || gameState.operatorName || 'LocalPlayer';
+    if (info.equippedBy === localName || info.equippedBy === 'You') return false;
+    if (info.expiresAt && info.expiresAt <= Date.now()) return false;
+    return true;
+  }
+  window.isEquippedByRemotePlayer = isEquippedByRemotePlayer;
+
   function buildTierSelectorHtml(item, isPurchased, isEquippedByOther) {
     const curTier = getToolTier(item.id);
     return `
-      <div class="tier-selector-group">
+      <div class="tier-selector-group" data-item-id="${item.id}">
         ${[1, 2, 3].map(lvl => {
           const t = TOOL_TIERS[lvl];
           const p = calculateTierPrice(item.price, lvl);
           const activeClass = curTier === lvl ? 'active' : '';
           const disabledAttr = (isPurchased || isEquippedByOther) ? 'disabled' : '';
           return `
-            <button type="button" class="tier-pill-btn ${activeClass}" data-tier="${lvl}" data-id="${item.id}" ${disabledAttr}>
+            <button type="button" class="tier-pill-btn ${activeClass}" data-tier="${lvl}" data-id="${item.id}" ${disabledAttr} title="${t.name} (${t.durationSec / 60}m) - $${p.toLocaleString()}">
               <span class="tier-lvl">${t.name}</span>
               <span class="tier-dur">${t.durationSec / 60}m</span>
-              <span class="tier-cost">${p.toLocaleString()}</span>
+              <span class="tier-cost">$${p.toLocaleString()}</span>
             </button>
           `;
         }).join('')}
       </div>
     `;
   }
+  window.buildTierSelectorHtml = buildTierSelectorHtml;
 
   function calculateTierPrice(basePrice, tier) {
     const mult = TOOL_TIERS[tier]?.priceMultiplier || 1.0;
     return Math.round(basePrice * mult);
   }
+  window.calculateTierPrice = calculateTierPrice;
 
   const marketCatalog = [
     {
@@ -2604,23 +2739,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- THE PLAYER'S FRAME CONTROLLER ---
   function updatePlayerFrameUI() {
-    if (hudTopBudget) {
-      hudTopBudget.textContent = gameState.budget.toFixed(2);
-    }
-    if (hudBudgetChip) {
-      hudBudgetChip.textContent = `BUDGET: $${gameState.budget.toLocaleString()}`;
-    }
-    if (marketRemainingBudget) {
-      marketRemainingBudget.textContent = `$${gameState.budget.toLocaleString()}`;
-    }
-    const marketRemainingBudgetElec = document.getElementById('marketRemainingBudgetElec');
-    if (marketRemainingBudgetElec) {
-      marketRemainingBudgetElec.textContent = `${gameState.budget.toLocaleString()}`;
-    }
-    const marketRemainingBudgetNet = document.getElementById('marketRemainingBudgetNet');
-    if (marketRemainingBudgetNet) {
-      marketRemainingBudgetNet.textContent = `${gameState.budget.toLocaleString()}`;
-    }
+    updateBudgetDisplays();
 
     // Always sync ALL inventory caches with frame & purchases so workbenches never miss items
     marketCatalog.forEach(it => {
@@ -2743,7 +2862,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- DROP INSTRUMENT ACTION (MECH) ---
   function dropInstrument(itemId) {
-    const idx = gameState.playerFrame.indexOf(itemId);
+    const idx = (gameState.playerFrame || []).indexOf(itemId);
     if (idx === -1) return;
 
     const item = marketCatalog.find(c => c.id === itemId);
@@ -2751,7 +2870,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Remove from frame
     gameState.playerFrame.splice(idx, 1);
-    gameState.inventory[itemId] = false;
+    if (gameState.inventory) gameState.inventory[itemId] = false;
+
+    // Remove from room lock & broadcast release
+    if (gameState.roomEquippedTools && gameState.roomEquippedTools[itemId]) {
+      delete gameState.roomEquippedTools[itemId];
+    }
+    if (window.multiplayerManager?.syncToolRelease) {
+      window.multiplayerManager.syncToolRelease(itemId, 'mechanical');
+    }
 
     // Adjust selected slot if needed
     if (gameState.selectedSlot >= gameState.playerFrame.length) {
@@ -2766,6 +2893,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateWorkbenchUI();
     autoSaveGame();
   }
+  window.dropInstrument = dropInstrument;
 
   // --- DROP INSTRUMENT ACTION (ELEC) ---
   function dropInstrumentElec(itemId) {
@@ -2777,7 +2905,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const itemName = item ? item.shortName : itemId;
 
     gameState.elecPlayerFrame.splice(idx, 1);
-    gameState.elecInventory[itemId] = false;
+    if (gameState.elecInventory) gameState.elecInventory[itemId] = false;
+
+    if (gameState.roomEquippedTools && gameState.roomEquippedTools[itemId]) {
+      delete gameState.roomEquippedTools[itemId];
+    }
+    if (window.multiplayerManager?.syncToolRelease) {
+      window.multiplayerManager.syncToolRelease(itemId, 'electronic');
+    }
 
     if (gameState.elecSelectedSlot >= gameState.elecPlayerFrame.length) {
       gameState.elecSelectedSlot = Math.max(0, gameState.elecPlayerFrame.length - 1);
@@ -2791,9 +2926,11 @@ document.addEventListener('DOMContentLoaded', () => {
     updateElecWorkbenchUI();
     autoSaveGame();
   }
+  window.dropInstrumentElec = dropInstrumentElec;
 
   // --- EQUIP INSTRUMENT ACTION (FROM MECH MARKET) ---
   function equipInstrument(itemId) {
+    if (!gameState.playerFrame) gameState.playerFrame = [];
     if (gameState.playerFrame.length >= 5) {
       alert("Inventory frame full (maximum 5 instruments). Press [R] to drop an instrument first!");
       return;
@@ -2801,7 +2938,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!gameState.playerFrame.includes(itemId)) {
       gameState.playerFrame.push(itemId);
+      if (!gameState.inventory) gameState.inventory = {};
       gameState.inventory[itemId] = true;
+    }
+
+    const timer = gameState.toolTimers && gameState.toolTimers[itemId];
+    const remSec = timer && timer.expiresAt ? Math.max(0, Math.floor((timer.expiresAt - Date.now()) / 1000)) : 300;
+    if (!gameState.roomEquippedTools) gameState.roomEquippedTools = {};
+    gameState.roomEquippedTools[itemId] = {
+      equippedBy: window.multiplayerManager?.localPlayerName || gameState.operatorName || 'You',
+      tier: timer?.tier || 1,
+      dept: 'mechanical',
+      expiresAt: timer?.expiresAt || (Date.now() + remSec * 1000)
+    };
+    if (window.multiplayerManager?.syncToolPurchase) {
+      window.multiplayerManager.syncToolPurchase(itemId, timer?.tier || 1, 0, remSec, 'mechanical', gameState.budget);
     }
 
     const item = marketCatalog.find(c => c.id === itemId);
@@ -2815,6 +2966,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateWorkbenchUI();
     autoSaveGame();
   }
+  window.equipInstrument = equipInstrument;
 
   // --- EQUIP INSTRUMENT ACTION (FROM ELEC MARKET) ---
   function equipInstrumentElec(itemId) {
@@ -2826,7 +2978,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!gameState.elecPlayerFrame.includes(itemId)) {
       gameState.elecPlayerFrame.push(itemId);
+      if (!gameState.elecInventory) gameState.elecInventory = {};
       gameState.elecInventory[itemId] = true;
+    }
+
+    const timer = gameState.toolTimers && gameState.toolTimers[itemId];
+    const remSec = timer && timer.expiresAt ? Math.max(0, Math.floor((timer.expiresAt - Date.now()) / 1000)) : 300;
+    if (!gameState.roomEquippedTools) gameState.roomEquippedTools = {};
+    gameState.roomEquippedTools[itemId] = {
+      equippedBy: window.multiplayerManager?.localPlayerName || gameState.operatorName || 'You',
+      tier: timer?.tier || 1,
+      dept: 'electronic',
+      expiresAt: timer?.expiresAt || (Date.now() + remSec * 1000)
+    };
+    if (window.multiplayerManager?.syncToolPurchase) {
+      window.multiplayerManager.syncToolPurchase(itemId, timer?.tier || 1, 0, remSec, 'electronic', gameState.budget);
     }
 
     const item = marketCatalogElec.find(c => c.id === itemId);
@@ -2840,15 +3006,22 @@ document.addEventListener('DOMContentLoaded', () => {
     updateElecWorkbenchUI();
     autoSaveGame();
   }
+  window.equipInstrumentElec = equipInstrumentElec;
 
   // --- BUY MARKET ITEM ACTION (MECH) ---
   function buyMarketItem(item) {
+    if (isEquippedByRemotePlayer(item.id)) {
+      const equippedInfo = gameState.roomEquippedTools[item.id];
+      alert(`Requisition Locked: ${item.name} is already equipped by ${equippedInfo.equippedBy}.`);
+      return;
+    }
+
     const curTier = getToolTier(item.id);
     const tierPrice = calculateTierPrice(item.price, curTier);
     const durationSec = TOOL_TIERS[curTier].durationSec;
 
     if (gameState.budget < tierPrice) {
-      alert(`Requisition Denied: Insufficient budget for ${item.name} (${TOOL_TIERS[curTier].name}). Price: ${tierPrice.toLocaleString()}, Remaining: ${gameState.budget.toLocaleString()}`);
+      alert(`Requisition Denied: Insufficient budget for ${item.name} (${TOOL_TIERS[curTier].name}). Price: $${tierPrice.toLocaleString()}, Remaining: $${gameState.budget.toLocaleString()}`);
       return;
     }
 
@@ -2866,19 +3039,37 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     if (gameState.toolDysfunctional) delete gameState.toolDysfunctional[item.id];
 
+    if (!gameState.roomEquippedTools) gameState.roomEquippedTools = {};
+    gameState.roomEquippedTools[item.id] = {
+      equippedBy: window.multiplayerManager?.localPlayerName || gameState.operatorName || 'You',
+      tier: curTier,
+      dept: 'mechanical',
+      expiresAt: Date.now() + durationSec * 1000
+    };
+
+    updateBudgetDisplays();
+
     if (window.multiplayerManager?.syncToolPurchase) {
       window.multiplayerManager.syncToolPurchase(item.id, curTier, tierPrice, durationSec, 'mechanical', gameState.budget);
-    } else if (window.multiplayerManager?.syncBudget) {
+    }
+    if (window.multiplayerManager?.syncBudget) {
       window.multiplayerManager.syncBudget(gameState.budget, item, 'mechanical');
     }
 
-    // Add to player frame if under capacity (5)
-    if (gameState.playerFrame.length < 5) {
-      gameState.playerFrame.push(item.id);
-      gameState.inventory[item.id] = true;
-      showToast(`Acquired & equipped: ${item.shortName} to frame.`, '📦');
+    if (!gameState.playerFrame) gameState.playerFrame = [];
+    if (!gameState.playerFrame.includes(item.id)) {
+      if (gameState.playerFrame.length < 5) {
+        gameState.playerFrame.push(item.id);
+        if (!gameState.inventory) gameState.inventory = {};
+        gameState.inventory[item.id] = true;
+        showToast(`Acquired & equipped: ${item.shortName || item.name} (Level 0${curTier}) to frame.`, '📦');
+      } else {
+        showToast(`Acquired: ${item.shortName || item.name} (Level 0${curTier}). Frame is full (5/5) — use [R] to drop a tool to equip it.`, '⚠️');
+      }
     } else {
-      showToast(`Acquired: ${item.shortName}. Frame is full (5/5) — use [R] to drop a tool to equip it.`, '⚠️');
+      if (!gameState.inventory) gameState.inventory = {};
+      gameState.inventory[item.id] = true;
+      showToast(`Re-requisitioned & refreshed: ${item.shortName || item.name} (Level 0${curTier}).`, '⚡');
     }
 
     setDepartment('mechanical');
@@ -2887,15 +3078,22 @@ document.addEventListener('DOMContentLoaded', () => {
     updateWorkbenchUI();
     autoSaveGame();
   }
+  window.buyMarketItem = buyMarketItem;
 
   // --- BUY MARKET ITEM ACTION (ELEC) ---
   function buyMarketItemElec(item) {
+    if (isEquippedByRemotePlayer(item.id)) {
+      const equippedInfo = gameState.roomEquippedTools[item.id];
+      alert(`Requisition Locked: ${item.name} is already equipped by ${equippedInfo.equippedBy}.`);
+      return;
+    }
+
     const curTier = getToolTier(item.id);
     const tierPrice = calculateTierPrice(item.price, curTier);
     const durationSec = TOOL_TIERS[curTier].durationSec;
 
     if (gameState.budget < tierPrice) {
-      alert(`Requisition Denied: Insufficient budget for ${item.name} (${TOOL_TIERS[curTier].name}). Price: ${tierPrice.toLocaleString()}, Remaining: ${gameState.budget.toLocaleString()}`);
+      alert(`Requisition Denied: Insufficient budget for ${item.name} (${TOOL_TIERS[curTier].name}). Price: $${tierPrice.toLocaleString()}, Remaining: $${gameState.budget.toLocaleString()}`);
       return;
     }
 
@@ -2903,6 +3101,7 @@ document.addEventListener('DOMContentLoaded', () => {
     playRadioBeep(980, 0.1, 'sine');
 
     gameState.budget -= tierPrice;
+    if (!gameState.elecPurchased) gameState.elecPurchased = {};
     gameState.elecPurchased[item.id] = true;
     gameState.toolTimers[item.id] = {
       tier: curTier,
@@ -2913,19 +3112,37 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     if (gameState.toolDysfunctional) delete gameState.toolDysfunctional[item.id];
 
+    if (!gameState.roomEquippedTools) gameState.roomEquippedTools = {};
+    gameState.roomEquippedTools[item.id] = {
+      equippedBy: window.multiplayerManager?.localPlayerName || gameState.operatorName || 'You',
+      tier: curTier,
+      dept: 'electronic',
+      expiresAt: Date.now() + durationSec * 1000
+    };
+
+    updateBudgetDisplays();
+
     if (window.multiplayerManager?.syncToolPurchase) {
       window.multiplayerManager.syncToolPurchase(item.id, curTier, tierPrice, durationSec, 'electronic', gameState.budget);
-    } else if (window.multiplayerManager?.syncBudget) {
+    }
+    if (window.multiplayerManager?.syncBudget) {
       window.multiplayerManager.syncBudget(gameState.budget, item, 'electronic');
     }
 
     if (!gameState.elecPlayerFrame) gameState.elecPlayerFrame = [];
-    if (gameState.elecPlayerFrame.length < 5) {
-      gameState.elecPlayerFrame.push(item.id);
-      gameState.elecInventory[item.id] = true;
-      showToast(`Acquired & equipped: ${item.shortName} to frame.`, '📦');
+    if (!gameState.elecPlayerFrame.includes(item.id)) {
+      if (gameState.elecPlayerFrame.length < 5) {
+        gameState.elecPlayerFrame.push(item.id);
+        if (!gameState.elecInventory) gameState.elecInventory = {};
+        gameState.elecInventory[item.id] = true;
+        showToast(`Acquired & equipped: ${item.shortName || item.name} (Level 0${curTier}) to frame.`, '📦');
+      } else {
+        showToast(`Acquired: ${item.shortName || item.name} (Level 0${curTier}). Frame is full (5/5) — use [R] to drop a tool to equip it.`, '⚠️');
+      }
     } else {
-      showToast(`Acquired: ${item.shortName}. Frame is full (5/5) — use [R] to drop a tool to equip it.`, '⚠️');
+      if (!gameState.elecInventory) gameState.elecInventory = {};
+      gameState.elecInventory[item.id] = true;
+      showToast(`Re-requisitioned & refreshed: ${item.shortName || item.name} (Level 0${curTier}).`, '⚡');
     }
 
     setDepartment('electronic');
@@ -2934,7 +3151,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateElecWorkbenchUI();
     autoSaveGame();
   }
-
+  window.buyMarketItemElec = buyMarketItemElec;
 
   // --- DROP INSTRUMENT ACTION (NET) ---
   function dropInstrumentNet(itemId) {
@@ -2946,7 +3163,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const itemName = item ? item.shortName : itemId;
 
     gameState.netPlayerFrame.splice(idx, 1);
-    gameState.netInventory[itemId] = false;
+    if (gameState.netInventory) gameState.netInventory[itemId] = false;
+
+    if (gameState.roomEquippedTools && gameState.roomEquippedTools[itemId]) {
+      delete gameState.roomEquippedTools[itemId];
+    }
+    if (window.multiplayerManager?.syncToolRelease) {
+      window.multiplayerManager.syncToolRelease(itemId, 'network');
+    }
 
     if (gameState.netSelectedSlot >= gameState.netPlayerFrame.length) {
       gameState.netSelectedSlot = Math.max(0, gameState.netPlayerFrame.length - 1);
@@ -2960,6 +3184,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateNetWorkbenchUI();
     autoSaveGame();
   }
+  window.dropInstrumentNet = dropInstrumentNet;
 
   // --- EQUIP INSTRUMENT ACTION (FROM NET MARKET) ---
   function equipInstrumentNet(itemId) {
@@ -2971,7 +3196,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!gameState.netPlayerFrame.includes(itemId)) {
       gameState.netPlayerFrame.push(itemId);
+      if (!gameState.netInventory) gameState.netInventory = {};
       gameState.netInventory[itemId] = true;
+    }
+
+    const timer = gameState.toolTimers && gameState.toolTimers[itemId];
+    const remSec = timer && timer.expiresAt ? Math.max(0, Math.floor((timer.expiresAt - Date.now()) / 1000)) : 300;
+    if (!gameState.roomEquippedTools) gameState.roomEquippedTools = {};
+    gameState.roomEquippedTools[itemId] = {
+      equippedBy: window.multiplayerManager?.localPlayerName || gameState.operatorName || 'You',
+      tier: timer?.tier || 1,
+      dept: 'network',
+      expiresAt: timer?.expiresAt || (Date.now() + remSec * 1000)
+    };
+    if (window.multiplayerManager?.syncToolPurchase) {
+      window.multiplayerManager.syncToolPurchase(itemId, timer?.tier || 1, 0, remSec, 'network', gameState.budget);
     }
 
     const item = marketCatalogNet.find(c => c.id === itemId);
@@ -2985,15 +3224,22 @@ document.addEventListener('DOMContentLoaded', () => {
     updateNetWorkbenchUI();
     autoSaveGame();
   }
+  window.equipInstrumentNet = equipInstrumentNet;
 
   // --- BUY MARKET ITEM ACTION (NET) ---
   function buyMarketItemNet(item) {
+    if (isEquippedByRemotePlayer(item.id)) {
+      const equippedInfo = gameState.roomEquippedTools[item.id];
+      alert(`Requisition Locked: ${item.name} is already equipped by ${equippedInfo.equippedBy}.`);
+      return;
+    }
+
     const curTier = getToolTier(item.id);
     const tierPrice = calculateTierPrice(item.price, curTier);
     const durationSec = TOOL_TIERS[curTier].durationSec;
 
     if (gameState.budget < tierPrice) {
-      alert(`Requisition Denied: Insufficient budget for ${item.name} (${TOOL_TIERS[curTier].name}). Price: ${tierPrice.toLocaleString()}, Remaining: ${gameState.budget.toLocaleString()}`);
+      alert(`Requisition Denied: Insufficient budget for ${item.name} (${TOOL_TIERS[curTier].name}). Price: $${tierPrice.toLocaleString()}, Remaining: $${gameState.budget.toLocaleString()}`);
       return;
     }
 
@@ -3001,6 +3247,7 @@ document.addEventListener('DOMContentLoaded', () => {
     playRadioBeep(980, 0.1, 'sine');
 
     gameState.budget -= tierPrice;
+    if (!gameState.netPurchased) gameState.netPurchased = {};
     gameState.netPurchased[item.id] = true;
     gameState.toolTimers[item.id] = {
       tier: curTier,
@@ -3011,19 +3258,37 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     if (gameState.toolDysfunctional) delete gameState.toolDysfunctional[item.id];
 
+    if (!gameState.roomEquippedTools) gameState.roomEquippedTools = {};
+    gameState.roomEquippedTools[item.id] = {
+      equippedBy: window.multiplayerManager?.localPlayerName || gameState.operatorName || 'You',
+      tier: curTier,
+      dept: 'network',
+      expiresAt: Date.now() + durationSec * 1000
+    };
+
+    updateBudgetDisplays();
+
     if (window.multiplayerManager?.syncToolPurchase) {
       window.multiplayerManager.syncToolPurchase(item.id, curTier, tierPrice, durationSec, 'network', gameState.budget);
-    } else if (window.multiplayerManager?.syncBudget) {
+    }
+    if (window.multiplayerManager?.syncBudget) {
       window.multiplayerManager.syncBudget(gameState.budget, item, 'network');
     }
 
     if (!gameState.netPlayerFrame) gameState.netPlayerFrame = [];
-    if (gameState.netPlayerFrame.length < 5) {
-      gameState.netPlayerFrame.push(item.id);
-      gameState.netInventory[item.id] = true;
-      showToast(`Acquired & equipped: ${item.shortName} to frame.`, '📦');
+    if (!gameState.netPlayerFrame.includes(item.id)) {
+      if (gameState.netPlayerFrame.length < 5) {
+        gameState.netPlayerFrame.push(item.id);
+        if (!gameState.netInventory) gameState.netInventory = {};
+        gameState.netInventory[item.id] = true;
+        showToast(`Acquired & equipped: ${item.shortName || item.name} (Level 0${curTier}) to frame.`, '📦');
+      } else {
+        showToast(`Acquired: ${item.shortName || item.name} (Level 0${curTier}). Frame is full (5/5) — use [R] to drop a tool to equip it.`, '⚠️');
+      }
     } else {
-      showToast(`Acquired: ${item.shortName}. Frame is full (5/5) — use [R] to drop a tool to equip it.`, '⚠️');
+      if (!gameState.netInventory) gameState.netInventory = {};
+      gameState.netInventory[item.id] = true;
+      showToast(`Re-requisitioned & refreshed: ${item.shortName || item.name} (Level 0${curTier}).`, '⚡');
     }
 
     setDepartment('network');
@@ -3032,28 +3297,46 @@ document.addEventListener('DOMContentLoaded', () => {
     updateNetWorkbenchUI();
     autoSaveGame();
   }
+  window.buyMarketItemNet = buyMarketItemNet;
 
   // --- RENDER MARKETPLACE (MECH) ---
   function renderMarketplace() {
-    if (marketRemainingBudget) {
-      marketRemainingBudget.textContent = `$${gameState.budget.toLocaleString()}`;
-    }
+    updateBudgetDisplays();
 
     if (!marketItemsGrid) return;
     marketItemsGrid.innerHTML = '';
 
     marketCatalog.forEach((item) => {
-      const isPurchased = !!gameState.purchased[item.id];
-      const isEquipped = gameState.playerFrame.includes(item.id);
+      const curTier = getToolTier(item.id);
+      const tierPrice = calculateTierPrice(item.price, curTier);
+      const equippedInfo = gameState.roomEquippedTools ? gameState.roomEquippedTools[item.id] : null;
+      const isEquippedByOther = isEquippedByRemotePlayer(item.id);
+      const isExpired = !!(gameState.toolDysfunctional && gameState.toolDysfunctional[item.id]);
+      const rawPurchased = !!(gameState.purchased && gameState.purchased[item.id]);
+      const isPurchased = rawPurchased && !isExpired;
+      const isEquipped = (gameState.playerFrame || []).includes(item.id) && !isExpired;
 
       const card = document.createElement('div');
-      card.className = 'market-item-card';
+      card.className = `market-item-card ${isPurchased ? 'item-acquired' : ''}`;
+      card.setAttribute('data-tool-id', item.id);
 
       let buttonHtml = '';
-      if (!isPurchased) {
+      if (isEquippedByOther) {
+        buttonHtml = `
+          <button class="btn-buy-item locked" disabled title="Equipped by ${equippedInfo.equippedBy}">
+            Instrument Equipped already
+          </button>
+        `;
+      } else if (isExpired) {
+        buttonHtml = `
+          <button class="btn-buy-item btn-re-requisition" data-action="buy" data-id="${item.id}">
+            RE-REQUISITION [-$${tierPrice.toLocaleString()}]
+          </button>
+        `;
+      } else if (!isPurchased) {
         buttonHtml = `
           <button class="btn-buy-item" data-action="buy" data-id="${item.id}">
-            REQUISITION [-$${item.price.toLocaleString()}]
+            REQUISITION [-$${tierPrice.toLocaleString()}]
           </button>
         `;
       } else if (isEquipped) {
@@ -3066,7 +3349,6 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
         `;
       } else {
-        // Purchased but currently dropped: SHOW EQUIP BUTTON!
         buttonHtml = `
           <button class="btn-buy-item btn-equip-item" data-action="equip" data-id="${item.id}">
             EQUIP TO FRAME
@@ -3074,22 +3356,96 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
       }
 
+      const timer = gameState.toolTimers && gameState.toolTimers[item.id];
+      let timerHtml = '';
+      if (timer && timer.expiresAt && !isEquippedByOther) {
+        const remSec = Math.max(0, Math.floor((timer.expiresAt - Date.now()) / 1000));
+        const m = Math.floor(remSec / 60).toString().padStart(2, '0');
+        const s = (remSec % 60).toString().padStart(2, '0');
+        const timeStr = remSec > 0 ? `${m}:${s}` : 'EXPIRED';
+        const pct = Math.max(0, Math.min(100, (remSec / (timer.durationSec || 300)) * 100));
+        const barColor = remSec > 60 ? '#10b981' : (remSec > 15 ? '#f59e0b' : '#ef4444');
+        timerHtml = `
+          <div class="card-durability-row ${remSec <= 30 && remSec > 0 ? 'critical-pulse' : ''} ${remSec === 0 ? 'expired' : ''}" id="cardTimerWrap_${item.id}">
+            <span class="card-timer-badge">EXPIRY: <strong id="cardTimerCount_${item.id}">${timeStr}</strong></span>
+            <div class="card-durability-track">
+              <div class="card-durability-fill" id="cardTimerFill_${item.id}" style="width: ${pct}%; background: ${barColor};"></div>
+            </div>
+          </div>
+        `;
+      } else if (isEquippedByOther && equippedInfo && equippedInfo.expiresAt) {
+        const remSec = Math.max(0, Math.floor((equippedInfo.expiresAt - Date.now()) / 1000));
+        const m = Math.floor(remSec / 60).toString().padStart(2, '0');
+        const s = (remSec % 60).toString().padStart(2, '0');
+        const timeStr = remSec > 0 ? `${m}:${s}` : 'EXPIRED';
+        const pct = Math.max(0, Math.min(100, (remSec / ((TOOL_TIERS[equippedInfo.tier]?.durationSec) || 300)) * 100));
+        timerHtml = `
+          <div class="card-durability-row" id="cardTimerWrap_${item.id}">
+            <span class="card-timer-badge">[${equippedInfo.equippedBy}]: <strong id="cardTimerCount_${item.id}">${timeStr}</strong></span>
+            <div class="card-durability-track">
+              <div class="card-durability-fill" id="cardTimerFill_${item.id}" style="width: ${pct}%; background: #64748b;"></div>
+            </div>
+          </div>
+        `;
+      } else {
+        timerHtml = `
+          <div class="card-durability-row" id="cardTimerWrap_${item.id}" style="display: none;">
+            <span class="card-timer-badge">EXPIRY: <strong id="cardTimerCount_${item.id}">--:--</strong></span>
+            <div class="card-durability-track">
+              <div class="card-durability-fill" id="cardTimerFill_${item.id}" style="width: 100%;"></div>
+            </div>
+          </div>
+        `;
+      }
+
+      let priceLabel = `$${tierPrice.toLocaleString()}`;
+      if (isEquippedByOther) {
+        priceLabel = `LOCKED (${equippedInfo.equippedBy})`;
+      } else if (isExpired) {
+        priceLabel = 'EXPIRED';
+      } else if (isPurchased) {
+        priceLabel = 'OWNED';
+      }
+
       card.innerHTML = `
-        <div style="display: flex; gap: 14px; align-items: center;">
-          <img src="${item.image}" alt="${item.name}" style="width: 48px; height: 64px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));">
-          <div>
+        <div style="display: flex; gap: 14px; align-items: flex-start;">
+          <img src="${item.image}" alt="${item.name}" style="width: 48px; height: 64px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); margin-top: 4px;">
+          <div style="flex: 1; min-width: 0;">
             <div class="item-badge-row">
               <span class="item-category-tag ${item.category}">${item.category.toUpperCase()}</span>
-              <span class="item-price">${isPurchased ? 'OWNED' : `$${item.price.toLocaleString()}`}</span>
+              <span class="item-price ${isExpired ? 'expired-text' : ''}">${priceLabel}</span>
             </div>
             <h4 class="item-name">${item.name}</h4>
             <p class="item-desc">${item.desc}</p>
+            ${buildTierSelectorHtml(item, isPurchased, isEquippedByOther)}
+            ${timerHtml}
           </div>
         </div>
         ${buttonHtml}
       `;
 
-      // Event delegation for card buttons
+      card.querySelectorAll('.tier-pill-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const tier = parseInt(btn.getAttribute('data-tier'), 10);
+          setToolTier(item.id, tier);
+          card.querySelectorAll('.tier-pill-btn').forEach(b => {
+            b.classList.toggle('active', parseInt(b.getAttribute('data-tier'), 10) === tier);
+          });
+          const newPrice = calculateTierPrice(item.price, tier);
+          const buyBtn = card.querySelector('[data-action="buy"]');
+          if (buyBtn && !buyBtn.disabled) {
+            buyBtn.textContent = isExpired
+              ? `RE-REQUISITION [-$${newPrice.toLocaleString()}]`
+              : `REQUISITION [-$${newPrice.toLocaleString()}]`;
+          }
+          const priceSpan = card.querySelector('.item-price');
+          if (priceSpan && !isPurchased && !isEquippedByOther) {
+            priceSpan.textContent = isExpired ? 'EXPIRED' : `$${newPrice.toLocaleString()}`;
+          }
+        });
+      });
+
       const btnBuy = card.querySelector('[data-action="buy"]');
       if (btnBuy) {
         btnBuy.addEventListener('click', () => buyMarketItem(item));
@@ -3108,20 +3464,21 @@ document.addEventListener('DOMContentLoaded', () => {
       marketItemsGrid.appendChild(card);
     });
   }
+  window.renderMarketplace = renderMarketplace;
 
   // --- RENDER MARKETPLACE (ELEC) ---
   const marketItemsGridElec = document.getElementById('marketItemsGridElec');
   const requiredElecTools = ['wriststrap', 'tweezers', 'icextractor', 'probes', 'screwdriver', 'pcb', 'ribbon'];
 
   function renderMarketplaceElec() {
-    const marketRemainingBudgetElec = document.getElementById('marketRemainingBudgetElec');
-    if (marketRemainingBudgetElec) {
-      marketRemainingBudgetElec.textContent = `$${gameState.budget.toLocaleString()}`;
-    }
+    updateBudgetDisplays();
 
     const elecReqCount = document.getElementById('elecReqCount');
     if (elecReqCount) {
-      const acquiredCount = requiredElecTools.filter(id => window.hasPurchasedTool(id)).length;
+      const acquiredCount = requiredElecTools.filter(id => {
+        const isExp = !!(gameState.toolDysfunctional && gameState.toolDysfunctional[id]);
+        return window.hasPurchasedTool(id) && !isExp;
+      }).length;
       elecReqCount.textContent = `${acquiredCount} / ${requiredElecTools.length} REQUIRED ACQUIRED`;
       if (acquiredCount === requiredElecTools.length) {
         elecReqCount.classList.add('complete');
@@ -3134,18 +3491,37 @@ document.addEventListener('DOMContentLoaded', () => {
     marketItemsGridElec.innerHTML = '';
 
     marketCatalogElec.forEach((item) => {
-      const isPurchased = window.hasPurchasedTool(item.id);
-      const isEquipped = (gameState.elecPlayerFrame || []).includes(item.id);
+      const curTier = getToolTier(item.id);
+      const tierPrice = calculateTierPrice(item.price, curTier);
+      const equippedInfo = gameState.roomEquippedTools ? gameState.roomEquippedTools[item.id] : null;
+      const isEquippedByOther = isEquippedByRemotePlayer(item.id);
+      const isExpired = !!(gameState.toolDysfunctional && gameState.toolDysfunctional[item.id]);
+      const rawPurchased = !!gameState.elecPurchased?.[item.id] || window.hasPurchasedTool(item.id);
+      const isPurchased = rawPurchased && !isExpired;
+      const isEquipped = (gameState.elecPlayerFrame || []).includes(item.id) && !isExpired;
       const isRequired = requiredElecTools.includes(item.id);
 
       const card = document.createElement('div');
       card.className = `market-item-card ${isRequired ? 'required-flight-item' : 'optional-flight-item'} ${isPurchased ? 'item-acquired' : ''}`;
+      card.setAttribute('data-tool-id', item.id);
 
       let buttonHtml = '';
-      if (!isPurchased) {
+      if (isEquippedByOther) {
+        buttonHtml = `
+          <button class="btn-buy-item locked" disabled title="Equipped by ${equippedInfo.equippedBy}">
+            Instrument Equipped already
+          </button>
+        `;
+      } else if (isExpired) {
+        buttonHtml = `
+          <button class="btn-buy-item btn-re-requisition" data-action="buy" data-id="${item.id}">
+            RE-REQUISITION [-$${tierPrice.toLocaleString()}]
+          </button>
+        `;
+      } else if (!isPurchased) {
         buttonHtml = `
           <button class="btn-buy-item" data-action="buy" data-id="${item.id}">
-            REQUISITION [-$${item.price.toLocaleString()}]
+            REQUISITION [-$${tierPrice.toLocaleString()}]
           </button>
         `;
       } else if (isEquipped) {
@@ -3165,27 +3541,102 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
       }
 
+      const timer = gameState.toolTimers && gameState.toolTimers[item.id];
+      let timerHtml = '';
+      if (timer && timer.expiresAt && !isEquippedByOther) {
+        const remSec = Math.max(0, Math.floor((timer.expiresAt - Date.now()) / 1000));
+        const m = Math.floor(remSec / 60).toString().padStart(2, '0');
+        const s = (remSec % 60).toString().padStart(2, '0');
+        const timeStr = remSec > 0 ? `${m}:${s}` : 'EXPIRED';
+        const pct = Math.max(0, Math.min(100, (remSec / (timer.durationSec || 300)) * 100));
+        const barColor = remSec > 60 ? '#10b981' : (remSec > 15 ? '#f59e0b' : '#ef4444');
+        timerHtml = `
+          <div class="card-durability-row ${remSec <= 30 && remSec > 0 ? 'critical-pulse' : ''} ${remSec === 0 ? 'expired' : ''}" id="cardTimerWrap_${item.id}">
+            <span class="card-timer-badge">EXPIRY: <strong id="cardTimerCount_${item.id}">${timeStr}</strong></span>
+            <div class="card-durability-track">
+              <div class="card-durability-fill" id="cardTimerFill_${item.id}" style="width: ${pct}%; background: ${barColor};"></div>
+            </div>
+          </div>
+        `;
+      } else if (isEquippedByOther && equippedInfo && equippedInfo.expiresAt) {
+        const remSec = Math.max(0, Math.floor((equippedInfo.expiresAt - Date.now()) / 1000));
+        const m = Math.floor(remSec / 60).toString().padStart(2, '0');
+        const s = (remSec % 60).toString().padStart(2, '0');
+        const timeStr = remSec > 0 ? `${m}:${s}` : 'EXPIRED';
+        const pct = Math.max(0, Math.min(100, (remSec / ((TOOL_TIERS[equippedInfo.tier]?.durationSec) || 300)) * 100));
+        timerHtml = `
+          <div class="card-durability-row" id="cardTimerWrap_${item.id}">
+            <span class="card-timer-badge">[${equippedInfo.equippedBy}]: <strong id="cardTimerCount_${item.id}">${timeStr}</strong></span>
+            <div class="card-durability-track">
+              <div class="card-durability-fill" id="cardTimerFill_${item.id}" style="width: ${pct}%; background: #64748b;"></div>
+            </div>
+          </div>
+        `;
+      } else {
+        timerHtml = `
+          <div class="card-durability-row" id="cardTimerWrap_${item.id}" style="display: none;">
+            <span class="card-timer-badge">EXPIRY: <strong id="cardTimerCount_${item.id}">--:--</strong></span>
+            <div class="card-durability-track">
+              <div class="card-durability-fill" id="cardTimerFill_${item.id}" style="width: 100%;"></div>
+            </div>
+          </div>
+        `;
+      }
+
+      let priceLabel = `$${tierPrice.toLocaleString()}`;
+      if (isEquippedByOther) {
+        priceLabel = `LOCKED (${equippedInfo.equippedBy})`;
+      } else if (isExpired) {
+        priceLabel = 'EXPIRED';
+      } else if (isPurchased) {
+        priceLabel = 'OWNED';
+      }
+
       const reqBadgeHtml = isRequired
         ? (isPurchased ? '<span class="flight-req-badge acquired">ACQUIRED ✓</span>' : '<span class="flight-req-badge">REQUIRED FOR FLIGHT</span>')
         : '<span class="flight-optional-badge">OPTIONAL</span>';
 
       card.innerHTML = `
-        <div style="display: flex; gap: 14px; align-items: center;">
-          <img src="${item.image}" alt="${item.name}" style="width: 48px; height: 64px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));">
+        <div style="display: flex; gap: 14px; align-items: flex-start;">
+          <img src="${item.image}" alt="${item.name}" style="width: 48px; height: 64px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); margin-top: 4px;">
           <div style="flex: 1; min-width: 0;">
             <div class="item-badge-row" style="flex-wrap: wrap; gap: 6px;">
               <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                 <span class="item-category-tag ${item.category}">${item.category.toUpperCase()}</span>
                 ${reqBadgeHtml}
               </div>
-              <span class="item-price">${isPurchased ? 'OWNED' : `$${item.price.toLocaleString()}`}</span>
+              <span class="item-price ${isExpired ? 'expired-text' : ''}">${priceLabel}</span>
             </div>
             <h4 class="item-name">${item.name}</h4>
             <p class="item-desc">${item.desc}</p>
+            ${buildTierSelectorHtml(item, isPurchased, isEquippedByOther)}
+            ${timerHtml}
           </div>
         </div>
         ${buttonHtml}
       `;
+
+      card.querySelectorAll('.tier-pill-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const tier = parseInt(btn.getAttribute('data-tier'), 10);
+          setToolTier(item.id, tier);
+          card.querySelectorAll('.tier-pill-btn').forEach(b => {
+            b.classList.toggle('active', parseInt(b.getAttribute('data-tier'), 10) === tier);
+          });
+          const newPrice = calculateTierPrice(item.price, tier);
+          const buyBtn = card.querySelector('[data-action="buy"]');
+          if (buyBtn && !buyBtn.disabled) {
+            buyBtn.textContent = isExpired
+              ? `RE-REQUISITION [-$${newPrice.toLocaleString()}]`
+              : `REQUISITION [-$${newPrice.toLocaleString()}]`;
+          }
+          const priceSpan = card.querySelector('.item-price');
+          if (priceSpan && !isPurchased && !isEquippedByOther) {
+            priceSpan.textContent = isExpired ? 'EXPIRED' : `$${newPrice.toLocaleString()}`;
+          }
+        });
+      });
 
       const btnBuy = card.querySelector('[data-action="buy"]');
       if (btnBuy) btnBuy.addEventListener('click', () => buyMarketItemElec(item));
@@ -3199,21 +3650,21 @@ document.addEventListener('DOMContentLoaded', () => {
       marketItemsGridElec.appendChild(card);
     });
   }
-
+  window.renderMarketplaceElec = renderMarketplaceElec;
 
   // --- RENDER MARKETPLACE (NET) ---
   const marketCatalogGridNet = document.getElementById('marketCatalogGridNet');
   const requiredNetTools = ['rf_wrench', 'laser_sight', 'fiber_stripper', 'coupler', 'splice_module'];
 
   function renderMarketplaceNet() {
-    const marketRemainingBudgetNet = document.getElementById('marketRemainingBudgetNet');
-    if (marketRemainingBudgetNet) {
-      marketRemainingBudgetNet.textContent = `${gameState.budget.toLocaleString()}`;
-    }
+    updateBudgetDisplays();
 
     const netReqCount = document.getElementById('netReqCount');
     if (netReqCount) {
-      const acquiredCount = requiredNetTools.filter(id => window.hasPurchasedTool(id)).length;
+      const acquiredCount = requiredNetTools.filter(id => {
+        const isExp = !!(gameState.toolDysfunctional && gameState.toolDysfunctional[id]);
+        return window.hasPurchasedTool(id) && !isExp;
+      }).length;
       netReqCount.textContent = `${acquiredCount} / ${requiredNetTools.length} REQUIRED ACQUIRED`;
       if (acquiredCount === requiredNetTools.length) {
         netReqCount.classList.add('complete');
@@ -3226,18 +3677,37 @@ document.addEventListener('DOMContentLoaded', () => {
     marketCatalogGridNet.innerHTML = '';
 
     marketCatalogNet.forEach((item) => {
-      const isPurchased = window.hasPurchasedTool(item.id);
-      const isEquipped = (gameState.netPlayerFrame || []).includes(item.id);
+      const curTier = getToolTier(item.id);
+      const tierPrice = calculateTierPrice(item.price, curTier);
+      const equippedInfo = gameState.roomEquippedTools ? gameState.roomEquippedTools[item.id] : null;
+      const isEquippedByOther = isEquippedByRemotePlayer(item.id);
+      const isExpired = !!(gameState.toolDysfunctional && gameState.toolDysfunctional[item.id]);
+      const rawPurchased = !!gameState.netPurchased?.[item.id] || window.hasPurchasedTool(item.id);
+      const isPurchased = rawPurchased && !isExpired;
+      const isEquipped = (gameState.netPlayerFrame || []).includes(item.id) && !isExpired;
       const isRequired = requiredNetTools.includes(item.id);
 
       const card = document.createElement('div');
       card.className = `market-item-card ${isRequired ? 'required-flight-item' : 'optional-flight-item'} ${isPurchased ? 'item-acquired' : ''}`;
+      card.setAttribute('data-tool-id', item.id);
 
       let buttonHtml = '';
-      if (!isPurchased) {
+      if (isEquippedByOther) {
+        buttonHtml = `
+          <button class="btn-buy-item locked" disabled title="Equipped by ${equippedInfo.equippedBy}">
+            Instrument Equipped already
+          </button>
+        `;
+      } else if (isExpired) {
+        buttonHtml = `
+          <button class="btn-buy-item btn-re-requisition" data-action="buy" data-id="${item.id}">
+            RE-REQUISITION [-$${tierPrice.toLocaleString()}]
+          </button>
+        `;
+      } else if (!isPurchased) {
         buttonHtml = `
           <button class="btn-buy-item" data-action="buy" data-id="${item.id}">
-            REQUISITION [-$${item.price.toLocaleString()}]
+            REQUISITION [-$${tierPrice.toLocaleString()}]
           </button>
         `;
       } else if (isEquipped) {
@@ -3257,27 +3727,102 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
       }
 
+      const timer = gameState.toolTimers && gameState.toolTimers[item.id];
+      let timerHtml = '';
+      if (timer && timer.expiresAt && !isEquippedByOther) {
+        const remSec = Math.max(0, Math.floor((timer.expiresAt - Date.now()) / 1000));
+        const m = Math.floor(remSec / 60).toString().padStart(2, '0');
+        const s = (remSec % 60).toString().padStart(2, '0');
+        const timeStr = remSec > 0 ? `${m}:${s}` : 'EXPIRED';
+        const pct = Math.max(0, Math.min(100, (remSec / (timer.durationSec || 300)) * 100));
+        const barColor = remSec > 60 ? '#10b981' : (remSec > 15 ? '#f59e0b' : '#ef4444');
+        timerHtml = `
+          <div class="card-durability-row ${remSec <= 30 && remSec > 0 ? 'critical-pulse' : ''} ${remSec === 0 ? 'expired' : ''}" id="cardTimerWrap_${item.id}">
+            <span class="card-timer-badge">EXPIRY: <strong id="cardTimerCount_${item.id}">${timeStr}</strong></span>
+            <div class="card-durability-track">
+              <div class="card-durability-fill" id="cardTimerFill_${item.id}" style="width: ${pct}%; background: ${barColor};"></div>
+            </div>
+          </div>
+        `;
+      } else if (isEquippedByOther && equippedInfo && equippedInfo.expiresAt) {
+        const remSec = Math.max(0, Math.floor((equippedInfo.expiresAt - Date.now()) / 1000));
+        const m = Math.floor(remSec / 60).toString().padStart(2, '0');
+        const s = (remSec % 60).toString().padStart(2, '0');
+        const timeStr = remSec > 0 ? `${m}:${s}` : 'EXPIRED';
+        const pct = Math.max(0, Math.min(100, (remSec / ((TOOL_TIERS[equippedInfo.tier]?.durationSec) || 300)) * 100));
+        timerHtml = `
+          <div class="card-durability-row" id="cardTimerWrap_${item.id}">
+            <span class="card-timer-badge">[${equippedInfo.equippedBy}]: <strong id="cardTimerCount_${item.id}">${timeStr}</strong></span>
+            <div class="card-durability-track">
+              <div class="card-durability-fill" id="cardTimerFill_${item.id}" style="width: ${pct}%; background: #64748b;"></div>
+            </div>
+          </div>
+        `;
+      } else {
+        timerHtml = `
+          <div class="card-durability-row" id="cardTimerWrap_${item.id}" style="display: none;">
+            <span class="card-timer-badge">EXPIRY: <strong id="cardTimerCount_${item.id}">--:--</strong></span>
+            <div class="card-durability-track">
+              <div class="card-durability-fill" id="cardTimerFill_${item.id}" style="width: 100%;"></div>
+            </div>
+          </div>
+        `;
+      }
+
+      let priceLabel = `$${tierPrice.toLocaleString()}`;
+      if (isEquippedByOther) {
+        priceLabel = `LOCKED (${equippedInfo.equippedBy})`;
+      } else if (isExpired) {
+        priceLabel = 'EXPIRED';
+      } else if (isPurchased) {
+        priceLabel = 'OWNED';
+      }
+
       const reqBadgeHtml = isRequired
         ? (isPurchased ? '<span class="flight-req-badge acquired">ACQUIRED ✓</span>' : '<span class="flight-req-badge">REQUIRED FOR FLIGHT</span>')
         : '<span class="flight-optional-badge">OPTIONAL</span>';
 
       card.innerHTML = `
-        <div style="display: flex; gap: 14px; align-items: center;">
-          <img src="${item.image}" alt="${item.name}" style="width: 48px; height: 64px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));">
+        <div style="display: flex; gap: 14px; align-items: flex-start;">
+          <img src="${item.image}" alt="${item.name}" style="width: 48px; height: 64px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); margin-top: 4px;">
           <div style="flex: 1; min-width: 0;">
             <div class="item-badge-row" style="flex-wrap: wrap; gap: 6px;">
               <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                 <span class="item-category-tag ${item.category}">${item.category.toUpperCase()}</span>
                 ${reqBadgeHtml}
               </div>
-              <span class="item-price">${isPurchased ? 'OWNED' : `$${item.price.toLocaleString()}`}</span>
+              <span class="item-price ${isExpired ? 'expired-text' : ''}">${priceLabel}</span>
             </div>
             <h4 class="item-name">${item.name}</h4>
             <p class="item-desc">${item.desc}</p>
+            ${buildTierSelectorHtml(item, isPurchased, isEquippedByOther)}
+            ${timerHtml}
           </div>
         </div>
         ${buttonHtml}
       `;
+
+      card.querySelectorAll('.tier-pill-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const tier = parseInt(btn.getAttribute('data-tier'), 10);
+          setToolTier(item.id, tier);
+          card.querySelectorAll('.tier-pill-btn').forEach(b => {
+            b.classList.toggle('active', parseInt(b.getAttribute('data-tier'), 10) === tier);
+          });
+          const newPrice = calculateTierPrice(item.price, tier);
+          const buyBtn = card.querySelector('[data-action="buy"]');
+          if (buyBtn && !buyBtn.disabled) {
+            buyBtn.textContent = isExpired
+              ? `RE-REQUISITION [-$${newPrice.toLocaleString()}]`
+              : `REQUISITION [-$${newPrice.toLocaleString()}]`;
+          }
+          const priceSpan = card.querySelector('.item-price');
+          if (priceSpan && !isPurchased && !isEquippedByOther) {
+            priceSpan.textContent = isExpired ? 'EXPIRED' : `$${newPrice.toLocaleString()}`;
+          }
+        });
+      });
 
       const btnBuy = card.querySelector('[data-action="buy"]');
       if (btnBuy) btnBuy.addEventListener('click', () => buyMarketItemNet(item));
@@ -3291,6 +3836,7 @@ document.addEventListener('DOMContentLoaded', () => {
       marketCatalogGridNet.appendChild(card);
     });
   }
+  window.renderMarketplaceNet = renderMarketplaceNet;
 
   // =========================================================================
   // 3. RESEARCH & ASSEMBLY PAPERS (Technical Memorandum)
@@ -5089,6 +5635,7 @@ document.addEventListener('DOMContentLoaded', () => {
         updateBudgetDisplays();
         if (renderMarketplace) renderMarketplace();
         if (renderMarketplaceElec) renderMarketplaceElec();
+        if (renderMarketplaceNet) renderMarketplaceNet();
         showToast(`BUDGET UPDATE: ${sender} procured ${payload.itemName || 'item'} (-${(payload.itemPrice || 0).toLocaleString()})`, '💰');
       }
 
@@ -5673,6 +6220,24 @@ document.addEventListener('DOMContentLoaded', () => {
         fillEl.style.background = remSec > 60 ? '#10b981' : (remSec > 15 ? '#f59e0b' : '#ef4444');
       }
 
+      // Update Marketplace Card timer elements directly if visible
+      const cardWrap = document.getElementById('cardTimerWrap_' + toolId);
+      const cardCount = document.getElementById('cardTimerCount_' + toolId);
+      const cardFill = document.getElementById('cardTimerFill_' + toolId);
+      if (cardWrap) {
+        cardWrap.style.display = 'flex';
+        cardWrap.classList.toggle('critical-pulse', remSec <= 30 && remSec > 0);
+        cardWrap.classList.toggle('expired', remSec === 0);
+      }
+      if (cardCount) {
+        cardCount.textContent = remSec > 0 ? `${m}:${s}` : 'EXPIRED';
+      }
+      if (cardFill && t.durationSec) {
+        const pct = Math.max(0, Math.min(100, (remSec / t.durationSec) * 100));
+        cardFill.style.width = pct + '%';
+        cardFill.style.background = remSec > 60 ? '#10b981' : (remSec > 15 ? '#f59e0b' : '#ef4444');
+      }
+
       // Check expiry trigger
       if (remSec === 0 && !gameState.toolDysfunctional[toolId]) {
         gameState.toolDysfunctional[toolId] = true;
@@ -5681,6 +6246,27 @@ document.addEventListener('DOMContentLoaded', () => {
         showToast(`⚠️ [DYSFUNCTION]: ${t.name} (Level 0${t.tier}) has expired! Replace from Laptop.`, '💥');
       }
     });
+
+    // Check remote roomEquippedTools for expiration
+    if (gameState.roomEquippedTools) {
+      Object.keys(gameState.roomEquippedTools).forEach(toolId => {
+        const rTool = gameState.roomEquippedTools[toolId];
+        if (rTool && rTool.expiresAt) {
+          const remSec = Math.max(0, Math.floor((rTool.expiresAt - now) / 1000));
+          if (remSec === 0) {
+            delete gameState.roomEquippedTools[toolId];
+            hasExpired = true;
+          } else {
+            const cardCount = document.getElementById('cardTimerCount_' + toolId);
+            if (cardCount && isEquippedByRemotePlayer(toolId)) {
+              const m = Math.floor(remSec / 60).toString().padStart(2, '0');
+              const s = (remSec % 60).toString().padStart(2, '0');
+              cardCount.textContent = `${m}:${s}`;
+            }
+          }
+        }
+      });
+    }
 
     if (hasExpired) {
       updatePlayerFrameUI();

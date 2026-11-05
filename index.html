@@ -24,10 +24,10 @@
   </script>
   <script src="assets/js/STLLoader.js"></script>
   <!-- Embedded Real NASA Hubble GLB Data (Ensures 100% original textures load even without network) -->
-  <script src="assets/js/hubbleGlbData.js?v=5.1"></script>
+  <script src="assets/js/hubbleGlbData.js?v=5.3"></script>
   <!-- Embedded ReadyPlayerMe 3D Character Avatar Data (Zero-latency instant spawn on both Firebase & Vercel) -->
-  <script src="assets/js/avatarGlbData.js?v=5.1"></script>
-  <link rel="stylesheet" href="style.css?v=5.1">
+  <script src="assets/js/avatarGlbData.js?v=5.3"></script>
+  <link rel="stylesheet" href="style.css?v=5.3">
 </head>
 <body>
 
@@ -306,6 +306,29 @@
               </svg>
               <span>QUIT TO MAIN MENU</span>
             </button>
+          </div>
+        </div>
+
+        <!-- 7. Keyboard & Mouse Controls Reference (Figma Node 375:66) -->
+        <div class="settings-group settings-controls-table-group">
+          <label class="settings-label">Flight Cleanroom Controls</label>
+          <div class="settings-controls-table-wrap">
+            <table class="settings-controls-table" id="settingsControlsTable">
+              <thead>
+                <tr>
+                  <th>CONTROL KEY</th>
+                  <th>ACTION / FLIGHT DIRECTIVE</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td>Navigate Cleanroom / Move</td></tr>
+                <tr><td><kbd>Mouse / Drag</kbd></td><td>360° Inspection &amp; Look</td></tr>
+                <tr><td><kbd>Shift</kbd></td><td>Sprint / High-Speed Walk</td></tr>
+                <tr><td><kbd>E</kbd></td><td>Interact with Terminals &amp; Workbenches</td></tr>
+                <tr><td><kbd>V</kbd></td><td>Toggle 1st Person / 3rd Person Camera</td></tr>
+                <tr><td><kbd>M</kbd></td><td>Toggle Radio Microphone</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -2142,16 +2165,90 @@
   </script>
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  <script src="multiplayerManager.js?v=5.1"></script>
-  <script src="voiceManager.js?v=5.1"></script>
-  <script src="facility3d.js?v=5.1"></script>
-  <script src="workbench3d.js?v=5.1"></script>
-  <script src="sadm3d.js?v=5.1"></script>
-  <script src="electronicsWorkbench3d.js?v=5.1"></script>
-  <script src="networkWorkbench3d.js?v=5.1"></script>
-  <script src="assembly3d.js?v=5.1"></script>
-  <script src="authManager.js?v=5.1"></script>
-  <script src="script.js?v=5.1"></script>
+  <script src="multiplayerManager.js?v=5.3"></script>
+  <script src="voiceManager.js?v=5.3"></script>
+  <script src="facility3d.js?v=5.3"></script>
+  <script src="workbench3d.js?v=5.3"></script>
+  <script src="sadm3d.js?v=5.3"></script>
+  <script src="electronicsWorkbench3d.js?v=5.3"></script>
+  <script src="networkWorkbench3d.js?v=5.3"></script>
+  <script src="assembly3d.js?v=5.3"></script>
+  <script src="authManager.js?v=5.3"></script>
+  <script src="script.js?v=5.3"></script>
+
+  <!-- =========================================================================
+       PHASE 02: DEPARTMENT ASSEMBLY CLAIMING MODAL (Concurrency & Role Lock)
+       ========================================================================= -->
+  <div id="modalAssemblyClaim" class="facility-modal-backdrop hidden" aria-hidden="true">
+    <div class="assembly-claim-modal">
+      <header class="assembly-claim-header">
+        <div class="assembly-claim-badge">HUBBLE SUBSYSTEM INTEGRATION</div>
+        <h2 class="assembly-claim-title">Select &amp; Claim Subsystem Department</h2>
+        <p class="assembly-claim-subtitle">Confirm your engineering department for Hubble Space Telescope assembly. Claimed departments are locked for peer engineers in multiplayer.</p>
+      </header>
+
+      <div class="assembly-claim-cards-grid">
+        <!-- Mechanical Department Card -->
+        <div class="assembly-claim-card" id="cardClaimMech" data-dept="mech">
+          <div class="claim-card-dept-icon">⚙️</div>
+          <div class="claim-card-dept-name">MECHANICAL DEPARTMENT</div>
+          <div class="claim-card-desc">RSU-02 Gyro Canister Hatch &amp; SADM Solar Array Drive Mechanism</div>
+          <div class="claim-card-status" id="claimStatusMech">AVAILABLE</div>
+          <button class="btn-claim-dept" id="btnClaimMech" data-dept="mech">CLAIM MECHANICAL ASSEMBLY</button>
+        </div>
+
+        <!-- Electronic Department Card -->
+        <div class="assembly-claim-card" id="cardClaimElec" data-dept="elec">
+          <div class="claim-card-dept-icon">⚡</div>
+          <div class="claim-card-dept-name">ELECTRONIC DEPARTMENT</div>
+          <div class="claim-card-desc">DF-224 Flight Computer PCB &amp; Fine Guidance Sensor (FGS) Coupler</div>
+          <div class="claim-card-status" id="claimStatusElec">AVAILABLE</div>
+          <button class="btn-claim-dept" id="btnClaimElec" data-dept="elec">CLAIM ELECTRONIC ASSEMBLY</button>
+        </div>
+
+        <!-- Network Department Card -->
+        <div class="assembly-claim-card" id="cardClaimNet" data-dept="net">
+          <div class="claim-card-dept-icon">📡</div>
+          <div class="claim-card-dept-name">NETWORK &amp; COMM DEPARTMENT</div>
+          <div class="claim-card-desc">High Gain Antenna (HGA) Ku-Band Dish &amp; SI-C&amp;DH Fiber Bus Splicer</div>
+          <div class="claim-card-status" id="claimStatusNet">AVAILABLE</div>
+          <button class="btn-claim-dept" id="btnClaimNet" data-dept="net">CLAIM NETWORK ASSEMBLY</button>
+        </div>
+      </div>
+
+      <footer class="assembly-claim-footer">
+        <button class="btn-claim-cancel" id="btnCloseAssemblyClaim">CANCEL &amp; RETURN TO CLEANROOM</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       PHASE 02: INTERACTIVE ASSEMBLY MINI-GAME OVERLAY
+       ========================================================================= -->
+  <div id="assemblyMiniGameOverlay" class="assembly-minigame-backdrop hidden" aria-hidden="true">
+    <div class="assembly-minigame-container">
+      <header class="minigame-header">
+        <div class="minigame-badge" id="miniGameBadge">PRECISION INTEGRATION CHALLENGE</div>
+        <h3 class="minigame-title" id="miniGameTitle">Subsystem Alignment &amp; Calibration</h3>
+        <p class="minigame-desc" id="miniGameDesc">Align the component to flight tolerances before securing to Hubble.</p>
+      </header>
+
+      <!-- Mini-Game Interactive Viewport -->
+      <div class="minigame-body" id="miniGameBody">
+        <canvas id="miniGameCanvas" width="480" height="280"></canvas>
+        <div class="minigame-readout-bar" id="miniGameReadout">TOLERANCE: --</div>
+      </div>
+
+      <div class="minigame-controls" id="miniGameControls">
+        <!-- Controls dynamically updated per department mini-game -->
+      </div>
+
+      <footer class="minigame-footer">
+        <button class="btn-minigame-abort" id="btnAbortMiniGame">ABORT</button>
+        <button class="btn-minigame-submit" id="btnSubmitMiniGame">CONFIRM &amp; MOUNT COMPONENT</button>
+      </footer>
+    </div>
+  </div>
 
   <!-- =========================================================================
        PHASE 02: FIGMA NODE 427:2 ASSEMBLY SCREEN (Exact 1:1 Pixel Match)

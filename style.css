@@ -6530,7 +6530,8 @@ html, body {
   letter-spacing: 0.5px;
 }
 
-.assembly-figma-part-canvas-wrap {
+.assembly-figma-part-canvas-wrap,
+.assembly-figma-card-canvas-wrap {
   flex: 1;
   position: relative;
   width: 100%;
@@ -6541,14 +6542,16 @@ html, body {
   margin: 8px 0;
 }
 
-.assembly-figma-part-canvas-wrap canvas {
+.assembly-figma-part-canvas-wrap canvas,
+.assembly-figma-card-canvas-wrap canvas {
   width: 100%;
   height: 100%;
   display: block;
   cursor: grab;
 }
 
-.assembly-figma-part-canvas-wrap canvas:active {
+.assembly-figma-part-canvas-wrap canvas:active,
+.assembly-figma-card-canvas-wrap canvas:active {
   cursor: grabbing;
 }
 
@@ -7131,3 +7134,505 @@ html, body {
   25% { transform: translateX(-3px); }
   75% { transform: translateX(3px); }
 }
+
+/* Marketplace Item Card Durability / Degradation Countdown (Figma Node 419:46) */
+.tier-pill-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.card-durability-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 8px;
+  padding: 4px 8px;
+  background: rgba(2, 6, 23, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 4px;
+}
+
+.card-durability-row.critical-pulse {
+  border-color: #ef4444;
+  animation: timerPulse 0.8s infinite alternate;
+}
+
+.card-durability-row.expired {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: #ef4444;
+}
+
+.card-timer-badge {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: #94a3b8;
+  letter-spacing: 0.5px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.card-timer-badge strong {
+  color: #10b981;
+  font-weight: 800;
+}
+
+.card-durability-row.critical-pulse .card-timer-badge strong {
+  color: #ef4444;
+}
+
+.card-durability-row.expired .card-timer-badge strong {
+  color: #f87171;
+}
+
+.card-durability-track {
+  width: 100%;
+  height: 4px;
+  background: rgba(148, 163, 184, 0.2);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.card-durability-fill {
+  height: 100%;
+  background: #10b981;
+  transition: width 0.3s ease, background-color 0.3s ease;
+}
+
+/* Single-Purchase Locked Button ("Instrument Equipped already") */
+.btn-buy-item.locked,
+.btn-buy-item:disabled {
+  background: rgba(30, 41, 59, 0.7) !important;
+  color: #94a3b8 !important;
+  border: 1px dashed rgba(148, 163, 184, 0.4) !important;
+  cursor: not-allowed !important;
+  opacity: 0.8;
+  box-shadow: none !important;
+  pointer-events: none;
+}
+
+.btn-buy-item.locked {
+  border-color: #ef4444 !important;
+  color: #fca5a5 !important;
+  background: rgba(239, 68, 68, 0.15) !important;
+}
+
+/* Re-Requisition Button */
+.btn-buy-item.btn-re-requisition {
+  background: #f59e0b !important;
+  color: #020617 !important;
+  font-weight: 800 !important;
+  border: 1px solid #fbbf24 !important;
+  cursor: pointer !important;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.4) !important;
+}
+
+.btn-buy-item.btn-re-requisition:hover {
+  background: #d97706 !important;
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.7) !important;
+}
+
+.item-price.expired-text {
+  color: #ef4444 !important;
+  font-weight: 800;
+}
+
+/* =========================================================================
+   SETTINGS SCREEN: CONTROLS TABLE (Figma Node 375:66)
+   ========================================================================= */
+.settings-controls-table-group {
+  margin-top: 14px;
+}
+
+.settings-controls-table-wrap {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.settings-controls-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'Tektur', 'Inter', monospace;
+  font-size: 13px;
+  color: #e2e8f0;
+}
+
+.settings-controls-table th {
+  background: rgba(30, 41, 59, 0.85);
+  color: #38bdf8;
+  text-align: left;
+  padding: 10px 14px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.settings-controls-table td {
+  padding: 8px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.settings-controls-table tr:last-child td {
+  border-bottom: none;
+}
+
+.settings-controls-table kbd {
+  background: #1e293b;
+  border: 1px solid #475569;
+  border-radius: 4px;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #f8fafc;
+  box-shadow: 0 2px 0 #0f172a;
+  display: inline-block;
+  margin-right: 4px;
+}
+
+/* =========================================================================
+   DEPARTMENT ASSEMBLY CLAIMING MODAL
+   ========================================================================= */
+.assembly-claim-modal {
+  width: 900px;
+  max-width: 94vw;
+  background: #020617;
+  border: 2px solid #38bdf8;
+  border-radius: 12px;
+  box-shadow: 0 0 50px rgba(56, 189, 248, 0.35);
+  padding: 32px;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  animation: modalPopIn 0.25s ease-out;
+}
+
+.assembly-claim-header {
+  text-align: center;
+}
+
+.assembly-claim-badge {
+  display: inline-block;
+  font-family: 'Tektur', monospace;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  padding: 4px 12px;
+  border-radius: 20px;
+  margin-bottom: 10px;
+}
+
+.assembly-claim-title {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin: 0 0 8px 0;
+  color: #f8fafc;
+}
+
+.assembly-claim-subtitle {
+  font-size: 13px;
+  color: #94a3b8;
+  margin: 0;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.assembly-claim-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.assembly-claim-card {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 22px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  transition: all 0.2s ease;
+}
+
+.assembly-claim-card:hover:not(.locked) {
+  border-color: #38bdf8;
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.25);
+  transform: translateY(-2px);
+}
+
+.assembly-claim-card.occupied {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.08);
+  opacity: 0.8;
+}
+
+.claim-card-dept-icon {
+  font-size: 32px;
+}
+
+.claim-card-dept-name {
+  font-family: 'Tektur', monospace;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #ffffff;
+}
+
+.claim-card-desc {
+  font-size: 12px;
+  color: #94a3b8;
+  line-height: 1.4;
+  flex: 1;
+}
+
+.claim-card-status {
+  font-family: 'Tektur', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #10b981;
+}
+
+.assembly-claim-card.occupied .claim-card-status {
+  color: #ef4444;
+}
+
+.btn-claim-dept {
+  width: 100%;
+  padding: 10px 14px;
+  font-family: 'Tektur', monospace;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  border-radius: 6px;
+  cursor: pointer;
+  background: #0284c7;
+  color: #ffffff;
+  border: 1px solid #38bdf8;
+  transition: all 0.2s ease;
+}
+
+.btn-claim-dept:hover:not(:disabled) {
+  background: #0369a1;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+}
+
+.btn-claim-dept:disabled {
+  background: rgba(30, 41, 59, 0.6);
+  border-color: #475569;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+.assembly-claim-card.occupied .btn-claim-dept {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+.assembly-claim-footer {
+  display: flex;
+  justify-content: center;
+}
+
+.btn-claim-cancel {
+  padding: 10px 24px;
+  font-family: 'Tektur', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  background: transparent;
+  color: #94a3b8;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-claim-cancel:hover {
+  color: #ffffff;
+  border-color: #94a3b8;
+}
+
+/* =========================================================================
+   ASSEMBLY INTERACTIVE MINI-GAME OVERLAY
+   ========================================================================= */
+.assembly-minigame-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.88);
+  backdrop-filter: blur(8px);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.assembly-minigame-container {
+  width: 580px;
+  max-width: 95vw;
+  background: #090d16;
+  border: 2px solid #38bdf8;
+  box-shadow: 0 0 45px rgba(56, 189, 248, 0.35);
+  border-radius: 12px;
+  padding: 24px;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: modalPopIn 0.2s ease-out;
+}
+
+.minigame-header {
+  text-align: center;
+}
+
+.minigame-badge {
+  display: inline-block;
+  font-family: 'Tektur', monospace;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  padding: 3px 10px;
+  border-radius: 16px;
+  margin-bottom: 6px;
+}
+
+.minigame-title {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0 0 6px 0;
+  color: #f8fafc;
+}
+
+.minigame-desc {
+  font-size: 13px;
+  color: #94a3b8;
+  margin: 0;
+}
+
+.minigame-body {
+  position: relative;
+  background: #020617;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+#miniGameCanvas {
+  width: 100%;
+  height: 240px;
+  display: block;
+  cursor: crosshair;
+}
+
+.minigame-readout-bar {
+  width: 100%;
+  padding: 6px 14px;
+  background: rgba(15, 23, 42, 0.9);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-family: 'Tektur', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #38bdf8;
+  text-align: center;
+  letter-spacing: 0.5px;
+}
+
+.minigame-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.minigame-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: 'Tektur', monospace;
+  font-size: 12px;
+}
+
+.minigame-slider-row label {
+  width: 130px;
+  color: #cbd5e1;
+}
+
+.minigame-slider-row input[type="range"] {
+  flex: 1;
+}
+
+.minigame-slider-val {
+  width: 70px;
+  text-align: right;
+  font-weight: 700;
+  color: #10b981;
+}
+
+.minigame-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.btn-minigame-abort {
+  padding: 10px 20px;
+  font-family: 'Tektur', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  background: transparent;
+  color: #94a3b8;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.btn-minigame-abort:hover {
+  color: #ffffff;
+  border-color: #94a3b8;
+}
+
+.btn-minigame-submit {
+  flex: 1;
+  padding: 10px 20px;
+  font-family: 'Tektur', monospace;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  background: #10b981;
+  color: #020617;
+  border: 1px solid #34d399;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-minigame-submit:hover:not(:disabled) {
+  background: #059669;
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.45);
+}
+
+.btn-minigame-submit:disabled {
+  background: rgba(30, 41, 59, 0.6);
+  border-color: #475569;
+  color: #64748b;
+  cursor: not-allowed;
+}
+

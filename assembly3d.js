@@ -354,19 +354,20 @@ class Assembly3D {
         2: { path: '3D-assets/Solar panels.stl', color: 0xfbbf24, title: 'SADM SOLAR ARRAY DRIVE' }
       },
       elec: {
-        1: { path: '3D-assets/Cover hatch.stl', color: 0x10b981, title: 'DF-224 FLIGHT BOARD & AVIONICS BAY' },
-        2: { path: '3D-assets/Solar panels.stl', color: 0xa855f7, title: 'FINE GUIDANCE SENSOR (FGS) / SOLAR DRIVE' }
+        1: { path: '3D-assets/Main body.stl', color: 0x10b981, title: 'DF-224 FLIGHT BOARD & AVIONICS BAY' },
+        2: { path: '3D-assets/Body coupler.stl', color: 0xa855f7, title: 'FINE GUIDANCE SENSOR (FGS) / OPTICAL COUPLER' }
       },
       net: {
         1: { path: '3D-assets/Radio dishes.stl', color: 0x06b6d4, title: 'HGA KU-BAND RADIO DISH' },
-        2: { path: '3D-assets/Cover hatch.stl', color: 0xec4899, title: 'SI-C&DH FIBER BUS SPLICER' }
+        2: { path: '3D-assets/All pieces.stl', color: 0xec4899, title: 'SI-C&DH FIBER BUS SPLICER' }
       }
     };
 
     const cfg = configs[dept]?.[taskIndex] || configs.mech[1];
 
     // Update Header Card Text
-    const titleEl = document.getElementById(taskIndex === 1 ? 'assemblyCard1Title' : 'assemblyCard2Title');
+    const titleEl = document.getElementById(taskIndex === 1 ? 'assemblyCard1Watermark' : 'assemblyCard2Watermark')
+      || document.getElementById(taskIndex === 1 ? 'assemblyCard1Title' : 'assemblyCard2Title');
     if (titleEl) {
       titleEl.textContent = `Task _0${taskIndex} Part of WORKBECH // ${cfg.title}`;
     }
@@ -546,12 +547,56 @@ class Assembly3D {
   }
 
   // =========================================================================
-  // 4. ASSEMBLY ACTION & TELEMETRY
   // =========================================================================
-  assembleTask(taskIndex) {
-    const key = `${this.currentDept}_task${taskIndex}`;
-    if (this.assembledStages[key]) return;
+  // 4. ASSEMBLY ACTION, MINI-GAMES & TELEMETRY
+  // =========================================================================
+  verifyMechanicalAlignment(reticleX, reticleY, targetX = 0, targetY = 0) {
+    const dist = Math.sqrt((reticleX - targetX) ** 2 + (reticleY - targetY) ** 2);
+    return dist <= 15;
+  }
 
+  verifyElectricalWaveform(tunedVoltage) {
+    return Math.abs(tunedVoltage - 5.0) <= 0.2;
+  }
+
+  verifyPhaseSync(phaseDeltaDeg) {
+    const norm = Math.abs(phaseDeltaDeg) % 360;
+    return norm <= 5 || norm >= 355;
+  }
+
+  mountInstalledSlot(key, taskIndex = 1) {
+    const slot = this.installedSlots[key];
+    if (slot) {
+      const ring = slot.getObjectByName('slotRing');
+      if (ring) {
+        ring.material.color.setHex(0x10b981);
+        ring.material.emissive.setHex(0x10b981);
+        ring.material.emissiveIntensity = 0.85;
+        ring.material.opacity = 1.0;
+        ring.material.wireframe = false;
+      }
+      if (!slot.getObjectByName('mountedMesh_' + key)) {
+        const mountedGeo = taskIndex === 1 
+          ? new THREE.CylinderGeometry(0.22, 0.26, 0.22, 16) 
+          : new THREE.BoxGeometry(0.42, 0.28, 0.22);
+        const mountedMat = new THREE.MeshStandardMaterial({ 
+          color: 0x10b981, 
+          metalness: 0.85, 
+          roughness: 0.2,
+          emissive: 0x10b981,
+          emissiveIntensity: 0.4
+        });
+        const mountedMesh = new THREE.Mesh(mountedGeo, mountedMat);
+        mountedMesh.name = 'mountedMesh_' + key;
+        slot.add(mountedMesh);
+      }
+    }
+  }
+
+  completeAssemblyStep(key, taskIndex) {
+    if (!taskIndex) {
+      taskIndex = key.endsWith('task2') ? 2 : 1;
+    }
     this.assembledStages[key] = true;
 
     // Visual feedback on card
@@ -569,30 +614,7 @@ class Assembly3D {
     }
 
     // Mount part onto Hubble model with high-glow feedback
-    const slot = this.installedSlots[key];
-    if (slot) {
-      const ring = slot.getObjectByName('slotRing');
-      if (ring) {
-        ring.material.color.setHex(0x10b981);
-        ring.material.emissive.setHex(0x10b981);
-        ring.material.emissiveIntensity = 0.85;
-        ring.material.opacity = 1.0;
-        ring.material.wireframe = false;
-      }
-      // Add a representative mounted mesh on the Hubble port
-      const mountedGeo = taskIndex === 1 
-        ? new THREE.CylinderGeometry(0.22, 0.26, 0.22, 16) 
-        : new THREE.BoxGeometry(0.42, 0.28, 0.22);
-      const mountedMat = new THREE.MeshStandardMaterial({ 
-        color: 0x10b981, 
-        metalness: 0.85, 
-        roughness: 0.2,
-        emissive: 0x10b981,
-        emissiveIntensity: 0.4
-      });
-      const mountedMesh = new THREE.Mesh(mountedGeo, mountedMat);
-      slot.add(mountedMesh);
-    }
+    this.mountInstalledSlot(key, taskIndex);
 
     if (window.playClick) window.playClick();
     if (window.showToast) {
@@ -604,27 +626,326 @@ class Assembly3D {
 
     // Multiplayer sync broadcast
     if (window.syncMultiplayerAssemblyStep) {
-      window.syncMultiplayerAssemblyStep(`${this.currentDept}_task${taskIndex}`);
+      window.syncMultiplayerAssemblyStep(key);
     }
 
-    // Check if current department is fully ready
+    // Check if mission is ready for launch
     this.checkDepartmentReadiness();
   }
 
+  assembleTask(taskIndex, bypassMiniGame = false) {
+    const key = `${this.currentDept}_task${taskIndex}`;
+    if (this.assembledStages[key]) return;
+
+    const overlay = document.getElementById('assemblyMiniGameOverlay');
+    if (!overlay || bypassMiniGame) {
+      // Direct completion when overlay element is omitted or bypass requested
+      this.completeAssemblyStep(key, taskIndex);
+      return;
+    }
+
+    this.startAssemblyMiniGame(taskIndex);
+  }
+
+  startAssemblyMiniGame(taskIndex) {
+    const key = `${this.currentDept}_task${taskIndex}`;
+    const overlay = document.getElementById('assemblyMiniGameOverlay');
+    const badge = document.getElementById('miniGameBadge');
+    const title = document.getElementById('miniGameTitle');
+    const desc = document.getElementById('miniGameDesc');
+    const readout = document.getElementById('miniGameReadout');
+    const controls = document.getElementById('miniGameControls');
+    const btnSubmit = document.getElementById('btnSubmitMiniGame');
+    const btnAbort = document.getElementById('btnAbortMiniGame');
+    const canvas = document.getElementById('miniGameCanvas');
+
+    if (!overlay || !canvas) {
+      this.completeAssemblyStep(key, taskIndex);
+      return;
+    }
+
+    overlay.classList.remove('hidden');
+    overlay.setAttribute('aria-hidden', 'false');
+
+    let isSuccess = false;
+    let animId = null;
+
+    const closeOverlay = () => {
+      if (animId) cancelAnimationFrame(animId);
+      overlay.classList.add('hidden');
+      overlay.setAttribute('aria-hidden', 'true');
+    };
+
+    if (btnAbort) {
+      btnAbort.onclick = closeOverlay;
+    }
+
+    if (this.currentDept === 'mech') {
+      // --- Mechanical: Torque & Crosshair Precision Alignment (Tolerance +/- 15px) ---
+      if (badge) badge.textContent = 'MECHANICAL PRECISION ALIGNMENT';
+      if (title) title.textContent = taskIndex === 1 ? 'RSU-02 Gyro Canister Precision Seating' : 'SADM Solar Drive Mechanical Latching';
+      if (desc) desc.textContent = 'Align the crosshair reticle within ±15px of center and lock torque.';
+      if (controls) controls.innerHTML = `<div style="text-align: center; color: #94a3b8; font-size: 12px;">Move mouse or drag on reticle to center alignment.</div>`;
+
+      let reticleX = 140;
+      let reticleY = 70;
+      const targetX = 240;
+      const targetY = 140;
+
+      const onMouseMove = (e) => {
+        if (!canvas.getBoundingClientRect) return;
+        const rect = canvas.getBoundingClientRect();
+        reticleX = (e.clientX - rect.left) * (canvas.width / (rect.width || 1));
+        reticleY = (e.clientY - rect.top) * (canvas.height / (rect.height || 1));
+      };
+      canvas.addEventListener('mousemove', onMouseMove);
+
+      const ctx = canvas.getContext ? canvas.getContext('2d') : null;
+
+      const render = () => {
+        if (overlay.classList.contains('hidden')) return;
+        if (ctx) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          // Space Metrology Grid
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.15)';
+          ctx.lineWidth = 1;
+          for (let x = 0; x < canvas.width; x += 30) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+          }
+          for (let y = 0; y < canvas.height; y += 30) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+          }
+
+          const dist = Math.sqrt((reticleX - targetX) ** 2 + (reticleY - targetY) ** 2);
+          isSuccess = dist <= 15;
+
+          // Target Circle (15px radius tolerance)
+          ctx.strokeStyle = isSuccess ? '#10b981' : '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(targetX, targetY, 15, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = isSuccess ? 'rgba(16, 185, 129, 0.2)' : 'rgba(56, 189, 248, 0.08)';
+          ctx.fill();
+
+          // Target crosshairs
+          ctx.beginPath();
+          ctx.moveTo(targetX - 25, targetY); ctx.lineTo(targetX + 25, targetY);
+          ctx.moveTo(targetX, targetY - 25); ctx.lineTo(targetX, targetY + 25);
+          ctx.stroke();
+
+          // Player Reticle
+          ctx.strokeStyle = isSuccess ? '#10b981' : '#f59e0b';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(reticleX, reticleY, 22, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(reticleX - 30, reticleY); ctx.lineTo(reticleX + 30, reticleY);
+          ctx.moveTo(reticleX, reticleY - 30); ctx.lineTo(reticleX, reticleY + 30);
+          ctx.stroke();
+
+          if (readout) {
+            readout.textContent = `OFFSET: ${dist.toFixed(1)}px (TOLERANCE: ≤ 15px) // ${isSuccess ? 'ALIGNMENT LOCKED' : 'ALIGNING...'}`;
+            readout.style.color = isSuccess ? '#10b981' : '#f59e0b';
+          }
+          if (btnSubmit) {
+            btnSubmit.disabled = !isSuccess;
+          }
+        }
+
+        animId = requestAnimationFrame(render);
+      };
+      animId = requestAnimationFrame(render);
+
+      btnSubmit.onclick = () => {
+        if (isSuccess || this.verifyMechanicalAlignment(reticleX - targetX, reticleY - targetY)) {
+          closeOverlay();
+          canvas.removeEventListener('mousemove', onMouseMove);
+          this.completeAssemblyStep(key, taskIndex);
+        } else {
+          if (window.showToast) window.showToast('Alignment deficit! Center the reticle within the 15px ring.', 'warning');
+        }
+      };
+
+    } else if (this.currentDept === 'elec') {
+      // --- Electrical: Bus Voltage Tuning (5.00V +/- 0.20V) ---
+      if (badge) badge.textContent = 'ELECTRONIC WAVEFORM MATCHING';
+      if (title) title.textContent = taskIndex === 1 ? 'DF-224 Flight Board Bus Synchronization' : 'FGS Sensor Voltage Matching';
+      if (desc) desc.textContent = 'Adjust the voltage potentiometer to match 5.00V ± 0.20V nominal bus standard.';
+
+      if (controls) {
+        controls.innerHTML = `
+          <div class="minigame-slider-row">
+            <label for="sliderAssemblyVoltage">POTENTIOMETER:</label>
+            <input type="range" id="sliderAssemblyVoltage" min="3.0" max="7.0" step="0.05" value="4.2">
+            <span class="minigame-slider-val" id="assemblyVoltageVal">4.20 V</span>
+          </div>
+        `;
+      }
+
+      let currentVoltage = 4.2;
+      const vSlider = document.getElementById('sliderAssemblyVoltage');
+      const vVal = document.getElementById('assemblyVoltageVal');
+
+      if (vSlider) {
+        vSlider.oninput = (e) => {
+          currentVoltage = parseFloat(e.target.value);
+          if (vVal) vVal.textContent = `${currentVoltage.toFixed(2)} V`;
+        };
+      }
+
+      const ctx = canvas.getContext ? canvas.getContext('2d') : null;
+      let phaseTime = 0;
+
+      const render = () => {
+        if (overlay.classList.contains('hidden')) return;
+        if (ctx) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          phaseTime += 0.05;
+          isSuccess = Math.abs(currentVoltage - 5.0) <= 0.2;
+
+          // Reference 5.0V Waveform (Gold)
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let x = 0; x < canvas.width; x++) {
+            const y = 140 + Math.sin(x * 0.04 + phaseTime) * (5.0 * 12);
+            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          // Player Bus Waveform
+          ctx.strokeStyle = isSuccess ? '#10b981' : '#ec4899';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          for (let x = 0; x < canvas.width; x++) {
+            const y = 140 + Math.sin(x * 0.04 + phaseTime) * (currentVoltage * 12);
+            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          if (readout) {
+            readout.textContent = `BUS VOLTAGE: ${currentVoltage.toFixed(2)}V (TARGET: 5.00V ± 0.20V) // ${isSuccess ? 'BUS REGULATED' : 'MISMATCH'}`;
+            readout.style.color = isSuccess ? '#10b981' : '#ec4899';
+          }
+          if (btnSubmit) {
+            btnSubmit.disabled = !isSuccess;
+          }
+        }
+
+        animId = requestAnimationFrame(render);
+      };
+      animId = requestAnimationFrame(render);
+
+      btnSubmit.onclick = () => {
+        if (isSuccess || this.verifyElectricalWaveform(currentVoltage)) {
+          closeOverlay();
+          this.completeAssemblyStep(key, taskIndex);
+        } else {
+          if (window.showToast) window.showToast('Bus voltage out of regulation! Tune to 5.00V ± 0.20V.', 'warning');
+        }
+      };
+
+    } else if (this.currentDept === 'net') {
+      // --- Network: RF Carrier Phase Lock (+/- 5 deg) ---
+      if (badge) badge.textContent = 'TELECOM RF CARRIER SYNCHRONIZATION';
+      if (title) title.textContent = taskIndex === 1 ? 'HGA Ku-Band Carrier Phase Lock' : 'SI-C&DH Fiber Optical Phase Alignment';
+      if (desc) desc.textContent = 'Tune the RF phase shifter to lock carrier within ±5° phase delta.';
+
+      if (controls) {
+        controls.innerHTML = `
+          <div class="minigame-slider-row">
+            <label for="sliderAssemblyPhase">PHASE SHIFTER:</label>
+            <input type="range" id="sliderAssemblyPhase" min="0" max="360" step="1" value="45">
+            <span class="minigame-slider-val" id="assemblyPhaseVal">45°</span>
+          </div>
+        `;
+      }
+
+      let currentPhase = 45;
+      const pSlider = document.getElementById('sliderAssemblyPhase');
+      const pVal = document.getElementById('assemblyPhaseVal');
+
+      if (pSlider) {
+        pSlider.oninput = (e) => {
+          currentPhase = parseInt(e.target.value, 10);
+          if (pVal) pVal.textContent = `${currentPhase}°`;
+        };
+      }
+
+      const ctx = canvas.getContext ? canvas.getContext('2d') : null;
+
+      const render = () => {
+        if (overlay.classList.contains('hidden')) return;
+        if (ctx) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          const norm = Math.abs(currentPhase) % 360;
+          isSuccess = norm <= 5 || norm >= 355;
+
+          // Lissajous Phase Ellipse
+          ctx.strokeStyle = isSuccess ? '#10b981' : '#06b6d4';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          const radPhase = (currentPhase * Math.PI) / 180;
+          for (let i = 0; i <= 200; i++) {
+            const theta = (i / 200) * Math.PI * 2;
+            const x = 240 + Math.sin(theta) * 100;
+            const y = 140 + Math.sin(theta + radPhase) * 75;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          if (readout) {
+            readout.textContent = `PHASE OFFSET: ${currentPhase}° (LOCK: 0° ± 5°) // ${isSuccess ? 'CARRIER PHASE LOCKED' : 'SEARCHING CARRIER...'}`;
+            readout.style.color = isSuccess ? '#10b981' : '#06b6d4';
+          }
+          if (btnSubmit) {
+            btnSubmit.disabled = !isSuccess;
+          }
+        }
+
+        animId = requestAnimationFrame(render);
+      };
+      animId = requestAnimationFrame(render);
+
+      btnSubmit.onclick = () => {
+        if (isSuccess || this.verifyPhaseSync(currentPhase)) {
+          closeOverlay();
+          this.completeAssemblyStep(key, taskIndex);
+        } else {
+          if (window.showToast) window.showToast('Carrier phase unlock! Tune within ±5°.', 'warning');
+        }
+      };
+    }
+  }
+
   checkDepartmentReadiness() {
-    const t1 = this.assembledStages[`${this.currentDept}_task1`];
-    const t2 = this.assembledStages[`${this.currentDept}_task2`];
+    const allStages = [
+      'mech_task1', 'mech_task2',
+      'elec_task1', 'elec_task2',
+      'net_task1', 'net_task2'
+    ];
+    const allReady = allStages.every(k => !!this.assembledStages[k]);
 
     const btnLaunch = document.getElementById('btnAssemblyLaunch');
-    if (t1 && t2) {
-      if (btnLaunch) {
+    if (btnLaunch) {
+      if (allReady) {
         btnLaunch.disabled = false;
+        btnLaunch.classList.remove('disabled');
         btnLaunch.classList.add('ready');
-      }
-      if (window.showToast) {
-        window.showToast('🚀 ALL SUBSYSTEMS CERTIFIED! STS-61 MISSION READY FOR LAUNCH!', '✨');
+        if (window.showToast) {
+          window.showToast('🚀 ALL 6 SUBSYSTEMS CERTIFIED! STS-61 MISSION READY FOR LAUNCH!', '✨');
+        }
+      } else {
+        btnLaunch.disabled = true;
+        btnLaunch.classList.remove('ready');
       }
     }
+    return allReady;
   }
 
   triggerMissionLaunch() {
@@ -693,14 +1014,44 @@ class Assembly3D {
     const dataEl = document.getElementById('telemDataVal');
     const budgetEl = document.getElementById('telemBudgetVal');
 
-    const totalBudget = window.nasaBudget || 150000;
+    const baseline = {
+      mass: 10800,
+      power: 1850,
+      dataRate: 0.0,
+      budgetLimit: 150000
+    };
 
-    const hasAnyAssembly = Object.values(this.assembledStages).some(v => !!v);
+    const stages = {
+      mech_task1: { massDelta: 110, powerDelta: 0, dataDelta: 0.0, cost: 45000 },
+      mech_task2: { massDelta: 150, powerDelta: 450, dataDelta: 0.0, cost: 38000 },
+      elec_task1: { massDelta: 25, powerDelta: 80, dataDelta: 0.0, cost: 32000 },
+      elec_task2: { massDelta: 15, powerDelta: 20, dataDelta: 0.0, cost: 45000 },
+      net_task1:  { massDelta: 8, powerDelta: 0, dataDelta: 0.5, cost: 8500 },
+      net_task2:  { massDelta: 2, powerDelta: 0, dataDelta: 0.5, cost: 5000 }
+    };
 
-    if (massEl) massEl.textContent = hasAnyAssembly ? '11,110 kg' : '--';
-    if (powerEl) powerEl.textContent = hasAnyAssembly ? '+2,400W' : '--';
-    if (dataEl) dataEl.textContent = hasAnyAssembly ? '1.0 Mbps' : '--';
-    if (budgetEl) budgetEl.textContent = hasAnyAssembly ? `$${totalBudget.toLocaleString()}` : '--';
+    let mass = baseline.mass;
+    let power = baseline.power;
+    let dataRate = baseline.dataRate;
+
+    const completed = Object.keys(this.assembledStages).filter(k => !!this.assembledStages[k]);
+    for (const key of completed) {
+      if (stages[key]) {
+        mass += stages[key].massDelta;
+        power += stages[key].powerDelta;
+        dataRate += stages[key].dataDelta;
+      }
+    }
+
+    const currentBudget = (typeof window.gameState !== 'undefined' && typeof window.gameState.budget === 'number')
+      ? window.gameState.budget
+      : (window.nasaBudget || 150000);
+    const expenditure = Math.max(0, baseline.budgetLimit - currentBudget);
+
+    if (massEl) massEl.textContent = `${mass.toLocaleString()} kg`;
+    if (powerEl) powerEl.textContent = `+${power.toLocaleString()}W`;
+    if (dataEl) dataEl.textContent = `${dataRate.toFixed(1)} Mbps`;
+    if (budgetEl) budgetEl.textContent = `$${expenditure.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   }
 
   // =========================================================================

@@ -353,29 +353,40 @@ class NetworkWorkbench3D {
   // BENCH SURFACE & LAB PROPS
   // -------------------------------------------------------------------------
   createBenchSurface() {
-    // 1. Heavy Anti-Static Telecom Desk Mat
-    const matCanvas = document.createElement('canvas');
-    matCanvas.width = 512;
-    matCanvas.height = 512;
-    const mctx = matCanvas.getContext('2d');
-    mctx.fillStyle = '#061325';
-    mctx.fillRect(0, 0, 512, 512);
-
-    // RF Shielding Turquoise Grid
-    mctx.strokeStyle = 'rgba(16, 185, 129, 0.22)';
-    mctx.lineWidth = 1.5;
-    for (let i = 0; i <= 512; i += 32) {
-      mctx.beginPath(); mctx.moveTo(i, 0); mctx.lineTo(i, 512); mctx.stroke();
-      mctx.beginPath(); mctx.moveTo(0, i); mctx.lineTo(512, i); mctx.stroke();
+    // 1. Heavy Anti-Static Telecom Desk Mat with genuine Work-bech-mat.jpeg
+    let matTex = null;
+    if (typeof THREE.TextureLoader !== 'undefined') {
+      try {
+        const texLoader = new THREE.TextureLoader();
+        matTex = texLoader.load('assets/images/Work-bech-mat.jpeg');
+      } catch (e) {
+        console.warn('NetworkWorkbench3D: Mat texture load notice:', e);
+      }
     }
+    if (!matTex) {
+      const matCanvas = document.createElement('canvas');
+      matCanvas.width = 512;
+      matCanvas.height = 512;
+      const mctx = matCanvas.getContext('2d');
+      mctx.fillStyle = '#061325';
+      mctx.fillRect(0, 0, 512, 512);
 
-    // NASA GSFC Telecom Markings
-    mctx.fillStyle = 'rgba(52, 211, 153, 0.7)';
-    mctx.font = 'bold 15px "Tektur", monospace';
-    mctx.fillText('GSFC // TELECOM & RF FLIGHT BENCH [DESK 03]', 20, 36);
-    mctx.fillText('ESD SHIELDED // 50-OHM COAXIAL MATCHING', 20, 490);
+      // RF Shielding Turquoise Grid
+      mctx.strokeStyle = 'rgba(16, 185, 129, 0.22)';
+      mctx.lineWidth = 1.5;
+      for (let i = 0; i <= 512; i += 32) {
+        mctx.beginPath(); mctx.moveTo(i, 0); mctx.lineTo(i, 512); mctx.stroke();
+        mctx.beginPath(); mctx.moveTo(0, i); mctx.lineTo(512, i); mctx.stroke();
+      }
 
-    const matTex = new THREE.CanvasTexture(matCanvas);
+      // NASA GSFC Telecom Markings
+      mctx.fillStyle = 'rgba(52, 211, 153, 0.7)';
+      mctx.font = 'bold 15px "Tektur", monospace';
+      mctx.fillText('GSFC // TELECOM & RF FLIGHT BENCH [DESK 03]', 20, 36);
+      mctx.fillText('ESD SHIELDED // 50-OHM COAXIAL MATCHING', 20, 490);
+
+      matTex = new THREE.CanvasTexture(matCanvas);
+    }
     const matGeo = new THREE.BoxGeometry(4.2, 0.04, 2.8);
     const matMat = new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.45, metalness: 0.2 });
     const matMesh = new THREE.Mesh(matGeo, matMat);

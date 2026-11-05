@@ -423,7 +423,26 @@ class ElectronicsWorkbench3D {
   createStaticLabProps() {
     // 1. Dark ESD Workbench Surface
     const benchGeo = new THREE.PlaneGeometry(16, 12);
-    const benchMat = new THREE.MeshStandardMaterial({ color: 0x0a0c12, roughness: 0.85, metalness: 0.2 });
+    let benchTex = null;
+    if (typeof THREE.TextureLoader !== 'undefined') {
+      try {
+        const texLoader = new THREE.TextureLoader();
+        benchTex = texLoader.load('assets/images/Work-bech-mat.jpeg');
+        if (benchTex && typeof THREE.RepeatWrapping !== 'undefined') {
+          benchTex.wrapS = THREE.RepeatWrapping;
+          benchTex.wrapT = THREE.RepeatWrapping;
+          if (benchTex.repeat && benchTex.repeat.set) benchTex.repeat.set(2, 2);
+        }
+      } catch (e) {
+        console.warn('ElectronicsWorkbench3D: Mat texture load notice:', e);
+      }
+    }
+    const benchMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: benchTex,
+      roughness: 0.85,
+      metalness: 0.2
+    });
     const benchMesh = new THREE.Mesh(benchGeo, benchMat);
     benchMesh.rotation.x = -Math.PI / 2;
     benchMesh.position.y = -0.01;

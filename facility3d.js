@@ -71,6 +71,7 @@ class FacilityFPSRoom {
 
     this.isLocked = false;
     this.isRunning = false;
+    this.isPaused = false;
     this.lastTime = performance.now();
     this.bobTimer = 0;
     this.animationFrameId = null;
@@ -2460,6 +2461,10 @@ class FacilityFPSRoom {
 
     const loop = (time) => {
       if (!this.isRunning) return;
+      if (this.isPaused) {
+        this.animationFrameId = requestAnimationFrame(loop);
+        return;
+      }
 
       const delta = Math.min((time - this.lastTime) / 1000, 0.1); // Clamp delta to prevent tunneling
       this.lastTime = time;
@@ -2559,6 +2564,33 @@ class FacilityFPSRoom {
     if (document.pointerLockElement === this.renderer?.domElement) {
       document.exitPointerLock();
     }
+  }
+
+  pauseSpatialAudio() {
+    try {
+      const now = this.audioListener?.context?.currentTime || 0;
+      if (this.spatialAudioHubbleGain) this.spatialAudioHubbleGain.gain.setValueAtTime(0.00001, now);
+      if (this.spatialAudioDesk01Gain) this.spatialAudioDesk01Gain.gain.setValueAtTime(0.00001, now);
+      if (this.spatialAudioDesk02Gain) this.spatialAudioDesk02Gain.gain.setValueAtTime(0.00001, now);
+      if (this.spatialAudioDesk03Gain) this.spatialAudioDesk03Gain.gain.setValueAtTime(0.00001, now);
+    } catch (e) {}
+  }
+
+  resumeSpatialAudio() {
+    try {
+      this.updateSpatialAudioGains();
+    } catch (e) {}
+  }
+
+  pause() {
+    this.isPaused = true;
+    this.pauseSpatialAudio();
+  }
+
+  resume() {
+    this.isPaused = false;
+    this.resumeSpatialAudio();
+    this.lastTime = performance.now();
   }
 
   createNorthWallScienceTelemetryScreen() {

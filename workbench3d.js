@@ -374,10 +374,25 @@ class Workbench3D {
   // 3D PROCEDURAL MODELS
   // -------------------------------------------------------------
   createWorkbenchSurface() {
-    // ESD Dark Anti-Static Table
+    // ESD Anti-Static Table with genuine Work-bech-mat texture
     const tableGeo = new THREE.PlaneGeometry(16, 12);
+    let tableTex = null;
+    if (typeof THREE.TextureLoader !== 'undefined') {
+      try {
+        const texLoader = new THREE.TextureLoader();
+        tableTex = texLoader.load('assets/images/Work-bech-mat.jpeg');
+        if (tableTex && typeof THREE.RepeatWrapping !== 'undefined') {
+          tableTex.wrapS = THREE.RepeatWrapping;
+          tableTex.wrapT = THREE.RepeatWrapping;
+          if (tableTex.repeat && tableTex.repeat.set) tableTex.repeat.set(2, 2);
+        }
+      } catch (e) {
+        console.warn('Workbench3D: Mat texture load notice:', e);
+      }
+    }
     const tableMat = new THREE.MeshStandardMaterial({
-      color: 0x0f141c,
+      color: 0xffffff,
+      map: tableTex,
       roughness: 0.85,
       metalness: 0.2
     });
@@ -1075,35 +1090,42 @@ class Workbench3D {
     if (this.currentStep === 1) {
       stepHeading = 'Extraction & Tool Setup';
       const unboltedCount = this.bolts.filter(b => b.unbolted).length;
-      stepLines = `
-        <div class="step-instruction-line">• Press [P] to Equip the PGT Tool</div>
-        <div class="step-instruction-line">• Set Mode : [ Reverse | Unbolt ]</div>
-        <div class="step-instruction-line">• Click & Hold corner bolts to spin them out <span class="step-count-badge">[ ${unboltedCount}/4 ]</span></div>
-      `;
-      if (unboltedCount === 4) {
-        stepLines += `<div class="step-instruction-line" style="color: #10b981; font-weight: 700; margin-top: 6px;">✓ All 4 bolts removed! Click Damaged Gyro to drop into Scrap Bin.</div>`;
+      let activePrompt = '';
+      if (!this.toolEquipped || this.activeTool !== 'pgt') {
+        activePrompt = 'Press [P] to Equip the PGT Tool';
+      } else if (this.toolMode !== 'reverse') {
+        activePrompt = 'Set Mode to [ Reverse | Unbolt ]';
+      } else if (unboltedCount < 4) {
+        activePrompt = `Click & Hold corner bolts to spin them out [ ${unboltedCount}/4 ]`;
+      } else {
+        activePrompt = 'Extract damaged Gyro Canister into Scrap Bin';
       }
+      stepLines = `<div class="step-instruction-line active-micro-step">• ${activePrompt}</div>`;
     } else if (this.currentStep === 2) {
       stepHeading = 'Alignment Guide Pin Phase';
       const pinsCount = this.guidePinsInstalled.filter(p => p).length;
-      stepLines = `
-        <div class="step-instruction-line">• Press [A] to Equip Alignment Guide Pins</div>
-        <div class="step-instruction-line">• Click opposite diagonal bolt holes <span class="step-count-badge">[ ${pinsCount}/2 ]</span></div>
-        <div class="step-instruction-line" style="color: #fba505; margin-top: 4px;">• Pins required to prevent electronic connector pin damage!</div>
-      `;
+      let activePrompt = '';
+      if (pinsCount < 2) {
+        activePrompt = `Mount Alignment Guide Pins [ ${pinsCount}/2 ]`;
+      } else {
+        activePrompt = 'Mount replacement RSU-02 Gyro Canister';
+      }
+      stepLines = `<div class="step-instruction-line active-micro-step">• ${activePrompt}</div>`;
     } else if (this.currentStep === 3) {
       stepHeading = 'Mounting & Torque Locking';
       if (!this.newGyroMounted) {
-        stepLines = `
-          <div class="step-instruction-line">• Drag or click Pristine Gyro Canister onto guide pins to mate into port</div>
-        `;
+        stepLines = `<div class="step-instruction-line active-micro-step">• Drag or click Pristine Gyro Canister onto guide pins to mate into port</div>`;
       } else {
         const torquedCount = this.bolts.filter(b => b.torqued).length;
-        stepLines = `
-          <div class="step-instruction-line">• Press [P] to Equip PGT & Set Mode to [ Forward | Torque ]</div>
-          <div class="step-instruction-line">• Hold [SPACE] or Click Bolt & release in green target zone (30 N·m)</div>
-          <div class="step-instruction-line">• Torqued Fasteners : <span class="step-count-badge">[ ${torquedCount}/4 ]</span></div>
-        `;
+        let activePrompt = '';
+        if (!this.toolEquipped || this.toolMode !== 'forward') {
+          activePrompt = 'Set Mode to [ Forward | Fasten ] & torque bolts to 14.5 N·m';
+        } else if (torquedCount < 4) {
+          activePrompt = `Hold [SPACE] or Click Bolt & release in green target zone (30 N·m) [ ${torquedCount}/4 ]`;
+        } else {
+          activePrompt = 'Subsystem Certified';
+        }
+        stepLines = `<div class="step-instruction-line active-micro-step">• ${activePrompt}</div>`;
       }
     }
 

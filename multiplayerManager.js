@@ -284,6 +284,16 @@ class MultiplayerManager {
     });
   }
 
+  // Phase 02: Sync Hubble Assembly Department Claiming & Concurrency Lock
+  syncAssemblyClaim(dept, isClaimed = true) {
+    this.broadcastSync('SYNC_ASSEMBLY_CLAIM', {
+      dept: dept,
+      isClaimed: !!isClaimed,
+      playerName: this.localPlayerName,
+      claimedBy: this.localPlayerName
+    });
+  }
+
   // Sync Task Completion
   syncTaskCompletion(taskId, dept) {
     this.broadcastSync('SYNC_TASK_COMPLETED', {
