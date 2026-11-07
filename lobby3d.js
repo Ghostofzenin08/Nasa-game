@@ -168,15 +168,15 @@ class LobbyFPSRoom {
         x: 4.85,
         y: 1.15,
         z: 12.0,
-        maxDist: 3.5,
-        label: 'FACILITY REGISTRATION & KEYCARD DISPENSER [E]'
+        maxDist: 2.2,
+        label: '[E] Register at Reception Terminal'
       },
       keycard_scanner: {
         x: 3.3,
         y: 1.15,
         z: 7.3,
-        maxDist: 3.0,
-        label: 'SECURITY KEYCARD SCANNER // SCAN BADGE [E]'
+        maxDist: 2.2,
+        label: '[E] Scan Keycard to Access Cleanroom'
       }
     };
     this.activeInteractable = null;
@@ -1054,23 +1054,26 @@ class LobbyFPSRoom {
     this.props.slidingDoor = group;
   }
 
+  // --- Terminal Status LED Control (0x00FF88 Green / 0xFF2222 Red) ---
+  setTerminalLedColor(hex) {
+    if (this.terminalLedMat) {
+      this.terminalLedMat.color.setHex(hex);
+      this.terminalLedMat.emissive.setHex(hex);
+    }
+    this.terminalLedColor = hex;
+  }
+
   // --- Door Animation Controls ---
   openDoors() {
     this.doorState = 'opening';
     this.doorOpen = true;
-    if (this.terminalLedMat) {
-      this.terminalLedMat.color.setHex(0x10b981); // Green authorized
-      this.terminalLedMat.emissive.setHex(0x10b981);
-    }
+    this.setTerminalLedColor(0x00FF88); // Green authorized per M2 spec
   }
 
   closeDoors() {
     this.doorState = 'closing';
     this.doorOpen = false;
-    if (this.terminalLedMat) {
-      this.terminalLedMat.color.setHex(0xef4444); // Red locked
-      this.terminalLedMat.emissive.setHex(0xef4444);
-    }
+    this.setTerminalLedColor(0xFF2222); // Red locked per M2 spec
   }
 
   toggleDoors() {
@@ -1168,6 +1171,18 @@ class LobbyFPSRoom {
 
   handleInteractKey() {
     if (!this.activeInteractable) return;
+    const type = this.activeInteractable.type;
+
+    if (type === 'monitor_lobby') {
+      if (typeof window !== 'undefined' && typeof window.openLobbyRegistrationModal === 'function') {
+        window.openLobbyRegistrationModal();
+      }
+    } else if (type === 'keycard_scanner') {
+      if (typeof window !== 'undefined' && typeof window.verifyKeycardAccess === 'function') {
+        window.verifyKeycardAccess();
+      }
+    }
+
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('lobbyInteract', {
         detail: {
@@ -1288,7 +1303,7 @@ class LobbyFPSRoom {
     this.activeInteractable = closest;
     if (typeof document !== 'undefined') {
       const promptEl = document.getElementById('facilityInteractPrompt') || document.getElementById('lobbyInteractPrompt');
-      const labelEl = document.getElementById('facilityInteractLabel') || document.getElementById('lobbyInteractLabel');
+      const labelEl = document.getElementById('facilityInteractLabel') || document.getElementById('lobbyInteractLabel') || document.getElementById('interactionPromptLabel');
       if (promptEl && labelEl) {
         if (closest) {
           promptEl.style.display = 'block';

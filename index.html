@@ -24,10 +24,10 @@
   </script>
   <script src="assets/js/STLLoader.js"></script>
   <!-- Embedded Real NASA Hubble GLB Data (Ensures 100% original textures load even without network) -->
-  <script src="assets/js/hubbleGlbData.js?v=5.6"></script>
+  <script src="assets/js/hubbleGlbData.js?v=5.7"></script>
   <!-- Embedded ReadyPlayerMe 3D Character Avatar Data (Zero-latency instant spawn on both Firebase & Vercel) -->
-  <script src="assets/js/avatarGlbData.js?v=5.6"></script>
-  <link rel="stylesheet" href="style.css?v=5.6">
+  <script src="assets/js/avatarGlbData.js?v=5.7"></script>
+  <link rel="stylesheet" href="style.css?v=5.7">
 </head>
 <body>
 
@@ -609,6 +609,14 @@
           <button class="frame-dept-pill" id="pillFrameElec" title="Switch to Desk 02 Electrical Frame">DESK 02: ELEC <span class="pill-count" id="pillCountElec">[0/5]</span></button>
           <button class="frame-dept-pill" id="pillFrameNet" title="Switch to Desk 03 Network Frame">DESK 03: NET <span class="pill-count" id="pillCountNet">[0/5]</span></button>
         </div>
+        <!-- Phase 3 Keycard Inventory Badge -->
+        <div class="hud-keycard-badge hidden" id="hudKeycardBadge" title="NASA GSFC Security Access Keycard (STS-61 Cleanroom Authorized)">
+          <img src="assets/images/key-card.png" alt="Security Keycard" class="keycard-badge-img">
+          <div class="keycard-badge-meta">
+            <span class="keycard-badge-title">ACCESS KEYCARD</span>
+            <span class="keycard-badge-status" id="hudKeycardBadgeStatus">AUTHORIZED [STS-61]</span>
+          </div>
+        </div>
         <div class="player-frame-slots" id="playerFrameSlots">
           <!-- Dynamically populated only when tools are equipped -->
         </div>
@@ -671,6 +679,11 @@
           <div class="calm-alert-msg" id="calmAlertMsg">Please check in at the Computer Terminal first.</div>
         </div>
       </div>
+
+      <!-- Dedicated Security / Keycard HUD Banner -->
+      <div id="hudSecurityBanner" class="hud-security-banner hidden" aria-live="assertive">
+        ACCESS VERIFICATION
+      </div>
       <!-- HUD Science Camera Optical PiP Card (Option A: Visual Telemetry) -->
       <div class="hud-science-cam-card hidden" id="hudScienceCamCard" style="display: none !important;">
         <div class="science-cam-header">
@@ -714,6 +727,83 @@
       </div>
     </div>
   </section>
+
+  <!-- =========================================================================
+       MODAL 0: LOBBY RECEPTION REGISTRATION & KEYCARD DISPENSER (East Desk)
+       ========================================================================= -->
+  <div id="modalLobbyRegistration" class="facility-modal-backdrop hidden" aria-hidden="true">
+    <div class="facility-modal-window modal-registration">
+      <div class="modal-header">
+        <div class="modal-badge-title">
+          <span class="modal-dot active"></span>
+          <span>NASA GSFC // CLEANROOM SECURITY REGISTRATION</span>
+        </div>
+        <button class="modal-close-btn" id="btnCloseLobbyRegistrationModal" aria-label="Close Registration Modal">&times;</button>
+      </div>
+
+      <div class="modal-content registration-modal-content">
+        <div class="registration-layout">
+          <!-- Left Column: Form Details -->
+          <div class="registration-form-col">
+            <div class="reg-intro-banner">
+              <span class="reg-facility-code">BUILDING 29 COMPLEX // HIGH BAY ACCESS TERMINAL</span>
+              <p class="reg-intro-text">Identify operator credentials and verify assignment department to authorize STS-61 cleanroom entry.</p>
+            </div>
+
+            <form id="formLobbyRegistration" onsubmit="return false;">
+              <div class="form-group">
+                <label for="regOperatorCallsign">OPERATOR CALLSIGN / IDENTIFIER</label>
+                <input type="text" id="regOperatorCallsign" class="sheet-input" placeholder="e.g. Commander_404" required maxlength="32">
+                <span class="field-hint">Synchronized with GSFC Flight Operations &amp; Firebase Auth</span>
+              </div>
+
+              <div class="form-group">
+                <label for="regDepartmentSelect">ASSIGNED DEPARTMENT</label>
+                <select id="regDepartmentSelect" class="sheet-select">
+                  <option value="mechanical">Desk 01: Mechanical &amp; Thermal (RSU-02 / SADM)</option>
+                  <option value="electronic" selected>Desk 02: Electrical &amp; Avionics (DF-224 / FGS)</option>
+                  <option value="network">Desk 03: Network &amp; RF Telemetry (HGA / Fiber)</option>
+                </select>
+                <span class="field-hint">Primary cleanroom workstation assignment</span>
+              </div>
+
+              <div class="form-group">
+                <label>MISSION CLEARANCE LEVEL</label>
+                <div class="clearance-badge-box" id="regClearanceLevel">
+                  <span class="clearance-level-tag">LEVEL 4</span>
+                  <span class="clearance-level-desc">STS-61 Mission Ground Prep // High Bay Payload Airlock</span>
+                </div>
+              </div>
+
+              <div class="reg-action-wrap">
+                <button type="button" class="btn-authorize-keycard" id="btnAuthorizeIssueKeycard">
+                  <span class="auth-icon">🛡️</span>
+                  <span>AUTHORIZE &amp; ISSUE ACCESS KEYCARD</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Right Column: Live Keycard Preview -->
+          <div class="registration-card-preview-col">
+            <div class="preview-badge-header">CREDENTIAL SPECIFICATION PREVIEW</div>
+            <div class="keycard-render-frame" id="regKeycardPreview">
+              <img src="assets/images/key-card.png" alt="GSFC Security Keycard" class="reg-preview-img">
+              <div class="keycard-overlay-data">
+                <div class="overlay-callsign" id="previewCallsign">CALLSIGN: --</div>
+                <div class="overlay-dept" id="previewDept">DEPT: ELECTRONIC</div>
+                <div class="overlay-clearance">STATUS: PENDING ISSUE</div>
+              </div>
+            </div>
+            <div class="reg-security-notice">
+              <span class="sec-dot">●</span>
+              <span>RFID RFID-ISO14443A + REINERSCT SMART ENCRYPTION</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- =========================================================================
        MODAL 1: COMPUTER CHECK-IN (Digital Session Sheet on Desk 01)
@@ -2330,16 +2420,16 @@
   </div>
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  <script src="multiplayerManager.js?v=5.6"></script>
-  <script src="voiceManager.js?v=5.6"></script>
-  <script src="facility3d.js?v=5.6"></script>
-  <script src="workbench3d.js?v=5.6"></script>
-  <script src="sadm3d.js?v=5.6"></script>
-  <script src="electronicsWorkbench3d.js?v=5.6"></script>
-  <script src="networkWorkbench3d.js?v=5.6"></script>
-  <script src="assembly3d.js?v=5.6"></script>
-  <script src="authManager.js?v=5.6"></script>
-  <script src="lobby3d.js?v=5.6"></script>
-  <script src="script.js?v=5.6"></script>
+  <script src="multiplayerManager.js?v=5.7"></script>
+  <script src="voiceManager.js?v=5.7"></script>
+  <script src="facility3d.js?v=5.7"></script>
+  <script src="workbench3d.js?v=5.7"></script>
+  <script src="sadm3d.js?v=5.7"></script>
+  <script src="electronicsWorkbench3d.js?v=5.7"></script>
+  <script src="networkWorkbench3d.js?v=5.7"></script>
+  <script src="assembly3d.js?v=5.7"></script>
+  <script src="authManager.js?v=5.7"></script>
+  <script src="lobby3d.js?v=5.7"></script>
+  <script src="script.js?v=5.7"></script>
 </body>
 </html>

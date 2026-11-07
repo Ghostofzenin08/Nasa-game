@@ -303,6 +303,20 @@ class MultiplayerManager {
     });
   }
 
+  // Phase 03 M2: Sync Keycard Registration & Credential Issuance
+  syncKeycardRegistration(registrationData = {}) {
+    const payload = {
+      playerName: this.localPlayerName,
+      callsign: registrationData.callsign || this.localPlayerName,
+      department: registrationData.department || 'electronic',
+      clearance: registrationData.clearance || 'STS-61 Mission Ground Prep',
+      hasKeycard: true,
+      timestamp: Date.now()
+    };
+    this.broadcastSync('SYNC_KEYCARD_REGISTRATION', payload);
+    return payload;
+  }
+
   // Leave Room
   leaveRoom() {
     if (this.socket && this.isInRoom) {

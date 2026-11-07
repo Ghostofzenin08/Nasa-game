@@ -7716,3 +7716,289 @@ html, body {
   cursor: not-allowed;
 }
 
+/* =========================================================================
+   PHASE 3 - MILESTONE M2: REGISTRATION MODAL & KEYCARD AUTH SYSTEM STYLING
+   ========================================================================= */
+
+.modal-registration {
+  max-width: 840px;
+  width: 95%;
+  background: #0b1329;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(14, 165, 233, 0.15);
+}
+
+.registration-modal-content {
+  padding: 20px;
+}
+
+.registration-layout {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 768px) {
+  .registration-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.reg-intro-banner {
+  background: rgba(14, 165, 233, 0.08);
+  border-left: 3px solid #0284c7;
+  padding: 10px 14px;
+  border-radius: 4px;
+  margin-bottom: 16px;
+}
+
+.reg-facility-code {
+  display: block;
+  font-family: 'Tektur', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: #38bdf8;
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+}
+
+.reg-intro-text {
+  font-size: 12px;
+  color: #cbd5e1;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.clearance-badge-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 6px;
+  padding: 8px 12px;
+}
+
+.clearance-level-tag {
+  background: #0284c7;
+  color: #ffffff;
+  font-family: 'Tektur', monospace;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+}
+
+.clearance-level-desc {
+  font-size: 11px;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.reg-action-wrap {
+  margin-top: 20px;
+}
+
+.btn-authorize-keycard {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 20px;
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  color: #ffffff;
+  border: 1px solid #38bdf8;
+  border-radius: 6px;
+  font-family: 'Tektur', monospace;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
+}
+
+.btn-authorize-keycard:hover {
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+  box-shadow: 0 6px 20px rgba(14, 165, 233, 0.5);
+  transform: translateY(-1px);
+}
+
+.btn-authorize-keycard:active {
+  transform: translateY(0);
+}
+
+.btn-authorize-keycard .auth-icon {
+  font-size: 16px;
+}
+
+/* Keycard Preview Column */
+.registration-card-preview-col {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.preview-badge-header {
+  font-family: 'Tektur', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  letter-spacing: 0.5px;
+  margin-bottom: 12px;
+  text-transform: uppercase;
+}
+
+.keycard-render-frame {
+  position: relative;
+  width: 100%;
+  max-width: 320px;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5), 0 0 15px rgba(56, 189, 248, 0.2);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: #f8fafc;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.keycard-render-frame:hover {
+  transform: scale(1.02);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(16, 185, 129, 0.3);
+}
+
+.reg-preview-img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.keycard-overlay-data {
+  position: absolute;
+  top: 96px;
+  left: 88px;
+  font-family: 'Tektur', monospace;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #0f172a;
+  text-shadow: 0 0 2px rgba(255, 255, 255, 0.8);
+  pointer-events: none;
+}
+
+.overlay-callsign {
+  color: #0b3d91;
+  font-weight: 800;
+}
+
+.overlay-dept {
+  color: #0284c7;
+}
+
+.overlay-clearance {
+  color: #10b981;
+}
+
+.reg-security-notice {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Tektur', monospace;
+  font-size: 9px;
+  font-weight: 600;
+  color: #64748b;
+  letter-spacing: 0.5px;
+}
+
+.reg-security-notice .sec-dot {
+  color: #10b981;
+  font-size: 8px;
+}
+
+/* Keycard Inventory HUD Badge inside #playerInstrumentsFrame */
+.hud-keycard-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid #10b981;
+  border-radius: 6px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.25);
+  animation: keycardGlowPulse 3s infinite alternate;
+}
+
+@keyframes keycardGlowPulse {
+  0% { box-shadow: 0 0 8px rgba(16, 185, 129, 0.2); }
+  100% { box-shadow: 0 0 18px rgba(16, 185, 129, 0.5); }
+}
+
+.keycard-badge-img {
+  width: 42px;
+  height: auto;
+  border-radius: 3px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.keycard-badge-meta {
+  display: flex;
+  flex-direction: column;
+}
+
+.keycard-badge-title {
+  font-family: 'Tektur', monospace;
+  font-size: 9px;
+  font-weight: 800;
+  color: #38bdf8;
+  letter-spacing: 0.5px;
+}
+
+.keycard-badge-status {
+  font-family: 'Tektur', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: #10b981;
+  letter-spacing: 0.5px;
+}
+
+/* Security Terminal HUD Banner */
+.hud-security-banner {
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.95);
+  border: 2px solid #38bdf8;
+  border-radius: 8px;
+  padding: 12px 24px;
+  font-family: 'Tektur', monospace;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-align: center;
+  z-index: 999;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+  transition: opacity 0.3s ease;
+}
+
+.hud-security-banner.granted {
+  border-color: #00FF88;
+  color: #00FF88;
+  box-shadow: 0 0 25px rgba(0, 255, 136, 0.4);
+}
+
+.hud-security-banner.denied {
+  border-color: #FF2222;
+  color: #FF2222;
+  box-shadow: 0 0 25px rgba(255, 34, 34, 0.4);
+}
+
+

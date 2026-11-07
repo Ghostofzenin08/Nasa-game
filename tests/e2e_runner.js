@@ -17,6 +17,7 @@ const { runMarketplaceTests } = require('./tier1_marketplace.test');
 const { runAssemblyTests } = require('./tier1_assembly.test');
 const { runHudCheckinWorkbenchTests } = require('./tier1_hud_checkin_workbench.test');
 const { runLobbyRoomTests } = require('./tier1_lobby_room.test');
+const { runKeycardAuthTests } = require('./tier1_keycard_auth.test');
 const { runBoundaryTests } = require('./tier2_boundaries.test');
 const { runCrossFeatureTests } = require('./tier3_cross_feature.test');
 const { runMissionScenariosTests } = require('./tier4_mission_scenarios.test');
@@ -33,6 +34,7 @@ function runAllE2ETests() {
     runAssemblyTests,
     runHudCheckinWorkbenchTests,
     runLobbyRoomTests,
+    runKeycardAuthTests,
     runBoundaryTests,
     runCrossFeatureTests,
     runMissionScenariosTests
@@ -80,7 +82,7 @@ function runAllE2ETests() {
   console.log('--------------------------------------------------------------------------------');
 
   if (totalFailed === 0) {
-    console.log(`🚀 RESULT: ALL ${totalPassed} TESTS NOMINAL. FLIGHT CERTIFICATION PASSED (PHASE 02 + PHASE 03 M1).\n`);
+    console.log(`🚀 RESULT: ALL ${totalPassed} TESTS NOMINAL. FLIGHT CERTIFICATION PASSED (PHASE 02 + PHASE 03 M1 & M2).\n`);
     process.exit(0);
   } else {
     console.error(`💥 RESULT: ${totalFailed} TESTS FAILED. INVESTIGATION REQUIRED.\n`);

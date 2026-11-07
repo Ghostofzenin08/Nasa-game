@@ -213,6 +213,77 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (e) {}
   }
 
+  // --- Phase 3 M2: Keycard Sound Synthesizers (Web Audio API) ---
+  function playKeycardGrantedSound() {
+    if (isAudioMuted) return;
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      // Note 1: 1200 Hz
+      const osc1 = ctx.createOscillator();
+      const gain1 = ctx.createGain();
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(1200, now);
+      gain1.gain.setValueAtTime(0.0001, now);
+      gain1.gain.linearRampToValueAtTime(0.18, now + 0.01);
+      gain1.gain.exponentialRampToValueAtTime(0.0001, now + 0.10);
+      osc1.connect(gain1);
+      gain1.connect(ctx.destination);
+      osc1.start(now);
+      osc1.stop(now + 0.11);
+
+      // Note 2: 1600 Hz (ascending chime)
+      const osc2 = ctx.createOscillator();
+      const gain2 = ctx.createGain();
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(1600, now + 0.09);
+      gain2.gain.setValueAtTime(0.0001, now + 0.09);
+      gain2.gain.linearRampToValueAtTime(0.20, now + 0.10);
+      gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+      osc2.connect(gain2);
+      gain2.connect(ctx.destination);
+      osc2.start(now + 0.09);
+      osc2.stop(now + 0.29);
+    } catch (e) {}
+  }
+  window.playKeycardGrantedSound = playKeycardGrantedSound;
+
+  function playKeycardDeniedSound() {
+    if (isAudioMuted) return;
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      // Sawtooth buzzer burst 1: 220 Hz
+      const osc1 = ctx.createOscillator();
+      const gain1 = ctx.createGain();
+      osc1.type = 'sawtooth';
+      osc1.frequency.setValueAtTime(220, now);
+      gain1.gain.setValueAtTime(0.0001, now);
+      gain1.gain.linearRampToValueAtTime(0.22, now + 0.008);
+      gain1.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+      osc1.connect(gain1);
+      gain1.connect(ctx.destination);
+      osc1.start(now);
+      osc1.stop(now + 0.095);
+
+      // Sawtooth buzzer burst 2: 220 Hz after 60ms gap
+      const osc2 = ctx.createOscillator();
+      const gain2 = ctx.createGain();
+      osc2.type = 'sawtooth';
+      osc2.frequency.setValueAtTime(220, now + 0.15);
+      gain2.gain.setValueAtTime(0.0001, now + 0.15);
+      gain2.gain.linearRampToValueAtTime(0.22, now + 0.158);
+      gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+      osc2.connect(gain2);
+      gain2.connect(ctx.destination);
+      osc2.start(now + 0.15);
+      osc2.stop(now + 0.245);
+    } catch (e) {}
+  }
+  window.playKeycardDeniedSound = playKeycardDeniedSound;
+
   window.nasaAudio = {
     playCalmAlertSound,
     playInstrumentEquipped,
@@ -220,8 +291,29 @@ document.addEventListener('DOMContentLoaded', () => {
     playCheckoutStamp,
     playMissionAccomplished,
     playSuccessChime,
-    playQuindarTone
+    playQuindarTone,
+    playKeycardGrantedSound,
+    playKeycardDeniedSound
   };
+
+  function showKeycardHudBanner(message, isGranted) {
+    const bannerEl = document.getElementById('hudSecurityBanner');
+    if (bannerEl) {
+      bannerEl.textContent = message;
+      bannerEl.className = 'hud-security-banner ' + (isGranted ? 'granted' : 'denied');
+      bannerEl.classList.remove('hidden');
+      clearTimeout(bannerEl._timer);
+      bannerEl._timer = setTimeout(() => {
+        bannerEl.classList.add('hidden');
+      }, 4000);
+    }
+    if (typeof showCenterCalmAlert === 'function') {
+      const title = isGranted ? 'SECURITY ACCESS' : 'ACCESS RESTRICTED';
+      const icon = isGranted ? '🛡️' : '⛔';
+      showCenterCalmAlert(title, message, icon);
+    }
+  }
+  window.showKeycardHudBanner = showKeycardHudBanner;
 
   // --- Center Pointer Calm Alert Notification ---
   let calmAlertTimer = null;
@@ -609,8 +701,14 @@ document.addEventListener('DOMContentLoaded', () => {
     tdrssLinkEstablished: false,
     commTelemetryRun: false,
     fiberAttenuation: 0.018,
-    downlinkDataRate: 4.096
+    downlinkDataRate: 4.096,
+
+    // Phase 03 M2: Registration Desk & Keycard Auth State
+    hasKeycard: false,
+    keycardRegistered: false,
+    keycardRegistrationData: null
   };
+  window.gameState = gameState;
   window.getNasaGameState = () => gameState;
     window.isToolOperational = (toolId) => {
     if (!window.hasPurchasedTool(toolId)) return false;
@@ -732,6 +830,11 @@ document.addEventListener('DOMContentLoaded', () => {
     gameState.commTelemetryRun = false;
     gameState.fiberAttenuation = 0.018;
     gameState.downlinkDataRate = 4.096;
+
+    // Reset Keycard Authorization
+    gameState.hasKeycard = false;
+    gameState.keycardRegistered = false;
+    gameState.keycardRegistrationData = null;
 
     lastSavedFacilityPlayer = null;
     lastSavedWb3dState = null;
@@ -1398,7 +1501,10 @@ document.addEventListener('DOMContentLoaded', () => {
     debrief_net: document.getElementById('modalMissionAccomplishedNet'),
 
     // Hubble Subsystem Assembly & Integration Bay (Figma Node 427:2)
-    assembly: document.getElementById('modalHubbleAssembly')
+    assembly: document.getElementById('modalHubbleAssembly'),
+
+    // Phase 3 Lobby Reception Registration
+    lobby_registration: document.getElementById('modalLobbyRegistration')
   };
 
   let workbench3DInstance = null;
@@ -1645,6 +1751,244 @@ document.addEventListener('DOMContentLoaded', () => {
         m.setAttribute('aria-hidden', 'true');
       }
     });
+  }
+
+  // =========================================================================
+  // PHASE 3 - MILESTONE M2: REGISTRATION DESK & KEYCARD AUTH SYSTEM
+  // =========================================================================
+
+  function openLobbyRegistrationModal() {
+    playClick();
+    if (typeof document !== 'undefined' && document.pointerLockElement && typeof document.exitPointerLock === 'function') {
+      try { document.exitPointerLock(); } catch (e) {}
+    }
+    const activeRoom = facilityRoomInstance || (typeof window !== 'undefined' ? window.facilityRoomInstance : null);
+    if (activeRoom && activeRoom.isPaused !== undefined) {
+      activeRoom.isPaused = true;
+    }
+
+    const modal = document.getElementById('modalLobbyRegistration');
+    if (!modal) return;
+
+    // Prefill Callsign from authManager, gameState, or localStorage
+    const callsignInput = document.getElementById('regOperatorCallsign');
+    const previewCallsign = document.getElementById('previewCallsign');
+    const existingCallsign = (typeof window !== 'undefined' && window.authManager && window.authManager.operatorName) ||
+                             gameState.operatorName ||
+                             (typeof localStorage !== 'undefined' ? localStorage.getItem('nasa_operator_name') : null) ||
+                             'Astronaut_01';
+
+    if (callsignInput) {
+      callsignInput.value = existingCallsign;
+    }
+    if (previewCallsign) {
+      previewCallsign.textContent = `CALLSIGN: ${existingCallsign}`;
+    }
+
+    // Prefill Department selection
+    const deptSelect = document.getElementById('regDepartmentSelect');
+    const previewDept = document.getElementById('previewDept');
+    const activeDept = gameState.activeDept || 'electronic';
+    if (deptSelect) {
+      deptSelect.value = activeDept;
+    }
+    if (previewDept) {
+      previewDept.textContent = `DEPT: ${activeDept.toUpperCase()}`;
+    }
+
+    // Update live preview status
+    const previewClearance = document.querySelector('.overlay-clearance');
+    if (previewClearance) {
+      previewClearance.textContent = gameState.hasKeycard ? 'STATUS: AUTHORIZED' : 'STATUS: PENDING ISSUE';
+    }
+
+    modal.classList.remove('hidden');
+    modal.setAttribute('aria-hidden', 'false');
+  }
+  window.openLobbyRegistrationModal = openLobbyRegistrationModal;
+
+  function closeLobbyRegistrationModal() {
+    playClick();
+    const modal = document.getElementById('modalLobbyRegistration');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+    const activeRoom = facilityRoomInstance || (typeof window !== 'undefined' ? window.facilityRoomInstance : null);
+    if (activeRoom && activeRoom.isPaused !== undefined) {
+      activeRoom.isPaused = false;
+    }
+  }
+  window.closeLobbyRegistrationModal = closeLobbyRegistrationModal;
+
+  function authorizeAndIssueKeycard(customData = null) {
+    playClick();
+    const callsignInput = document.getElementById('regOperatorCallsign');
+    const deptSelect = document.getElementById('regDepartmentSelect');
+
+    const rawCallsign = (customData && customData.callsign) ||
+                        (callsignInput ? callsignInput.value.trim() : null) ||
+                        (typeof window !== 'undefined' && window.authManager && window.authManager.operatorName) ||
+                        gameState.operatorName ||
+                        'Astronaut_01';
+    const callsign = rawCallsign.trim() || 'Astronaut_01';
+
+    const department = (customData && customData.department) ||
+                       (deptSelect ? deptSelect.value : null) ||
+                       gameState.activeDept ||
+                       'electronic';
+
+    const clearance = (customData && customData.clearance) || 'STS-61 Mission Ground Prep';
+
+    // 1. Update Game State
+    gameState.keycardRegistered = true;
+    gameState.hasKeycard = true;
+    gameState.operatorName = callsign;
+    gameState.elecOperatorName = callsign;
+    gameState.netOperatorName = callsign;
+    gameState.activeDept = department;
+    gameState.keycardRegistrationData = {
+      callsign,
+      department,
+      clearance,
+      issuedAt: Date.now()
+    };
+
+    // 2. Sync with authManager & localStorage
+    if (typeof window !== 'undefined' && window.authManager) {
+      window.authManager.operatorName = callsign;
+      if (typeof window.authManager.updateAllNameDisplays === 'function') {
+        window.authManager.updateAllNameDisplays();
+      }
+    }
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('nasa_operator_name', callsign);
+      }
+    } catch (e) {}
+
+    // 3. Update HUD Instruments Frame & Keycard Badge
+    if (typeof updatePlayerFrameUI === 'function') {
+      updatePlayerFrameUI();
+    }
+    const hudBadge = document.getElementById('hudKeycardBadge');
+    if (hudBadge) {
+      hudBadge.classList.remove('hidden');
+      hudBadge.style.display = 'flex';
+      const statusText = document.getElementById('hudKeycardBadgeStatus');
+      if (statusText) statusText.textContent = 'AUTHORIZED [STS-61]';
+    }
+
+    // 4. Update preview card overlay status
+    const previewClearance = document.querySelector('.overlay-clearance');
+    if (previewClearance) {
+      previewClearance.textContent = 'STATUS: AUTHORIZED';
+    }
+
+    // 5. Play Audio Chime
+    if (typeof playKeycardGrantedSound === 'function') {
+      playKeycardGrantedSound();
+    } else if (typeof playSuccessChime === 'function') {
+      playSuccessChime();
+    }
+
+    // 6. Display HUD Notification
+    showKeycardHudBanner('FACILITY ACCESS KEYCARD ISSUED - PROCEED TO SOUTH-EAST AIRLOCK GATEWAY', true);
+
+    // 7. Broadcast Multiplayer Synchronization Packet
+    if (typeof window !== 'undefined' && window.multiplayerManager && typeof window.multiplayerManager.syncKeycardRegistration === 'function') {
+      window.multiplayerManager.syncKeycardRegistration(gameState.keycardRegistrationData);
+    }
+
+    // 8. Close Modal and Resume 3D Controls
+    setTimeout(() => {
+      closeLobbyRegistrationModal();
+    }, 300);
+
+    return gameState.keycardRegistrationData;
+  }
+  window.authorizeAndIssueKeycard = authorizeAndIssueKeycard;
+
+  function verifyKeycardAccess() {
+    const activeRoom = facilityRoomInstance || (typeof window !== 'undefined' ? window.facilityRoomInstance : null);
+
+    if (gameState.hasKeycard) {
+      // Access Granted
+      if (typeof playKeycardGrantedSound === 'function') {
+        playKeycardGrantedSound();
+      }
+      if (activeRoom && typeof activeRoom.setTerminalLedColor === 'function') {
+        activeRoom.setTerminalLedColor(0x00FF88);
+      }
+      showKeycardHudBanner('ACCESS GRANTED - AIRLOCK DOORS OPENING', true);
+      if (activeRoom && typeof activeRoom.openDoors === 'function') {
+        activeRoom.openDoors();
+      }
+      return true;
+    } else {
+      // Access Denied
+      if (typeof playKeycardDeniedSound === 'function') {
+        playKeycardDeniedSound();
+      }
+      if (activeRoom && typeof activeRoom.setTerminalLedColor === 'function') {
+        activeRoom.setTerminalLedColor(0xFF2222);
+      }
+      showKeycardHudBanner('ACCESS DENIED - KEYCARD REQUIRED. PLEASE REGISTER AT RECEPTION DESK', false);
+      return false;
+    }
+  }
+  window.verifyKeycardAccess = verifyKeycardAccess;
+
+  // Wire Modal DOM Events
+  const btnCloseLobbyRegistrationModal = document.getElementById('btnCloseLobbyRegistrationModal');
+  if (btnCloseLobbyRegistrationModal) {
+    btnCloseLobbyRegistrationModal.addEventListener('click', closeLobbyRegistrationModal);
+  }
+
+  const btnAuthorizeIssueKeycard = document.getElementById('btnAuthorizeIssueKeycard');
+  if (btnAuthorizeIssueKeycard) {
+    btnAuthorizeIssueKeycard.addEventListener('click', () => authorizeAndIssueKeycard());
+  }
+
+  const regCallsignInput = document.getElementById('regOperatorCallsign');
+  if (regCallsignInput) {
+    regCallsignInput.addEventListener('input', (e) => {
+      const previewCallsign = document.getElementById('previewCallsign');
+      if (previewCallsign) {
+        previewCallsign.textContent = `CALLSIGN: ${e.target.value.trim() || 'ASTRONAUT'}`;
+      }
+    });
+  }
+
+  const regDeptSelect = document.getElementById('regDepartmentSelect');
+  if (regDeptSelect) {
+    regDeptSelect.addEventListener('change', (e) => {
+      const previewDept = document.getElementById('previewDept');
+      if (previewDept) {
+        previewDept.textContent = `DEPT: ${e.target.value.toUpperCase()}`;
+      }
+    });
+  }
+
+  // Listen to 3D Lobby Event Dispatcher
+  window.addEventListener('lobbyInteract', (e) => {
+    const detail = e.detail || {};
+    if (detail.type === 'monitor_lobby') {
+      openLobbyRegistrationModal();
+    } else if (detail.type === 'keycard_scanner') {
+      verifyKeycardAccess();
+    }
+  });
+
+  // Multiplayer Relay sync listener for keycard events
+  if (typeof window !== 'undefined' && window.multiplayerManager) {
+    const existingSync = window.multiplayerManager.onSyncEvent;
+    window.multiplayerManager.onSyncEvent = (type, payload, sender, socketId) => {
+      if (existingSync) existingSync(type, payload, sender, socketId);
+      if (type === 'SYNC_KEYCARD_REGISTRATION') {
+        console.log(`[MULTIPLAYER] Peer keycard registration from ${sender}:`, payload);
+      }
+    };
   }
 
   // Listen to 3D Event Dispatcher
@@ -2804,6 +3148,18 @@ document.addEventListener('DOMContentLoaded', () => {
     if (pillMech) pillMech.classList.toggle('active', !isNet && !isElec);
     if (pillElec) pillElec.classList.toggle('active', isElec);
     if (pillNet) pillNet.classList.toggle('active', isNet);
+
+    // Sync Keycard Inventory Badge
+    const keycardBadge = document.getElementById('hudKeycardBadge');
+    if (keycardBadge) {
+      if (gameState.hasKeycard) {
+        keycardBadge.classList.remove('hidden');
+        keycardBadge.style.display = 'flex';
+      } else {
+        keycardBadge.classList.add('hidden');
+        keycardBadge.style.display = 'none';
+      }
+    }
 
     if (!playerFrameSlots) return;
     playerFrameSlots.innerHTML = '';
