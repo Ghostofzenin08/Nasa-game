@@ -81,9 +81,9 @@ class LobbyFPSRoom {
     };
 
     // Material Color Specifications
-    this.floorColor = '#F1FAEE';
-    this.ceilingColor = '#FAEDCD';
-    this.wallColor = '#F8F3F0';
+    this.floorColor = (this.options && this.options.floorColor) || '#232832';
+    this.ceilingColor = (this.options && this.options.ceilingColor) || '#1F242C';
+    this.wallColor = (this.options && this.options.wallColor) || '#2D3440';
 
     // 2. Gateway Corridor Opening (Connecting to Cleanroom, avoiding Desk 03)
     this.gateway = {
@@ -309,25 +309,25 @@ class LobbyFPSRoom {
     const DirectionalLight = THREE.DirectionalLight || THREE.Object3D;
 
     // Ambient illumination
-    this.ambientLight = new AmbientLight(0xffffff, 0.75);
+    this.ambientLight = new AmbientLight(0x9cb0c6, 0.35);
     this.scene.add(this.ambientLight);
 
     // Main directional sunlight / reception wash
-    this.sunLight = new DirectionalLight(0xfff8ee, 0.45);
+    this.sunLight = new DirectionalLight(0xfff2e0, 0.28);
     this.sunLight.position.set(3, 4, 12);
     this.scene.add(this.sunLight);
 
     // Two White LED Hanging Light fixtures (Led-hangiing-light.jpeg)
-    this.lightPendantLeft = new PointLight(0xfff5ea, 0.85, 12);
+    this.lightPendantLeft = new PointLight(0xffecd2, 0.55, 10);
     this.lightPendantLeft.position.set(-2.5, 3.1, 12.0);
     this.scene.add(this.lightPendantLeft);
 
-    this.lightPendantRight = new PointLight(0xfff5ea, 0.85, 12);
+    this.lightPendantRight = new PointLight(0xffecd2, 0.55, 10);
     this.lightPendantRight.position.set(2.5, 3.1, 12.0);
     this.scene.add(this.lightPendantRight);
 
     // Registration Desk Accent Downlight
-    this.deskLight = new PointLight(0xffeedd, 0.8, 8);
+    this.deskLight = new PointLight(0xffe8cc, 0.55, 6);
     this.deskLight.position.set(4.8, 3.2, 12.0);
     this.scene.add(this.deskLight);
 
@@ -367,9 +367,9 @@ class LobbyFPSRoom {
     const GridHelper = THREE.GridHelper || THREE.Object3D;
 
     this.floorMaterial = new MeshStandardMaterial({
-      color: 0xF1FAEE,
-      roughness: 0.28,
-      metalness: 0.12
+      color: 0x232832,
+      roughness: 0.32,
+      metalness: 0.18
     });
 
     const floorGeo = new PlaneGeometry(this.room.width, this.room.depth);
@@ -381,7 +381,7 @@ class LobbyFPSRoom {
 
     // Technical Floor Grid Helper (1.0m spacing)
     if (typeof THREE.GridHelper === 'function') {
-      const grid = new GridHelper(12, 10, 0x457B9D, 0xD0D8D6);
+      const grid = new GridHelper(12, 10, 0x00D4FF, 0x3D4858);
       if (grid.material) {
         grid.material.opacity = 0.25;
         grid.material.transparent = true;
@@ -401,9 +401,9 @@ class LobbyFPSRoom {
     const MeshStandardMaterial = THREE.MeshStandardMaterial || THREE.Object3D;
 
     this.ceilingMaterial = new MeshStandardMaterial({
-      color: 0xFAEDCD,
-      roughness: 0.85,
-      metalness: 0.0
+      color: 0x1F242C,
+      roughness: 0.9,
+      metalness: 0.05
     });
 
     const ceilingGeo = new PlaneGeometry(this.room.width, this.room.depth);
@@ -442,7 +442,7 @@ class LobbyFPSRoom {
       const diffuserMat = new THREE.MeshStandardMaterial({
         color: 0xffffff,
         emissive: 0xffffff,
-        emissiveIntensity: 1.2
+        emissiveIntensity: 0.35
       });
       const diffuser = new THREE.Mesh(diffuserGeo, diffuserMat);
       diffuser.position.set(0, 2.94, 0);
@@ -464,9 +464,9 @@ class LobbyFPSRoom {
     const MeshStandardMaterial = THREE.MeshStandardMaterial || THREE.Object3D;
 
     this.wallMaterial = new MeshStandardMaterial({
-      color: 0xF8F3F0,
-      roughness: 0.6,
-      metalness: 0.05
+      color: 0x2D3440,
+      roughness: 0.75,
+      metalness: 0.08
     });
 
     const H = this.room.height;
@@ -516,7 +516,7 @@ class LobbyFPSRoom {
     this.scene.add(this.northLintel);
 
     // Architectural Trim / Baseboards along floor perimeter
-    const baseboardMat = new THREE.MeshStandardMaterial({ color: 0x2b2d42, roughness: 0.4 });
+    const baseboardMat = new THREE.MeshStandardMaterial({ color: 0x151920, roughness: 0.3, metalness: 0.5 });
     const bbSouth = new THREE.Mesh(new BoxGeometry(12.0, 0.12, 0.04), baseboardMat);
     bbSouth.position.set(0, 0.06, 16.98);
     this.scene.add(bbSouth);
