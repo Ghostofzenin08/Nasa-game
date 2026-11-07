@@ -54,6 +54,10 @@ class LobbyFPSRoom {
       : null;
     this.options = options || {};
 
+    if (typeof window !== 'undefined') {
+      window.lobbyRoomInstance = this;
+    }
+
     // 1. Room Dimensions & Spatial Coordinates
     this.room = {
       width: 12.0,   // X: -6.0 to +6.0 (West to East)
@@ -186,6 +190,8 @@ class LobbyFPSRoom {
     this.doorProgress = 0.0; // 0.0 = closed, 1.0 = fully open
     this.doorState = 'closed'; // 'closed' | 'opening' | 'open' | 'closing'
     this.doorHoldTimer = 0;
+    this.doorCloseTimeout = null;
+    this.hasCrossedIntoCleanroom = false;
 
     // Environmental props references map
     this.props = {};
@@ -1063,22 +1069,124 @@ class LobbyFPSRoom {
     this.terminalLedColor = hex;
   }
 
+  // --- Door Sound Synthesizer (Pneumatic Pressure Whoosh) ---
+  playPneumaticDoorSound(opening = true) {
+    if (typeof window === 'undefined') return;
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      const ctx = window.nasaAudioContext || new AudioContextClass();
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+
+      const bufferSize = Math.floor(ctx.sampleRate * 0.45);
+      const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        output[i] = Math.random() * 2 - 1;
+      }
+
+      const whiteNoise = ctx.createBufferSource();
+      whiteNoise.buffer = noiseBuffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      const now = ctx.currentTime;
+      if (opening) {
+        filter.frequency.setValueAtTime(320, now);
+        filter.frequency.exponentialRampToValueAtTime(1400, now + 0.35);
+      } else {
+        filter.frequency.setValueAtTime(1200, now);
+        filter.frequency.exponentialRampToValueAtTime(260, now + 0.4);
+      }
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.08, now + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+
+      whiteNoise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+
+      whiteNoise.start(now);
+      whiteNoise.stop(now + 0.45);
+    } catch (e) {}
+  }
+
   // --- Door Animation Controls ---
-  openDoors() {
+  openDoors(broadcast = true) {
+    if (this.doorState === 'open' || this.doorState === 'opening') return;
     this.doorState = 'opening';
     this.doorOpen = true;
     this.setTerminalLedColor(0x00FF88); // Green authorized per M2 spec
+    this.playPneumaticDoorSound(true);
+
+    // Auto-close after 5.0 seconds per Worksheet §5.2
+    if (this.doorCloseTimeout) {
+      clearTimeout(this.doorCloseTimeout);
+    }
+    this.doorCloseTimeout = setTimeout(() => {
+      this.closeDoors(true);
+    }, 5000);
+
+    if (broadcast && typeof window !== 'undefined' && window.multiplayerManager?.broadcastSync) {
+      window.multiplayerManager.broadcastSync('SYNC_DOOR_TRIGGER', { state: 'open' });
+    }
   }
 
-  closeDoors() {
+  closeDoors(broadcast = true) {
+    if (this.doorState === 'closed' || this.doorState === 'closing') return;
     this.doorState = 'closing';
     this.doorOpen = false;
     this.setTerminalLedColor(0xFF2222); // Red locked per M2 spec
+    this.playPneumaticDoorSound(false);
+
+    if (this.doorCloseTimeout) {
+      clearTimeout(this.doorCloseTimeout);
+      this.doorCloseTimeout = null;
+    }
+
+    if (broadcast && typeof window !== 'undefined' && window.multiplayerManager?.broadcastSync) {
+      window.multiplayerManager.broadcastSync('SYNC_DOOR_TRIGGER', { state: 'closed' });
+    }
   }
 
   toggleDoors() {
-    if (this.doorOpen) this.closeDoors();
-    else this.openDoors();
+    if (this.doorOpen) this.closeDoors(true);
+    else this.openDoors(true);
+  }
+
+  // --- Gateway Crossing & Cleanroom Entry Handoff ---
+  onCrossCleanroomBoundary() {
+    if (this.hasCrossedIntoCleanroom) return;
+    this.hasCrossedIntoCleanroom = true;
+
+    // Auto-close door behind player after 1.2s delay
+    if (this.doorOpen) {
+      if (this.doorCloseTimeout) clearTimeout(this.doorCloseTimeout);
+      this.doorCloseTimeout = setTimeout(() => this.closeDoors(true), 1200);
+    }
+
+    if (typeof window !== 'undefined') {
+      if (window.gameState) {
+        window.gameState.hasEnteredFacility = true;
+      }
+      const evt = (typeof CustomEvent !== 'undefined')
+        ? new CustomEvent('cleanroomTransition', {
+            detail: {
+              x: this.player.pos.x,
+              z: this.player.pos.z,
+              timestamp: Date.now()
+            }
+          })
+        : { type: 'cleanroomTransition', detail: { x: this.player.pos.x, z: this.player.pos.z, timestamp: Date.now() } };
+      window.dispatchEvent(evt);
+      if (typeof window.onCleanroomEntered === 'function') {
+        window.onCleanroomEntered();
+      }
+    }
   }
 
   updateDoors(delta) {
@@ -1273,6 +1381,11 @@ class LobbyFPSRoom {
       this.player.pos.z = nextZ;
     }
 
+    // Check cleanroom boundary crossing (Z <= 6.95 in South-East gateway)
+    if (this.player.pos.z <= 6.95 && (this.player.pos.x >= this.gateway.minX && this.player.pos.x <= this.gateway.maxX)) {
+      this.onCrossCleanroomBoundary();
+    }
+
     // Sync camera position & orientation
     if (this.camera) {
       this.camera.position.set(this.player.pos.x, this.player.height, this.player.pos.z);
@@ -1371,6 +1484,14 @@ class LobbyFPSRoom {
   // --- Clean Teardown & Destruction ---
   destroy() {
     this.stop();
+
+    if (this.doorCloseTimeout) {
+      clearTimeout(this.doorCloseTimeout);
+      this.doorCloseTimeout = null;
+    }
+    if (typeof window !== 'undefined' && window.lobbyRoomInstance === this) {
+      window.lobbyRoomInstance = null;
+    }
 
     if (typeof window !== 'undefined') {
       if (this.boundResize) window.removeEventListener('resize', this.boundResize);

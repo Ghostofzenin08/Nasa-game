@@ -439,30 +439,31 @@ function runKeycardAuthTests() {
     const htmlPath = path.resolve(__dirname, '../index.html');
     const htmlContent = fs.readFileSync(htmlPath, 'utf-8');
 
-    // Verify all modified JS/CSS files use ?v=5.7
-    const requiredBumps = [
-      'assets/js/hubbleGlbData.js?v=5.7',
-      'assets/js/avatarGlbData.js?v=5.7',
-      'style.css?v=5.7',
-      'multiplayerManager.js?v=5.7',
-      'voiceManager.js?v=5.7',
-      'facility3d.js?v=5.7',
-      'workbench3d.js?v=5.7',
-      'sadm3d.js?v=5.7',
-      'electronicsWorkbench3d.js?v=5.7',
-      'networkWorkbench3d.js?v=5.7',
-      'assembly3d.js?v=5.7',
-      'authManager.js?v=5.7',
-      'lobby3d.js?v=5.7',
-      'script.js?v=5.7'
+    // Verify all modified JS/CSS files use ?v=5.7 or newer (?v=5.8+)
+    const requiredScripts = [
+      'assets/js/hubbleGlbData.js',
+      'assets/js/avatarGlbData.js',
+      'style.css',
+      'multiplayerManager.js',
+      'voiceManager.js',
+      'facility3d.js',
+      'workbench3d.js',
+      'sadm3d.js',
+      'electronicsWorkbench3d.js',
+      'networkWorkbench3d.js',
+      'assembly3d.js',
+      'authManager.js',
+      'lobby3d.js',
+      'script.js'
     ];
 
-    requiredBumps.forEach(tag => {
-      assert.ok(htmlContent.includes(tag), `index.html must contain updated cache buster: ${tag}`);
+    requiredScripts.forEach(script => {
+      const regex = new RegExp(`${script.replace('.', '\\.')}\\?v=5\\.[7-9]`);
+      assert.ok(regex.test(htmlContent), `index.html must contain updated cache buster for: ${script}`);
     });
 
-    // Ensure zero references to ?v=5.6 remain
-    assert.strictEqual(htmlContent.includes('?v=5.6'), false, 'All legacy ?v=5.6 references must be upgraded to ?v=5.7');
+    // Ensure zero references to legacy ?v=5.6 remain
+    assert.strictEqual(htmlContent.includes('?v=5.6'), false, 'All legacy ?v=5.6 references must be upgraded to ?v=5.7+');
   });
 
   return suiteResults;

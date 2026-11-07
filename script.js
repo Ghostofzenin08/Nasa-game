@@ -1910,7 +1910,7 @@ document.addEventListener('DOMContentLoaded', () => {
   window.authorizeAndIssueKeycard = authorizeAndIssueKeycard;
 
   function verifyKeycardAccess() {
-    const activeRoom = facilityRoomInstance || (typeof window !== 'undefined' ? window.facilityRoomInstance : null);
+    const activeRoom = window.lobbyRoomInstance || facilityRoomInstance || (typeof window !== 'undefined' ? window.facilityRoomInstance : null);
 
     if (gameState.hasKeycard) {
       // Access Granted
@@ -1922,7 +1922,10 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       showKeycardHudBanner('ACCESS GRANTED - AIRLOCK DOORS OPENING', true);
       if (activeRoom && typeof activeRoom.openDoors === 'function') {
-        activeRoom.openDoors();
+        activeRoom.openDoors(true);
+      }
+      if (typeof window !== 'undefined' && window.multiplayerManager?.broadcastSync) {
+        window.multiplayerManager.broadcastSync('SYNC_DOOR_TRIGGER', { state: 'open' });
       }
       return true;
     } else {
@@ -1938,6 +1941,19 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
   window.verifyKeycardAccess = verifyKeycardAccess;
+
+  function onCleanroomEntered() {
+    if (gameState) {
+      gameState.hasEnteredFacility = true;
+    }
+    updatePlayerFrameUI();
+    updateMissionChecklistUI();
+    if (!gameState.commsDone && typeof initFacilityCommsSequence === 'function') {
+      initFacilityCommsSequence();
+    }
+    showToast('AIRLOCK CYCLE COMPLETE: Entered Cleanroom Facility Room.', '🚪');
+  }
+  window.onCleanroomEntered = onCleanroomEntered;
 
   // Wire Modal DOM Events
   const btnCloseLobbyRegistrationModal = document.getElementById('btnCloseLobbyRegistrationModal');
@@ -1987,6 +2003,16 @@ document.addEventListener('DOMContentLoaded', () => {
       if (existingSync) existingSync(type, payload, sender, socketId);
       if (type === 'SYNC_KEYCARD_REGISTRATION') {
         console.log(`[MULTIPLAYER] Peer keycard registration from ${sender}:`, payload);
+      }
+      if (type === 'SYNC_DOOR_TRIGGER') {
+        const activeRoom = window.lobbyRoomInstance || facilityRoomInstance || (typeof window !== 'undefined' ? window.facilityRoomInstance : null);
+        if (activeRoom) {
+          if (payload?.state === 'open' && typeof activeRoom.openDoors === 'function') {
+            activeRoom.openDoors(false);
+          } else if (payload?.state === 'closed' && typeof activeRoom.closeDoors === 'function') {
+            activeRoom.closeDoors(false);
+          }
+        }
       }
     };
   }
