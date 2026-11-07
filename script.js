@@ -464,6 +464,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (facilityRoomInstance && screenKey !== 'facility') {
       facilityRoomInstance.stop();
     }
+    if (window.lobbyRoomInstance && screenKey !== 'facility') {
+      window.lobbyRoomInstance.stop();
+    }
 
     Object.keys(screens).forEach((key) => {
       if (screens[key]) {
@@ -479,22 +482,34 @@ document.addEventListener('DOMContentLoaded', () => {
         if (document.activeElement && typeof document.activeElement.blur === 'function') {
           document.activeElement.blur();
         }
-        gameState.hasEnteredFacility = true;
-        const FacClass = window.FacilityFPSRoom || (typeof FacilityFPSRoom !== 'undefined' ? FacilityFPSRoom : null);
-        if (!facilityRoomInstance && FacClass) {
-          facilityRoomInstance = new FacClass('facility3dCanvasContainer');
-          window.facilityRoomInstance = facilityRoomInstance;
-        }
-        if (facilityRoomInstance) {
-          facilityRoomInstance.start();
-          setTimeout(() => facilityRoomInstance.onWindowResize(), 60);
-        }
-        // Initialize Player Frame HUD & Mission Checklist
-        updatePlayerFrameUI();
-        updateMissionChecklistUI();
-        // Trigger Phase 1 Facility Controller Transmission
-        if (!gameState.commsDone) {
-          initFacilityCommsSequence();
+        if (!gameState.hasEnteredFacility) {
+          // --- Phase 3: Player Spawns in Lobby Area First ---
+          const LobbyClass = window.LobbyFPSRoom || (typeof LobbyFPSRoom !== 'undefined' ? LobbyFPSRoom : null);
+          if (!window.lobbyRoomInstance && LobbyClass) {
+            window.lobbyRoomInstance = new LobbyClass('facility3dCanvasContainer');
+          }
+          if (window.lobbyRoomInstance) {
+            window.lobbyRoomInstance.start();
+            setTimeout(() => window.lobbyRoomInstance && window.lobbyRoomInstance.onWindowResize(), 60);
+          }
+        } else {
+          // --- Player Has Crossed into Cleanroom Facility Room ---
+          const FacClass = window.FacilityFPSRoom || (typeof FacilityFPSRoom !== 'undefined' ? FacilityFPSRoom : null);
+          if (!facilityRoomInstance && FacClass) {
+            facilityRoomInstance = new FacClass('facility3dCanvasContainer');
+            window.facilityRoomInstance = facilityRoomInstance;
+          }
+          if (facilityRoomInstance) {
+            facilityRoomInstance.start();
+            setTimeout(() => facilityRoomInstance.onWindowResize(), 60);
+          }
+          // Initialize Player Frame HUD & Mission Checklist
+          updatePlayerFrameUI();
+          updateMissionChecklistUI();
+          // Trigger Phase 1 Facility Controller Transmission
+          if (!gameState.commsDone) {
+            initFacilityCommsSequence();
+          }
         }
       }
     }
@@ -854,6 +869,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (networkWorkbenchInstance) {
       try { networkWorkbenchInstance.destroy(); } catch (e) {}
       networkWorkbenchInstance = null;
+    }
+    if (window.lobbyRoomInstance) {
+      try { window.lobbyRoomInstance.destroy(); } catch (e) {}
+      window.lobbyRoomInstance = null;
     }
     if (networkWorkbenchInstance) {
       try { networkWorkbenchInstance.destroy(); } catch (e) {}
@@ -1945,6 +1964,26 @@ document.addEventListener('DOMContentLoaded', () => {
   function onCleanroomEntered() {
     if (gameState) {
       gameState.hasEnteredFacility = true;
+    }
+    // Clean up Lobby instance
+    if (window.lobbyRoomInstance) {
+      try { window.lobbyRoomInstance.destroy(); } catch (e) {}
+      window.lobbyRoomInstance = null;
+    }
+    // Initialize & mount Cleanroom Facility Room
+    const FacClass = window.FacilityFPSRoom || (typeof FacilityFPSRoom !== 'undefined' ? FacilityFPSRoom : null);
+    if (!facilityRoomInstance && FacClass) {
+      facilityRoomInstance = new FacClass('facility3dCanvasContainer');
+      window.facilityRoomInstance = facilityRoomInstance;
+    }
+    if (facilityRoomInstance) {
+      if (facilityRoomInstance.player) {
+        facilityRoomInstance.player.pos.x = 4.5;
+        facilityRoomInstance.player.pos.z = 6.8;
+        facilityRoomInstance.player.yaw = 0;
+      }
+      facilityRoomInstance.start();
+      setTimeout(() => facilityRoomInstance.onWindowResize(), 60);
     }
     updatePlayerFrameUI();
     updateMissionChecklistUI();
