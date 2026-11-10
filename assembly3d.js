@@ -949,14 +949,14 @@ class Assembly3D {
   }
 
   triggerMissionLaunch() {
-    if (window.showCenterCalmAlert) {
+    if (typeof window.triggerLaunchSequence === 'function') {
+      window.triggerLaunchSequence();
+    } else if (window.showCenterCalmAlert) {
       window.showCenterCalmAlert(
         'STS-61 MISSION CERTIFIED! 🚀',
-        'Hubble Space Telescope is 100% flight-ready! All subsystems verified within mass, power, communication, and budget constraints. Ready for Phase 03 launch sequence!',
+        'Hubble Space Telescope is 100% flight-ready! All subsystems verified within mass, power, communication, and budget constraints.',
         '✨'
       );
-    } else {
-      alert('🚀 STS-61 MISSION CERTIFIED! Hubble Space Telescope is Flight Ready. Launch sequence confirmed for Phase 03!');
     }
   }
 

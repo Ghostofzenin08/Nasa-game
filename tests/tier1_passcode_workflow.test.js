@@ -232,7 +232,7 @@ function runPasscodeWorkflowTests() {
   // 4. CACHE BUSTING UNIFORMITY (AGENTS.md Rule 2)
   // =========================================================================
 
-  test('PW.15: index.html has all 14 project script and link tags bumped uniformly to ?v=6.3', () => {
+  test('PW.15: index.html has all 14 project script and link tags bumped uniformly to ?v=7.0', () => {
     const requiredScripts = [
       'assets/js/hubbleGlbData.js',
       'assets/js/avatarGlbData.js',
@@ -251,8 +251,8 @@ function runPasscodeWorkflowTests() {
     ];
 
     requiredScripts.forEach(script => {
-      const regex = new RegExp(`${script.replace('.', '\\.')}\\?\?v=6\\.3`);
-      assert.ok(regex.test(html), `index.html must contain updated cache buster ?v=6.3 for: ${script}`);
+      const regex = new RegExp(`${script.replace('.', '\\.')}\\?v=7\\.0`);
+      assert.ok(regex.test(html), `index.html must contain updated cache buster ?v=7.0 for: ${script}`);
     });
 
     // Zero legacy ?v=6.0 references allowed

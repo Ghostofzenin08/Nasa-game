@@ -24,10 +24,10 @@
   </script>
   <script src="assets/js/STLLoader.js"></script>
   <!-- Embedded Real NASA Hubble GLB Data (Ensures 100% original textures load even without network) -->
-  <script src="assets/js/hubbleGlbData.js?v=6.3"></script>
+  <script src="assets/js/hubbleGlbData.js?v=7.0"></script>
   <!-- Embedded ReadyPlayerMe 3D Character Avatar Data (Zero-latency instant spawn on both Firebase & Vercel) -->
-  <script src="assets/js/avatarGlbData.js?v=6.3"></script>
-  <link rel="stylesheet" href="style.css?v=6.3">
+  <script src="assets/js/avatarGlbData.js?v=7.0"></script>
+  <link rel="stylesheet" href="style.css?v=7.0">
 </head>
 <body>
 
@@ -747,6 +747,199 @@
           <span>OPTICAL ANALYSIS [E]</span>
         </button>
       </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       SCREEN 6: STS-31 LAUNCH & LEO SIMULATION (Phase 4)
+       ========================================================================= -->
+  <section class="game-screen" id="simulationScreen" aria-label="STS-31 Space Shuttle Launch to LEO Simulation">
+    <div class="simulation-viewport">
+      <!-- Full-bleed Canvas for Atmosphere, Launch Tower, Shuttle Stack & Hubble LEO Deployment -->
+      <canvas id="simulationCanvas" class="simulation-canvas" aria-label="STS-31 Simulation Canvas"></canvas>
+
+      <!-- Altitude Dashed Grid (Figma 463:863) -->
+      <div class="altitude-grid" aria-hidden="true">
+        <div class="grid-line"></div>
+        <div class="grid-line"></div>
+        <div class="grid-line"></div>
+      </div>
+
+      <!-- Top Telemetry HUD (Figma 463:863) -->
+      <header class="telemetry-hud" aria-label="STS-31 Mission Telemetry">
+        <!-- Left Cluster: Thrust, Velocity, Pressure -->
+        <div class="gauge-cluster gauge-cluster-left">
+          <div class="gauge-item">
+            <span class="gauge-title">Thrust</span>
+            <div class="gauge-circle">
+              <span class="gauge-value" id="valSimThrust">--</span>
+            </div>
+            <span class="gauge-unit">N</span>
+          </div>
+
+          <div class="gauge-item">
+            <span class="gauge-title">Velocity</span>
+            <div class="gauge-circle">
+              <span class="gauge-value" id="valSimVelocity">--</span>
+            </div>
+            <span class="gauge-unit">km/s</span>
+          </div>
+
+          <div class="gauge-item">
+            <span class="gauge-title">Pressure</span>
+            <div class="gauge-circle">
+              <span class="gauge-value" id="valSimPressure">--</span>
+            </div>
+            <span class="gauge-unit">kPa</span>
+          </div>
+        </div>
+
+        <!-- Center Mission Clock & Stage Metadata -->
+        <div class="mission-clock-panel">
+          <div class="mission-clock" id="valSimClock">00 : 00 : 00</div>
+          <div class="clock-divider" aria-hidden="true"></div>
+          <div class="mission-meta-row">
+            <div class="meta-col">
+              <span class="meta-label">Start</span>
+              <span class="meta-value" id="valSimStart">---</span>
+            </div>
+            <div class="meta-col">
+              <span class="meta-label">Next Stage</span>
+              <span class="meta-value" id="valSimNextStage">---</span>
+            </div>
+            <div class="meta-col">
+              <span class="meta-label">Duration</span>
+              <span class="meta-value" id="valSimDuration">---</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Cluster: Altitude, Downrange, Temperature -->
+        <div class="gauge-cluster gauge-cluster-right">
+          <div class="gauge-item">
+            <span class="gauge-title">Altitude</span>
+            <div class="gauge-circle">
+              <span class="gauge-value" id="valSimAltitude">--</span>
+            </div>
+            <span class="gauge-unit">km</span>
+          </div>
+
+          <div class="gauge-item">
+            <span class="gauge-title">Downrange</span>
+            <div class="gauge-circle">
+              <span class="gauge-value" id="valSimDownrange">--</span>
+            </div>
+            <span class="gauge-unit">km</span>
+          </div>
+
+          <div class="gauge-item">
+            <span class="gauge-title">Temperature</span>
+            <div class="gauge-circle">
+              <span class="gauge-value" id="valSimTemperature">--</span>
+            </div>
+            <span class="gauge-unit">°C</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Bottom-Right Fuel Ring Gauge (Figma 466:1166) -->
+      <aside class="fuel-widget" aria-label="External Tank Fuel Remaining">
+        <span class="fuel-title">Fuel</span>
+        <div class="fuel-ring-container">
+          <svg class="fuel-ring-svg" viewBox="0 0 200 200" aria-hidden="true">
+            <circle class="fuel-ring-track" cx="100" cy="100" r="84" stroke-dasharray="475 528" />
+            <circle class="fuel-ring-progress" id="fuelRingArc" cx="100" cy="100" r="84" stroke-dasharray="475 528" />
+          </svg>
+          <span class="fuel-value" id="valSimFuel">-- %</span>
+        </div>
+      </aside>
+
+      <!-- Skip Button -->
+      <div class="sim-controls-overlay">
+        <button id="btnSkipSimulation" class="btn-sim-skip">SKIP TO MISSION DEBRIEF ⏩</button>
+      </div>
+
+      <!-- Launchpad & Ground Terrain -->
+      <div class="launchpad" aria-hidden="true"></div>
+      <div class="ground-container" aria-hidden="true">
+        <div class="ground-pill"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       SCREEN 7: MISSION COMPLETE ENDING PAGE (Figma Node 470:1373 & 470:1374)
+       ========================================================================= -->
+  <section class="game-screen" id="endingScreen" data-node-id="470:1373" aria-label="Mission Complete Screen">
+    <div class="ending-bg-layer" data-node-id="470:1374">
+      <img src="assets/images/mission_complete_nebula.png" class="ending-bg-img" alt="Mission Complete Space Nebula with Spacewalk Astronaut" />
+    </div>
+
+    <div class="ending-ui-overlay">
+      <!-- Top Brand & Header Actions -->
+      <header class="ending-top-bar">
+        <p class="ending-brand-title" data-node-id="470:1384">HORIZON-X</p>
+        <div class="ending-top-actions" data-node-id="470:1377">
+          <button class="ending-top-btn" id="btnEndingReplay" title="Replay Launch Simulation">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+          </button>
+          <button class="ending-top-btn" id="btnEndingMenu" title="Return to Main Menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Mission Complete Title & Synopsis -->
+      <div class="ending-hero-content">
+        <h1 class="ending-main-title" data-node-id="470:1388">Mission Complete</h1>
+        <p class="ending-synopsis" data-node-id="470:1389">
+          Mission accomplished. All primary objectives have been successfully completed. Resources secured, challenges overcome, and the destination reached.
+        </p>
+
+        <!-- Glassmorphic Contract Payout Table (Figma Node 470:1393) -->
+        <div class="ending-payout-box" data-node-id="470:1393">
+          <div class="payout-row">
+            <span class="payout-label" data-node-id="470:1395">Primary Mission Contract</span>
+            <span class="payout-val" data-node-id="470:1396">$ 75 M</span>
+          </div>
+          <div class="payout-row">
+            <span class="payout-label" data-node-id="470:1400">Precision Trajectory Bonus</span>
+            <span class="payout-val" data-node-id="470:1397">$ 15M</span>
+          </div>
+          <div class="payout-row">
+            <span class="payout-label" data-node-id="470:1401">Propellant Conservation Bonus</span>
+            <span class="payout-val" data-node-id="470:1398">$ 10M</span>
+          </div>
+          <div class="payout-row">
+            <span class="payout-label" data-node-id="470:1402">Rapid Calibration Bonus</span>
+            <span class="payout-val" data-node-id="470:1399">$ 5M</span>
+          </div>
+          <div class="payout-total-line" data-node-id="470:1403">
+            <span class="payout-total-label" data-node-id="470:1405">Total Max Payout</span>
+            <span class="payout-total-val" data-node-id="470:1404">$ 105M</span>
+          </div>
+        </div>
+
+        <!-- Action CTAs -->
+        <div class="ending-btn-row">
+          <button id="btnEndingBackToFacility" class="btn-ending-cta secondary">RETURN TO CLEANROOM</button>
+          <button id="btnEndingBackToMenu" class="btn-ending-cta primary">MAIN MENU</button>
+        </div>
+      </div>
+
+      <!-- Footer: Neil Armstrong Quote & Attribution -->
+      <footer class="ending-bottom-bar">
+        <div class="ending-quote-cluster">
+          <span class="nasa-meatball-tag">NASA</span>
+          <p class="ending-quote-text" data-node-id="470:1390">
+            “That’s one small step for a man, one giant leap for mankind.”
+          </p>
+        </div>
+        <div class="ending-author-cluster" data-node-id="470:1385">
+          <span class="author-label" data-node-id="470:1386">Made with</span>
+          <span class="author-team-name">ZeninXParth</span>
+        </div>
+      </footer>
     </div>
   </section>
 
@@ -2499,16 +2692,18 @@
   </div>
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  <script src="multiplayerManager.js?v=6.3"></script>
-  <script src="voiceManager.js?v=6.3"></script>
-  <script src="facility3d.js?v=6.3"></script>
-  <script src="workbench3d.js?v=6.3"></script>
-  <script src="sadm3d.js?v=6.3"></script>
-  <script src="electronicsWorkbench3d.js?v=6.3"></script>
-  <script src="networkWorkbench3d.js?v=6.3"></script>
-  <script src="assembly3d.js?v=6.3"></script>
-  <script src="authManager.js?v=6.3"></script>
-  <script src="lobby3d.js?v=6.3"></script>
-  <script src="script.js?v=6.3"></script>
+  <script src="multiplayerManager.js?v=7.0"></script>
+  <script src="voiceManager.js?v=7.0"></script>
+  <script src="facility3d.js?v=7.0"></script>
+  <script src="workbench3d.js?v=7.0"></script>
+  <script src="sadm3d.js?v=7.0"></script>
+  <script src="electronicsWorkbench3d.js?v=7.0"></script>
+  <script src="networkWorkbench3d.js?v=7.0"></script>
+  <script src="assembly3d.js?v=7.0"></script>
+  <script src="authManager.js?v=7.0"></script>
+  <script src="lobby3d.js?v=7.0"></script>
+  <script src="rocketSimulationEngine.js?v=7.0"></script>
+  <script src="launchSimulation.js?v=7.0"></script>
+  <script src="script.js?v=7.0"></script>
 </body>
 </html>

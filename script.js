@@ -357,7 +357,9 @@ document.addEventListener('DOMContentLoaded', () => {
     room: document.getElementById('roomScreen'),
     proom: document.getElementById('pRoomScreen'),
     settings: document.getElementById('settingsScreen'),
-    facility: document.getElementById('facilityScreen')
+    facility: document.getElementById('facilityScreen'),
+    simulation: document.getElementById('simulationScreen'),
+    ending: document.getElementById('endingScreen')
   };
 
   let facilityRoomInstance = null;
@@ -467,6 +469,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (window.lobbyRoomInstance && screenKey !== 'facility') {
       window.lobbyRoomInstance.stop();
     }
+    if (window.launchSimulationInstance && screenKey !== 'simulation') {
+      window.launchSimulationInstance.stop();
+    }
 
     Object.keys(screens).forEach((key) => {
       if (screens[key]) {
@@ -511,6 +516,20 @@ document.addEventListener('DOMContentLoaded', () => {
             initFacilityCommsSequence();
           }
         }
+      } else if (screenKey === 'simulation') {
+        if (!window.launchSimulationInstance && window.LaunchSimulation) {
+          window.launchSimulationInstance = new window.LaunchSimulation('simulationCanvas', {
+            onComplete: () => {
+              showScreen('ending');
+            }
+          });
+        }
+        if (window.launchSimulationInstance) {
+          window.launchSimulationInstance.start();
+        }
+      } else if (screenKey === 'ending') {
+        playSuccessChime();
+        playRadioBeep(880, 0.4, 'sine');
       }
     }
   }
@@ -523,6 +542,8 @@ document.addEventListener('DOMContentLoaded', () => {
     else if (hash === 'proom' || hash === 'private-room') showScreen('proom');
     else if (hash === 'settings') showScreen('settings');
     else if (hash === 'facility') showScreen('facility');
+    else if (hash === 'simulation') showScreen('simulation');
+    else if (hash === 'ending') showScreen('ending');
     else showScreen('menu');
   }
 
@@ -6460,6 +6481,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         showToast(`ASSEMBLY UPDATE: ${payload.playerName || sender} installed STAGE ${d.toUpperCase()} on Hubble!`, '🛰️');
       }
+
+      if (type === 'SYNC_TRIGGER_LAUNCH') {
+        if (typeof window.triggerLaunchSequence === 'function') {
+          window.triggerLaunchSequence();
+        }
+      }
     };
   }
 
@@ -7080,5 +7107,56 @@ document.addEventListener('DOMContentLoaded', () => {
       osc1.stop(ctx.currentTime + 0.36);
       osc2.stop(ctx.currentTime + 0.36);
     } catch(e) {}
+  }
+  // =========================================================================
+  // PHASE 04: STS-31 LAUNCH & LEO SIMULATION + MISSION COMPLETE ENDING
+  // =========================================================================
+  function triggerLaunchSequence() {
+    if (typeof closeAllModals === 'function') closeAllModals();
+    if (window.multiplayerManager?.broadcastSync) {
+      window.multiplayerManager.broadcastSync('SYNC_TRIGGER_LAUNCH', {
+        timestamp: Date.now()
+      });
+    }
+    showToast('STS-31 LAUNCH SEQUENCE INITIATED: T-10s to liftoff!', '🚀');
+    showScreen('simulation');
+  }
+  window.triggerLaunchSequence = triggerLaunchSequence;
+
+  const btnSkipSim = document.getElementById('btnSkipSimulation');
+  if (btnSkipSim) {
+    btnSkipSim.addEventListener('click', () => {
+      playClick();
+      if (window.launchSimulationInstance) {
+        window.launchSimulationInstance.stop();
+      }
+      showScreen('ending');
+    });
+  }
+
+  const btnEndingReplay = document.getElementById('btnEndingReplay');
+  if (btnEndingReplay) {
+    btnEndingReplay.addEventListener('click', () => {
+      playClick();
+      triggerLaunchSequence();
+    });
+  }
+
+  ['btnEndingMenu', 'btnEndingBackToMenu'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) {
+      btn.addEventListener('click', () => {
+        playClick();
+        showScreen('menu');
+      });
+    }
+  });
+
+  const btnEndingBackToFacility = document.getElementById('btnEndingBackToFacility');
+  if (btnEndingBackToFacility) {
+    btnEndingBackToFacility.addEventListener('click', () => {
+      playClick();
+      showScreen('facility');
+    });
   }
 });
