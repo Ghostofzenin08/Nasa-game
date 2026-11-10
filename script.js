@@ -1743,7 +1743,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (inputModal) {
       inputModal.classList.remove('hidden');
       inputModal.setAttribute('aria-hidden', 'false');
-      setTimeout(() => { if (inputField) inputField.focus(); }, 100);
+      setTimeout(() => { if (inputField && typeof inputField.focus === "function") inputField.focus(); }, 100);
     }
   }
   window.openAssemblyPasscodeInputModal = openAssemblyPasscodeInputModal;

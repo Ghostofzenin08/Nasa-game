@@ -8154,8 +8154,8 @@ html, body {
 /* 2. Pinned Sticky Passcodes Bar on HUD */
 .hud-sticky-passcodes-bar {
   position: absolute;
-  top: 76px;
-  right: 24px;
+  top: 132px;
+  right: 28px;
   background: rgba(15, 23, 42, 0.88);
   border: 1px solid rgba(56, 189, 248, 0.35);
   border-radius: 8px;
