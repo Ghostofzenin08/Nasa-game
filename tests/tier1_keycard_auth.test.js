@@ -458,7 +458,7 @@ function runKeycardAuthTests() {
     ];
 
     requiredScripts.forEach(script => {
-      const regex = new RegExp(`${script.replace('.', '\\.')}\\?v=5\\.[7-9]`);
+      const regex = new RegExp(`${script.replace('.', '\\.')}\\?v=(?:5\\.[7-9]|6\\.[0-9]+)`);
       assert.ok(regex.test(htmlContent), `index.html must contain updated cache buster for: ${script}`);
     });
 

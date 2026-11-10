@@ -2434,7 +2434,17 @@ class FacilityFPSRoom {
           const score = Math.pow(alignment, 3) / (dist * 0.4 + 0.6);
           if (score > highestScore) {
             highestScore = score;
-            bestItem = { type: key, label: item.label };
+            let itemLabel = item.label;
+          if (key === 'hubble') {
+            const hasPasscode = typeof window.gameState !== 'undefined' && (
+              Object.values(window.gameState.assemblyPasscodes || {}).some(Boolean) ||
+              window.gameState.subtask02Complete || window.gameState.subtaskE02Complete || window.gameState.subtaskN02Complete
+            );
+            itemLabel = hasPasscode 
+              ? 'ACCESS HUBBLE SUBSYSTEM ASSEMBLY [PASSCODE AUTHORIZED]' 
+              : 'EXAMINE HUBBLE SPACE TELESCOPE [ASSEMBLY LOCKED - FINISH WORKBENCH]';
+          }
+          bestItem = { type: key, label: itemLabel };
           }
         }
       }

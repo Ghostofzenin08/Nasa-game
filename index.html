@@ -24,10 +24,10 @@
   </script>
   <script src="assets/js/STLLoader.js"></script>
   <!-- Embedded Real NASA Hubble GLB Data (Ensures 100% original textures load even without network) -->
-  <script src="assets/js/hubbleGlbData.js?v=6.0"></script>
+  <script src="assets/js/hubbleGlbData.js?v=6.1"></script>
   <!-- Embedded ReadyPlayerMe 3D Character Avatar Data (Zero-latency instant spawn on both Firebase & Vercel) -->
-  <script src="assets/js/avatarGlbData.js?v=6.0"></script>
-  <link rel="stylesheet" href="style.css?v=6.0">
+  <script src="assets/js/avatarGlbData.js?v=6.1"></script>
+  <link rel="stylesheet" href="style.css?v=6.1">
 </head>
 <body>
 
@@ -515,6 +515,28 @@
       </div>
 
       <!-- Center of Screen: Single Active Task Banner (Strictly NO multi-item list) -->
+            <!-- Sticky Assembly Passcodes Pinned HUD Widget (Figma 456:112 Integration) -->
+      <div class="hud-sticky-passcodes-bar" id="stickyPasscodeHud" title="Earned Department Assembly Passcodes">
+        <div class="sticky-passcodes-header">
+          <span class="sticky-pin-icon">📌</span>
+          <span class="sticky-title">ASSEMBLY PASSCODES</span>
+        </div>
+        <div class="sticky-passcodes-chips">
+          <div class="sticky-chip locked" id="stickyChipMech" title="Mechanical Department Assembly Code">
+            <span class="chip-dept-tag">MECH</span>
+            <span class="chip-code-val" id="stickyValMech">LOCKED</span>
+          </div>
+          <div class="sticky-chip locked" id="stickyChipElec" title="Electronic Department Assembly Code">
+            <span class="chip-dept-tag">ELEC</span>
+            <span class="chip-code-val" id="stickyValElec">LOCKED</span>
+          </div>
+          <div class="sticky-chip locked" id="stickyChipNet" title="Network Department Assembly Code">
+            <span class="chip-dept-tag">NET</span>
+            <span class="chip-code-val" id="stickyValNet">LOCKED</span>
+          </div>
+        </div>
+      </div>
+
       <div class="hud-center-task-container" id="hudCenterTaskContainer">
         <span class="hud-center-task-text" id="hudCenterTaskText">Tasks Appear Here</span>
       </div>
@@ -2255,44 +2277,101 @@
   </script>
 
   <!-- =========================================================================
-       PHASE 02: DEPARTMENT ASSEMBLY CLAIMING MODAL (Concurrency & Role Lock)
+       PHASE 02: ASSEMBLY ACCESS PASSCODE ISSUED MODAL (Figma Node 456:112)
        ========================================================================= -->
-  <div id="modalAssemblyClaim" class="facility-modal-backdrop hidden" aria-hidden="true">
-    <div class="assembly-claim-modal">
-      <header class="assembly-claim-header">
-        <div class="assembly-claim-badge">HUBBLE SUBSYSTEM INTEGRATION</div>
-        <h2 class="assembly-claim-title">Select &amp; Claim Subsystem Department</h2>
-        <p class="assembly-claim-subtitle">Confirm your engineering department for Hubble Space Telescope assembly. Claimed departments are locked for peer engineers in multiplayer.</p>
+  <div id="modalAssemblyPasscodeGenerated" class="facility-modal-backdrop hidden" aria-hidden="true">
+    <div class="passcode-issued-modal">
+      <div class="passcode-modal-crest">★ NASA GODDARD SPACE FLIGHT CENTER ★</div>
+      <h2 class="passcode-modal-title">ASSEMBLY CLEARANCE ISSUED</h2>
+      <p class="passcode-modal-dept" id="passcodeIssuedDeptTitle">MECHANICAL DEPARTMENT QUALIFIED</p>
+      
+      <div class="passcode-card-box">
+        <span class="passcode-box-lbl">AUTHORIZED ASSEMBLY ACCESS PASSCODE</span>
+        <div class="passcode-display-row">
+          <span class="passcode-glow-code" id="passcodeDisplayVal">MECH-7492</span>
+          <button class="btn-copy-passcode" id="btnCopyPasscode" title="Copy to clipboard">📋 COPY</button>
+        </div>
+        <div class="passcode-sticky-note">
+          <span class="note-pin">📌</span>
+          <span>Passcode has been pinned to your Mission HUD. Use it at the Central Hubble Telescope to access Subsystem Assembly.</span>
+        </div>
+      </div>
+      
+      <button class="btn-passcode-confirm" id="btnClosePasscodeIssuedModal">PROCEED TO CLEANROOM</button>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       PHASE 02: DEPARTMENT SELECTION FOR ASSEMBLY (Figma Node 456:32)
+       (All Players Accessible - Zero Multiplayer Lockout)
+       ========================================================================= -->
+  <div id="modalAssemblyDeptSelect" class="facility-modal-backdrop hidden" aria-hidden="true">
+    <div class="assembly-select-modal">
+      <header class="assembly-select-header">
+        <div class="assembly-select-badge">HUBBLE SUBSYSTEM INTEGRATION</div>
+        <h2 class="assembly-select-title">Select Department to Assemble</h2>
+        <p class="assembly-select-subtitle">Select a qualified department to integrate its flight subsystems onto the Hubble Space Telescope. Authorized clearance passcode required.</p>
       </header>
 
-      <div class="assembly-claim-cards-grid">
+      <div class="assembly-select-grid">
         <!-- Mechanical Department Card -->
-        <div class="assembly-claim-card" id="cardClaimMech" data-dept="mech">
-          <div class="claim-card-dept-icon">⚙️</div>
-          <div class="claim-card-dept-name">MECHANICAL DEPARTMENT</div>
-          <div class="claim-card-desc">RSU-02 Gyro Canister Hatch &amp; SADM Solar Array Drive Mechanism</div>
-          <div class="claim-card-status" id="claimStatusMech">AVAILABLE</div>
-          <button class="btn-claim-dept" id="btnClaimMech" data-dept="mech">CLAIM MECHANICAL ASSEMBLY</button>
+        <div class="assembly-select-card" id="selectCardMech" data-dept="mech">
+          <div class="select-card-icon">⚙️</div>
+          <div class="select-card-name">MECHANICAL DEPARTMENT</div>
+          <div class="select-card-desc">RSU-02 Gyro Canister Hatch &amp; SADM Solar Array Drive Mechanism</div>
+          <div class="select-card-status" id="selectStatusMech">PENDING AT WORKBENCH</div>
+          <button class="btn-select-dept" id="btnSelectMech" data-dept="mech" disabled>ENTER PASSCODE</button>
         </div>
 
         <!-- Electronic Department Card -->
-        <div class="assembly-claim-card" id="cardClaimElec" data-dept="elec">
-          <div class="claim-card-dept-icon">⚡</div>
-          <div class="claim-card-dept-name">ELECTRONIC DEPARTMENT</div>
-          <div class="claim-card-desc">DF-224 Flight Computer PCB &amp; Fine Guidance Sensor (FGS) Coupler</div>
-          <div class="claim-card-status" id="claimStatusElec">AVAILABLE</div>
-          <button class="btn-claim-dept" id="btnClaimElec" data-dept="elec">CLAIM ELECTRONIC ASSEMBLY</button>
+        <div class="assembly-select-card" id="selectCardElec" data-dept="elec">
+          <div class="select-card-icon">⚡</div>
+          <div class="select-card-name">ELECTRONIC DEPARTMENT</div>
+          <div class="select-card-desc">DF-224 Flight Computer PCB &amp; Fine Guidance Sensor (FGS) Coupler</div>
+          <div class="select-card-status" id="selectStatusElec">PENDING AT WORKBENCH</div>
+          <button class="btn-select-dept" id="btnSelectElec" data-dept="elec" disabled>ENTER PASSCODE</button>
         </div>
 
         <!-- Network Department Card -->
-        <div class="assembly-claim-card" id="cardClaimNet" data-dept="net">
-          <div class="claim-card-dept-icon">📡</div>
-          <div class="claim-card-dept-name">NETWORK &amp; COMM DEPARTMENT</div>
-          <div class="claim-card-desc">High Gain Antenna (HGA) Ku-Band Dish &amp; SI-C&amp;DH Fiber Bus Splicer</div>
-          <div class="claim-card-status" id="claimStatusNet">AVAILABLE</div>
-          <button class="btn-claim-dept" id="btnClaimNet" data-dept="net">CLAIM NETWORK ASSEMBLY</button>
+        <div class="assembly-select-card" id="selectCardNet" data-dept="net">
+          <div class="select-card-icon">📡</div>
+          <div class="select-card-name">NETWORK &amp; COMM DEPARTMENT</div>
+          <div class="select-card-desc">High Gain Antenna (HGA) Ku-Band Dish &amp; SI-C&amp;DH Fiber Bus Splicer</div>
+          <div class="select-card-status" id="selectStatusNet">PENDING AT WORKBENCH</div>
+          <button class="btn-select-dept" id="btnSelectNet" data-dept="net" disabled>ENTER PASSCODE</button>
         </div>
       </div>
+
+      <footer class="assembly-select-footer">
+        <button class="btn-select-cancel" id="btnCloseAssemblySelect">CANCEL &amp; RETURN TO CLEANROOM</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       PHASE 02: PASSCODE ENTRY & VERIFICATION MODAL (Figma Node 456:81)
+       ========================================================================= -->
+  <div id="modalAssemblyPasscodeInput" class="facility-modal-backdrop hidden" aria-hidden="true">
+    <div class="passcode-input-modal">
+      <div class="passcode-input-crest">★ GODDARD SPACE FLIGHT CENTER ★</div>
+      <h2 class="passcode-input-title">ENTER ASSEMBLY ACCESS PASSCODE</h2>
+      <p class="passcode-input-dept-subtitle" id="passcodeInputTargetDept">DEPARTMENT: MECHANICAL</p>
+
+      <div class="passcode-input-body">
+        <label class="passcode-input-lbl" for="assemblyPasscodeInputField">4-DIGIT OR QUALIFIED ACCESS CLEARANCE CODE</label>
+        <div class="passcode-input-row">
+          <input type="text" id="assemblyPasscodeInputField" class="passcode-entry-field" placeholder="E.G. MECH-7492" maxlength="16" autocomplete="off" spellcheck="false">
+          <button class="btn-autofill-passcode" id="btnAutofillPasscode" title="Autofill from Mission HUD">AUTOFILL</button>
+        </div>
+        <div class="passcode-error-msg hidden" id="passcodeErrorMsg">INVALID PASSCODE. PLEASE VERIFY DEPARTMENT CLEARANCE.</div>
+      </div>
+
+      <div class="passcode-input-actions">
+        <button class="btn-passcode-submit" id="btnSubmitAssemblyPasscode">VERIFY &amp; OPEN ASSEMBLY BAY</button>
+        <button class="btn-passcode-back" id="btnBackToDeptSelect">BACK TO DEPARTMENTS</button>
+      </div>
+    </div>
+  </div>
 
       <footer class="assembly-claim-footer">
         <button class="btn-claim-cancel" id="btnCloseAssemblyClaim">CANCEL &amp; RETURN TO CLEANROOM</button>
@@ -2420,16 +2499,16 @@
   </div>
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  <script src="multiplayerManager.js?v=6.0"></script>
-  <script src="voiceManager.js?v=6.0"></script>
-  <script src="facility3d.js?v=6.0"></script>
-  <script src="workbench3d.js?v=6.0"></script>
-  <script src="sadm3d.js?v=6.0"></script>
-  <script src="electronicsWorkbench3d.js?v=6.0"></script>
-  <script src="networkWorkbench3d.js?v=6.0"></script>
-  <script src="assembly3d.js?v=6.0"></script>
-  <script src="authManager.js?v=6.0"></script>
-  <script src="lobby3d.js?v=6.0"></script>
-  <script src="script.js?v=6.0"></script>
+  <script src="multiplayerManager.js?v=6.1"></script>
+  <script src="voiceManager.js?v=6.1"></script>
+  <script src="facility3d.js?v=6.1"></script>
+  <script src="workbench3d.js?v=6.1"></script>
+  <script src="sadm3d.js?v=6.1"></script>
+  <script src="electronicsWorkbench3d.js?v=6.1"></script>
+  <script src="networkWorkbench3d.js?v=6.1"></script>
+  <script src="assembly3d.js?v=6.1"></script>
+  <script src="authManager.js?v=6.1"></script>
+  <script src="lobby3d.js?v=6.1"></script>
+  <script src="script.js?v=6.1"></script>
 </body>
 </html>

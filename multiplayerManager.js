@@ -285,14 +285,17 @@ class MultiplayerManager {
   }
 
   // Phase 02: Sync Hubble Assembly Department Claiming & Concurrency Lock
-  syncAssemblyClaim(dept, isClaimed = true) {
-    this.broadcastSync('SYNC_ASSEMBLY_CLAIM', {
+  syncAssemblyPasscodeUnlocked(dept, passcode) {
+    this.broadcastSync('SYNC_ASSEMBLY_PASSCODE', {
       dept: dept,
-      isClaimed: !!isClaimed,
-      playerName: this.localPlayerName,
-      claimedBy: this.localPlayerName
+      passcode: passcode,
+      playerName: this.localPlayerName
     });
   }
+
+  // Deprecated stub for backward compatibility
+  syncAssemblyClaim(dept, isClaimed = true) {}
+
 
   // Sync Task Completion
   syncTaskCompletion(taskId, dept) {

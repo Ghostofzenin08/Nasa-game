@@ -18,6 +18,7 @@ const { runAssemblyTests } = require('./tier1_assembly.test');
 const { runHudCheckinWorkbenchTests } = require('./tier1_hud_checkin_workbench.test');
 const { runLobbyRoomTests } = require('./tier1_lobby_room.test');
 const { runKeycardAuthTests } = require('./tier1_keycard_auth.test');
+const { runPasscodeWorkflowTests } = require('./tier1_passcode_workflow.test');
 const { runSlidingDoorsTests } = require('./tier1_sliding_doors.test');
 const { runBoundaryTests } = require('./tier2_boundaries.test');
 const { runCrossFeatureTests } = require('./tier3_cross_feature.test');
@@ -36,6 +37,7 @@ function runAllE2ETests() {
     runHudCheckinWorkbenchTests,
     runLobbyRoomTests,
     runKeycardAuthTests,
+    runPasscodeWorkflowTests,
     runSlidingDoorsTests,
     runBoundaryTests,
     runCrossFeatureTests,

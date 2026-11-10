@@ -720,6 +720,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Phase 03 M2: Registration Desk & Keycard Auth State
     hasKeycard: false,
+    assemblyPasscodes: {
+      mech: null,
+      elec: null,
+      net: null
+    },
     keycardRegistered: false,
     keycardRegistrationData: null
   };
@@ -1560,10 +1565,97 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   window.openAssemblyModal = openAssemblyModal;
 
-  function openAssemblyClaimModal() {
+  // =========================================================================
+  // PHASE 02 REFACTORED: ASSEMBLY ACCESS PASSCODE & SELECTION SYSTEM
+  // (Figma Nodes: 456:112, 456:32, 456:81) - Zero Multiplayer Lockout
+  // =========================================================================
+
+  function generateAssemblyPasscode(dept) {
+    const prefix = dept.toUpperCase();
+    const rand = Math.floor(1000 + Math.random() * 9000);
+    return `${prefix}-${rand}`;
+  }
+  window.generateAssemblyPasscode = generateAssemblyPasscode;
+
+  function updateStickyPasscodeUI() {
+    const codes = gameState.assemblyPasscodes || {};
+    const stickyHud = document.getElementById('stickyPasscodeHud');
+    const hasAny = Object.values(codes).some(Boolean);
+    if (stickyHud) {
+      if (hasAny) stickyHud.classList.remove('hidden');
+      else stickyHud.classList.add('hidden');
+    }
+
+    const depts = [
+      { key: 'mech', chipId: 'stickyChipMech', valId: 'stickyValMech' },
+      { key: 'elec', chipId: 'stickyChipElec', valId: 'stickyValElec' },
+      { key: 'net', chipId: 'stickyChipNet', valId: 'stickyValNet' }
+    ];
+
+    depts.forEach(d => {
+      const chip = document.getElementById(d.chipId);
+      const valEl = document.getElementById(d.valId);
+      const code = codes[d.key];
+      if (code) {
+        if (chip) {
+          chip.classList.remove('locked');
+          chip.classList.add('unlocked');
+        }
+        if (valEl) valEl.textContent = code;
+      } else {
+        if (chip) {
+          chip.classList.add('locked');
+          chip.classList.remove('unlocked');
+        }
+        if (valEl) valEl.textContent = 'LOCKED';
+      }
+    });
+  }
+  window.updateStickyPasscodeUI = updateStickyPasscodeUI;
+
+  function showAssemblyPasscodeModal(dept, code) {
+    playClick();
+    playSuccessChime();
+    const modal = document.getElementById('modalAssemblyPasscodeGenerated');
+    const titleEl = document.getElementById('passcodeIssuedDeptTitle');
+    const codeEl = document.getElementById('passcodeDisplayVal');
+
+    const deptNames = {
+      mech: 'MECHANICAL DEPARTMENT QUALIFIED',
+      elec: 'ELECTRONIC DEPARTMENT QUALIFIED',
+      net: 'NETWORK & COMM DEPARTMENT QUALIFIED'
+    };
+
+    if (titleEl) titleEl.textContent = deptNames[dept] || `${dept.toUpperCase()} DEPARTMENT QUALIFIED`;
+    if (codeEl) codeEl.textContent = code;
+
+    if (modal) {
+      modal.classList.remove('hidden');
+      modal.setAttribute('aria-hidden', 'false');
+    }
+    updateStickyPasscodeUI();
+  }
+  window.showAssemblyPasscodeModal = showAssemblyPasscodeModal;
+
+  function triggerAssemblyPasscodeIssuance(dept) {
+    if (!gameState.assemblyPasscodes) {
+      gameState.assemblyPasscodes = { mech: null, elec: null, net: null };
+    }
+    if (!gameState.assemblyPasscodes[dept]) {
+      gameState.assemblyPasscodes[dept] = generateAssemblyPasscode(dept);
+      showAssemblyPasscodeModal(dept, gameState.assemblyPasscodes[dept]);
+      if (window.multiplayerManager?.syncAssemblyPasscodeUnlocked) {
+        window.multiplayerManager.syncAssemblyPasscodeUnlocked(dept, gameState.assemblyPasscodes[dept]);
+      }
+      autoSaveGame();
+    }
+  }
+  window.triggerAssemblyPasscodeIssuance = triggerAssemblyPasscodeIssuance;
+
+  function openAssemblyDeptSelectModal() {
     playClick();
     closeAllModals();
-    const modal = document.getElementById('modalAssemblyClaim');
+    const modal = document.getElementById('modalAssemblyDeptSelect');
     if (!modal) {
       const activeDept = gameState.activeDept || 'mechanical';
       const stage = activeDept === 'electronic' ? 'elec' : (activeDept === 'network' ? 'net' : 'mech');
@@ -1575,97 +1667,212 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     modal.classList.remove('hidden');
     modal.setAttribute('aria-hidden', 'false');
-    updateAssemblyClaimUI();
+    updateAssemblyDeptSelectUI();
   }
-  window.openAssemblyClaimModal = openAssemblyClaimModal;
+  window.openAssemblyDeptSelectModal = openAssemblyDeptSelectModal;
+  window.openAssemblyClaimModal = openAssemblyDeptSelectModal; // Backward-compatibility alias
 
-  function updateAssemblyClaimUI() {
-    const locks = window.assemblyLocks || {};
-
+  function updateAssemblyDeptSelectUI() {
+    const codes = gameState.assemblyPasscodes || {};
     const depts = [
-      { key: 'mech', cardId: 'cardClaimMech', btnId: 'btnClaimMech', statusId: 'claimStatusMech', label: 'MECHANICAL' },
-      { key: 'elec', cardId: 'cardClaimElec', btnId: 'btnClaimElec', statusId: 'claimStatusElec', label: 'ELECTRONIC' },
-      { key: 'net', cardId: 'cardClaimNet', btnId: 'btnClaimNet', statusId: 'claimStatusNet', label: 'NETWORK' }
+      { key: 'mech', cardId: 'selectCardMech', btnId: 'btnSelectMech', statusId: 'selectStatusMech' },
+      { key: 'elec', cardId: 'selectCardElec', btnId: 'btnSelectElec', statusId: 'selectStatusElec' },
+      { key: 'net', cardId: 'selectCardNet', btnId: 'btnSelectNet', statusId: 'selectStatusNet' }
     ];
 
     depts.forEach(d => {
       const card = document.getElementById(d.cardId);
       const btn = document.getElementById(d.btnId);
       const status = document.getElementById(d.statusId);
-      const lock = locks[d.key];
+      const code = codes[d.key];
 
-      if (lock && lock.playerName) {
-        if (card) card.classList.add('occupied');
+      if (code) {
+        if (card) card.classList.add('qualified');
         if (status) {
-          status.textContent = `OCCUPIED BY ${lock.playerName.toUpperCase()}`;
-          status.style.color = '#ef4444';
-        }
-        if (btn) {
-          btn.disabled = true;
-          btn.textContent = `OCCUPIED BY ${lock.playerName.toUpperCase()}`;
-        }
-      } else {
-        if (card) card.classList.remove('occupied');
-        if (status) {
-          status.textContent = 'AVAILABLE';
+          status.textContent = 'QUALIFIED // READY FOR ASSEMBLY';
           status.style.color = '#10b981';
         }
         if (btn) {
           btn.disabled = false;
-          btn.textContent = `CLAIM ${d.label} ASSEMBLY`;
+          btn.textContent = 'ENTER PASSCODE';
+        }
+      } else {
+        if (card) card.classList.remove('qualified');
+        if (status) {
+          status.textContent = 'PENDING AT WORKBENCH';
+          status.style.color = '#f59e0b';
+        }
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = 'TASKS PENDING';
         }
       }
     });
   }
-  window.updateAssemblyClaimUI = updateAssemblyClaimUI;
+  window.updateAssemblyDeptSelectUI = updateAssemblyDeptSelectUI;
 
-  // Wire claiming modal buttons
-  const btnClaimMech = document.getElementById('btnClaimMech');
-  const btnClaimElec = document.getElementById('btnClaimElec');
-  const btnClaimNet = document.getElementById('btnClaimNet');
-  const btnCloseAssemblyClaim = document.getElementById('btnCloseAssemblyClaim');
+  let activePasscodeTargetDept = 'mech';
 
-  if (btnClaimMech) {
-    btnClaimMech.addEventListener('click', () => {
-      window.multiplayerManager?.syncAssemblyClaim('mech', true);
-      if (!window.assemblyLocks) window.assemblyLocks = {};
-      window.assemblyLocks.mech = { playerName: gameState.operatorName || 'Engineer' };
-      const m = document.getElementById('modalAssemblyClaim');
-      if (m) { m.classList.add('hidden'); m.setAttribute('aria-hidden', 'true'); }
-      openAssemblyModal('mech');
-    });
+  function openAssemblyPasscodeInputModal(dept) {
+    playClick();
+    activePasscodeTargetDept = dept;
+    const selectModal = document.getElementById('modalAssemblyDeptSelect');
+    if (selectModal) {
+      selectModal.classList.add('hidden');
+      selectModal.setAttribute('aria-hidden', 'true');
+    }
+
+    const inputModal = document.getElementById('modalAssemblyPasscodeInput');
+    const deptSub = document.getElementById('passcodeInputTargetDept');
+    const inputField = document.getElementById('assemblyPasscodeInputField');
+    const errMsg = document.getElementById('passcodeErrorMsg');
+
+    const deptLabels = {
+      mech: 'DEPARTMENT: MECHANICAL',
+      elec: 'DEPARTMENT: ELECTRONIC',
+      net: 'DEPARTMENT: NETWORK & COMM'
+    };
+
+    if (deptSub) deptSub.textContent = deptLabels[dept] || `DEPARTMENT: ${dept.toUpperCase()}`;
+    if (errMsg) errMsg.classList.add('hidden');
+    if (inputField) {
+      inputField.value = '';
+      inputField.classList.remove('shake-error');
+    }
+
+    if (inputModal) {
+      inputModal.classList.remove('hidden');
+      inputModal.setAttribute('aria-hidden', 'false');
+      setTimeout(() => { if (inputField) inputField.focus(); }, 100);
+    }
   }
-  if (btnClaimElec) {
-    btnClaimElec.addEventListener('click', () => {
-      window.multiplayerManager?.syncAssemblyClaim('elec', true);
-      if (!window.assemblyLocks) window.assemblyLocks = {};
-      window.assemblyLocks.elec = { playerName: gameState.elecOperatorName || gameState.operatorName || 'Engineer' };
-      const m = document.getElementById('modalAssemblyClaim');
-      if (m) { m.classList.add('hidden'); m.setAttribute('aria-hidden', 'true'); }
-      openAssemblyModal('elec');
-    });
+  window.openAssemblyPasscodeInputModal = openAssemblyPasscodeInputModal;
+
+  function verifyAssemblyPasscode() {
+    const inputField = document.getElementById('assemblyPasscodeInputField');
+    const errMsg = document.getElementById('passcodeErrorMsg');
+    const entered = (inputField?.value || '').trim().toUpperCase();
+    const expected = (gameState.assemblyPasscodes?.[activePasscodeTargetDept] || '').trim().toUpperCase();
+
+    if (entered && entered === expected) {
+      playSuccessChime();
+      showToast(`SECURITY CLEARANCE VERIFIED: Accessing ${activePasscodeTargetDept.toUpperCase()} Assembly Bay!`, '🛰️');
+      const inputModal = document.getElementById('modalAssemblyPasscodeInput');
+      if (inputModal) {
+        inputModal.classList.add('hidden');
+        inputModal.setAttribute('aria-hidden', 'true');
+      }
+      if (typeof window.openAssemblyModal === 'function') {
+        window.openAssemblyModal(activePasscodeTargetDept);
+      } else {
+        openAssemblyModal(activePasscodeTargetDept);
+      }
+    } else {
+      playRadioBeep(220, 0.25, 'sawtooth');
+      if (errMsg) errMsg.classList.remove('hidden');
+      if (inputField) {
+        inputField.classList.add('shake-error');
+        setTimeout(() => inputField.classList.remove('shake-error'), 450);
+      }
+    }
   }
-  if (btnClaimNet) {
-    btnClaimNet.addEventListener('click', () => {
-      window.multiplayerManager?.syncAssemblyClaim('net', true);
-      if (!window.assemblyLocks) window.assemblyLocks = {};
-      window.assemblyLocks.net = { playerName: gameState.netOperatorName || gameState.operatorName || 'Engineer' };
-      const m = document.getElementById('modalAssemblyClaim');
-      if (m) { m.classList.add('hidden'); m.setAttribute('aria-hidden', 'true'); }
-      openAssemblyModal('net');
-    });
-  }
-  if (btnCloseAssemblyClaim) {
-    btnCloseAssemblyClaim.addEventListener('click', () => {
-      const m = document.getElementById('modalAssemblyClaim');
-      if (m) { m.classList.add('hidden'); m.setAttribute('aria-hidden', 'true'); }
+  window.verifyAssemblyPasscode = verifyAssemblyPasscode;
+
+  // Wire new modal listeners
+  const btnClosePasscodeIssued = document.getElementById('btnClosePasscodeIssuedModal');
+  if (btnClosePasscodeIssued) {
+    btnClosePasscodeIssued.addEventListener('click', () => {
+      const modal = document.getElementById('modalAssemblyPasscodeGenerated');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.setAttribute('aria-hidden', 'true');
+      }
       if (facilityRoomInstance && typeof facilityRoomInstance.resume === 'function') {
         facilityRoomInstance.resume();
       }
     });
   }
 
-  function openModal(modalKey) {
+  const btnCopyPasscode = document.getElementById('btnCopyPasscode');
+  if (btnCopyPasscode) {
+    btnCopyPasscode.addEventListener('click', () => {
+      const codeVal = document.getElementById('passcodeDisplayVal')?.textContent || '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(codeVal).then(() => {
+          showToast(`Passcode ${codeVal} copied to clipboard!`, '📋');
+        }).catch(() => {});
+      } else {
+        showToast(`Passcode: ${codeVal}`, '📋');
+      }
+    });
+  }
+
+  const btnSelectMech = document.getElementById('btnSelectMech');
+  const btnSelectElec = document.getElementById('btnSelectElec');
+  const btnSelectNet = document.getElementById('btnSelectNet');
+  const btnCloseAssemblySelect = document.getElementById('btnCloseAssemblySelect');
+
+  if (btnSelectMech) {
+    btnSelectMech.addEventListener('click', () => openAssemblyPasscodeInputModal('mech'));
+  }
+  if (btnSelectElec) {
+    btnSelectElec.addEventListener('click', () => openAssemblyPasscodeInputModal('elec'));
+  }
+  if (btnSelectNet) {
+    btnSelectNet.addEventListener('click', () => openAssemblyPasscodeInputModal('net'));
+  }
+  if (btnCloseAssemblySelect) {
+    btnCloseAssemblySelect.addEventListener('click', () => {
+      const m = document.getElementById('modalAssemblyDeptSelect');
+      if (m) {
+        m.classList.add('hidden');
+        m.setAttribute('aria-hidden', 'true');
+      }
+      if (facilityRoomInstance && typeof facilityRoomInstance.resume === 'function') {
+        facilityRoomInstance.resume();
+      }
+    });
+  }
+
+  const btnSubmitAssemblyPasscode = document.getElementById('btnSubmitAssemblyPasscode');
+  if (btnSubmitAssemblyPasscode) {
+    btnSubmitAssemblyPasscode.addEventListener('click', verifyAssemblyPasscode);
+  }
+
+  const inputPasscodeField = document.getElementById('assemblyPasscodeInputField');
+  if (inputPasscodeField) {
+    inputPasscodeField.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        verifyAssemblyPasscode();
+      }
+    });
+  }
+
+  const btnAutofillPasscode = document.getElementById('btnAutofillPasscode');
+  if (btnAutofillPasscode) {
+    btnAutofillPasscode.addEventListener('click', () => {
+      const code = gameState.assemblyPasscodes?.[activePasscodeTargetDept];
+      if (code && inputPasscodeField) {
+        inputPasscodeField.value = code;
+        playClick();
+      }
+    });
+  }
+
+  const btnBackToDeptSelect = document.getElementById('btnBackToDeptSelect');
+  if (btnBackToDeptSelect) {
+    btnBackToDeptSelect.addEventListener('click', () => {
+      const inputModal = document.getElementById('modalAssemblyPasscodeInput');
+      if (inputModal) {
+        inputModal.classList.add('hidden');
+        inputModal.setAttribute('aria-hidden', 'true');
+      }
+      openAssemblyDeptSelectModal();
+    });
+  }
+
+
+    function openModal(modalKey) {
     playClick();
     // Close any other open modal
     closeAllModals();
@@ -4597,6 +4804,9 @@ document.addEventListener('DOMContentLoaded', () => {
       if (subtaskPill02) subtaskPill02.textContent = 'COMPLETED';
 
       showToast('SUBTASK 02 COMPLETE: Solar Array Drive Mechanism Serviced & Latched!', '🌟');
+      if (gameState.subtask01Complete && gameState.subtask02Complete) {
+        triggerAssemblyPasscodeIssuance('mech');
+      }
       updateMissionChecklistUI();
     });
   }
@@ -4630,6 +4840,9 @@ document.addEventListener('DOMContentLoaded', () => {
           updateMissionChecklistUI();
           updateElecWorkbenchUI();
           showToast('SUBTASK E-02 COMPLETE: FGS Voltage Tuned to 5.0V & Waveform Locked!', '📡');
+          if (gameState.subtaskE01Complete && gameState.subtaskE02Complete) {
+            triggerAssemblyPasscodeIssuance('elec');
+          }
           autoSaveGame();
         },
         onBreakerOn: () => {
@@ -4793,6 +5006,9 @@ document.addEventListener('DOMContentLoaded', () => {
           updateNetWorkbenchUI();
           updateSessionSheetNetUI();
           showToast('SUBTASK N-02 COMPLETE: SI-C&DH Fiber Core Spliced & Protected!', '🔬');
+          if (gameState.subtaskN01Complete && gameState.subtaskN02Complete) {
+            triggerAssemblyPasscodeIssuance('net');
+          }
           autoSaveGame();
         }
       });
@@ -6114,6 +6330,12 @@ document.addEventListener('DOMContentLoaded', () => {
       if (type === 'SYNC_VOICE_ACTIVITY' && payload) {
         if (window.voiceManager) window.voiceManager.handleRemoteVoiceActivity(payload.socketId || socketId, !!payload.speaking);
         return;
+      }
+      if (type === 'SYNC_ASSEMBLY_PASSCODE' && payload) {
+        if (!gameState.assemblyPasscodes) gameState.assemblyPasscodes = { mech: null, elec: null, net: null };
+        gameState.assemblyPasscodes[payload.dept] = payload.passcode;
+        updateStickyPasscodeUI();
+        showToast(`CREW CLEARANCE: ${payload.dept.toUpperCase()} Assembly Passcode (${payload.passcode}) pinned to HUD!`, '🔑');
       }
       if (type === 'SYNC_TASK_COMPLETED') {
         if (payload.taskId === 'subtask01') gameState.subtask01Complete = true;
