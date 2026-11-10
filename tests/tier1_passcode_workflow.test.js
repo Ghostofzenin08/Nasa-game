@@ -232,7 +232,7 @@ function runPasscodeWorkflowTests() {
   // 4. CACHE BUSTING UNIFORMITY (AGENTS.md Rule 2)
   // =========================================================================
 
-  test('PW.15: index.html has all 14 project script and link tags bumped uniformly to ?v=6.2', () => {
+  test('PW.15: index.html has all 14 project script and link tags bumped uniformly to ?v=6.3', () => {
     const requiredScripts = [
       'assets/js/hubbleGlbData.js',
       'assets/js/avatarGlbData.js',
@@ -251,12 +251,47 @@ function runPasscodeWorkflowTests() {
     ];
 
     requiredScripts.forEach(script => {
-      const regex = new RegExp(`${script.replace('.', '\\.')}\\?v=6\\.2`);
-      assert.ok(regex.test(html), `index.html must contain updated cache buster ?v=6.2 for: ${script}`);
+      const regex = new RegExp(`${script.replace('.', '\\.')}\\?\?v=6\\.3`);
+      assert.ok(regex.test(html), `index.html must contain updated cache buster ?v=6.3 for: ${script}`);
     });
 
     // Zero legacy ?v=6.0 references allowed
     assert.strictEqual(html.includes('?v=6.0'), false, 'Zero legacy ?v=6.0 references allowed');
+  });
+
+  test('PW.16: checkAndAutoIssuePasscodes automatically issues passcode when department tasks complete', () => {
+    const env = setupTestEnv();
+    env.window.gameState.subtask01Complete = true;
+    env.window.gameState.subtask02Complete = true;
+    env.window.gameState.assemblyPasscodes = { mech: null, elec: null, net: null };
+
+    env.window.checkAndAutoIssuePasscodes();
+
+    assert.ok(env.window.gameState.assemblyPasscodes.mech, 'Mechanical passcode must be auto-generated');
+    assert.ok(/^MECH-\d{4}$/.test(env.window.gameState.assemblyPasscodes.mech));
+
+    const stickyVal = env.document.getElementById('stickyValMech');
+    assert.strictEqual(stickyVal.textContent, env.window.gameState.assemblyPasscodes.mech);
+  });
+
+  test('PW.17: Re-interacting with workbench when tasks complete re-displays passcode modal', () => {
+    const env = setupTestEnv();
+    env.window.gameState.isCheckedIn = true;
+    env.window.gameState.subtask01Complete = true;
+    env.window.gameState.subtask02Complete = true;
+    env.window.gameState.assemblyPasscodes = { mech: 'MECH-4892', elec: null, net: null };
+
+    // Dispatch facilityInteract event for workbench
+    env.window.dispatchEvent({
+      type: 'facilityInteract',
+      detail: { type: 'workbench', label: 'ACCESS MECHANICAL WORKBENCH' }
+    });
+
+    const modal = env.document.getElementById('modalAssemblyPasscodeGenerated');
+    assert.strictEqual(modal.classList.contains('hidden'), false, 'Passcode modal must be shown on workbench interact');
+
+    const displayVal = env.document.getElementById('passcodeDisplayVal');
+    assert.strictEqual(displayVal.textContent, 'MECH-4892');
   });
 
   return suiteResults;

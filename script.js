@@ -967,7 +967,8 @@ document.addEventListener('DOMContentLoaded', () => {
           tdrssLinkEstablished: !!gameState.tdrssLinkEstablished,
           commTelemetryRun: !!gameState.commTelemetryRun,
           fiberAttenuation: gameState.fiberAttenuation || 0.018,
-          downlinkDataRate: gameState.downlinkDataRate || 4.096
+          downlinkDataRate: gameState.downlinkDataRate || 4.096,
+          assemblyPasscodes: gameState.assemblyPasscodes || { mech: null, elec: null, net: null }
         },
         facilityPlayer: currentFacilityPlayer,
         workbench3d: lastSavedWb3dState,
@@ -1036,6 +1037,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // 1. Restore gameState
       Object.assign(gameState, data.gameState);
+      if (!gameState.assemblyPasscodes) {
+        gameState.assemblyPasscodes = { mech: null, elec: null, net: null };
+      }
+      if (typeof checkAndAutoIssuePasscodes === 'function') {
+        checkAndAutoIssuePasscodes(true);
+      }
 
       if (gameState.checkInTimestamp) {
         gameState.checkInTimestamp = new Date(gameState.checkInTimestamp);
@@ -1648,9 +1655,48 @@ document.addEventListener('DOMContentLoaded', () => {
         window.multiplayerManager.syncAssemblyPasscodeUnlocked(dept, gameState.assemblyPasscodes[dept]);
       }
       autoSaveGame();
+    } else {
+      showAssemblyPasscodeModal(dept, gameState.assemblyPasscodes[dept]);
     }
+    updateStickyPasscodeUI();
   }
   window.triggerAssemblyPasscodeIssuance = triggerAssemblyPasscodeIssuance;
+
+  function checkAndAutoIssuePasscodes(silent = false) {
+    if (!gameState.assemblyPasscodes) {
+      gameState.assemblyPasscodes = { mech: null, elec: null, net: null };
+    }
+    let issuedAny = false;
+    if (gameState.subtask01Complete && gameState.subtask02Complete && !gameState.assemblyPasscodes.mech) {
+      gameState.assemblyPasscodes.mech = generateAssemblyPasscode('mech');
+      issuedAny = true;
+      if (!silent) showAssemblyPasscodeModal('mech', gameState.assemblyPasscodes.mech);
+      if (window.multiplayerManager?.syncAssemblyPasscodeUnlocked) {
+        window.multiplayerManager.syncAssemblyPasscodeUnlocked('mech', gameState.assemblyPasscodes.mech);
+      }
+    }
+    if (gameState.subtaskE01Complete && gameState.subtaskE02Complete && !gameState.assemblyPasscodes.elec) {
+      gameState.assemblyPasscodes.elec = generateAssemblyPasscode('elec');
+      issuedAny = true;
+      if (!silent) showAssemblyPasscodeModal('elec', gameState.assemblyPasscodes.elec);
+      if (window.multiplayerManager?.syncAssemblyPasscodeUnlocked) {
+        window.multiplayerManager.syncAssemblyPasscodeUnlocked('elec', gameState.assemblyPasscodes.elec);
+      }
+    }
+    if (gameState.subtaskN01Complete && gameState.subtaskN02Complete && !gameState.assemblyPasscodes.net) {
+      gameState.assemblyPasscodes.net = generateAssemblyPasscode('net');
+      issuedAny = true;
+      if (!silent) showAssemblyPasscodeModal('net', gameState.assemblyPasscodes.net);
+      if (window.multiplayerManager?.syncAssemblyPasscodeUnlocked) {
+        window.multiplayerManager.syncAssemblyPasscodeUnlocked('net', gameState.assemblyPasscodes.net);
+      }
+    }
+    if (issuedAny) {
+      autoSaveGame();
+    }
+    updateStickyPasscodeUI();
+  }
+  window.checkAndAutoIssuePasscodes = checkAndAutoIssuePasscodes;
 
   function openAssemblyDeptSelectModal() {
     playClick();
@@ -1870,6 +1916,24 @@ document.addEventListener('DOMContentLoaded', () => {
       openAssemblyDeptSelectModal();
     });
   }
+
+  // Interactive HUD Sticky Passcode Chips: click to view modal or copy
+  ['mech', 'elec', 'net'].forEach(dept => {
+    const capitalized = dept.charAt(0).toUpperCase() + dept.slice(1);
+    const chip = document.getElementById('stickyChip' + capitalized);
+    if (chip) {
+      chip.style.cursor = 'pointer';
+      chip.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const code = gameState.assemblyPasscodes?.[dept];
+        if (code) {
+          showAssemblyPasscodeModal(dept, code);
+        } else {
+          showToast(dept.toUpperCase() + ' department has not qualified yet. Complete workbench tasks to earn your passcode!', '🔒');
+        }
+      });
+    }
+  });
 
 
     function openModal(modalKey) {
@@ -2295,6 +2359,10 @@ document.addEventListener('DOMContentLoaded', () => {
         openModal('computer');
         return;
       }
+      if (gameState.subtask01Complete && gameState.subtask02Complete) {
+        triggerAssemblyPasscodeIssuance('mech');
+        return;
+      }
       openModal('workbench');
     } else if (type === 'coffee') {
       showToast('Hot Coffee. Essential fuel for NASA aerospace apprentices. (NIO)', '☕');
@@ -2320,6 +2388,10 @@ document.addEventListener('DOMContentLoaded', () => {
         openModal('computer_elec');
         return;
       }
+      if (gameState.subtaskE01Complete && gameState.subtaskE02Complete) {
+        triggerAssemblyPasscodeIssuance('elec');
+        return;
+      }
       openModal('workbench_elec');
       showToast('Desk 02 Electronics Workbench Active: DF-224 Flight Board Ready!', '⚡');
     }
@@ -2342,6 +2414,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!gameState.netCheckedIn) {
         showCenterCalmAlert('SECURITY PROTOCOL', 'Please check in at the Computer Terminal first to access Desk 03 Network Workbench.', '🔒');
         openModal('computer_net');
+        return;
+      }
+      if (gameState.subtaskN01Complete && gameState.subtaskN02Complete) {
+        triggerAssemblyPasscodeIssuance('net');
         return;
       }
       openModal('workbench_net');
@@ -4593,6 +4669,9 @@ document.addEventListener('DOMContentLoaded', () => {
           if (subtaskPill01) subtaskPill01.textContent = 'COMPLETED';
 
           showToast('SUBTASK 01 COMPLETE: RSU-02 Gyroscope Mounted and Torqued to 30 N·m!', '🚀');
+          if (gameState.subtask01Complete && gameState.subtask02Complete) {
+            triggerAssemblyPasscodeIssuance('mech');
+          }
           autoSaveGame();
         }
       });
@@ -4626,6 +4705,9 @@ document.addEventListener('DOMContentLoaded', () => {
           if (subtaskPill02) subtaskPill02.textContent = 'COMPLETED';
 
           showToast('TASK 02 COMPLETE: Solar Array Drive Serviced, Damped, and Synchronized!', '☀️');
+          if (gameState.subtask01Complete && gameState.subtask02Complete) {
+            triggerAssemblyPasscodeIssuance('mech');
+          }
           autoSaveGame();
         }
       });
@@ -5503,6 +5585,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function updateMissionChecklistUI() {
+    if (typeof checkAndAutoIssuePasscodes === 'function') {
+      checkAndAutoIssuePasscodes();
+    }
     updateSingleActiveTaskUI();
 
     // 0. Network Department Checklist
