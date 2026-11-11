@@ -1737,7 +1737,13 @@ class Workbench3D {
 
     this.updateTaskPanel();
 
-    if (typeof this.onCompleteCallback === 'function') {
+    if (window.DecisionManager && typeof window.DecisionManager.promptDecision === 'function') {
+      window.DecisionManager.promptDecision('mech_task1', () => {
+        if (typeof this.onCompleteCallback === 'function') {
+          this.onCompleteCallback();
+        }
+      });
+    } else if (typeof this.onCompleteCallback === 'function') {
       this.onCompleteCallback();
     }
   }

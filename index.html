@@ -24,10 +24,10 @@
   </script>
   <script src="assets/js/STLLoader.js"></script>
   <!-- Embedded Real NASA Hubble GLB Data (Ensures 100% original textures load even without network) -->
-  <script src="assets/js/hubbleGlbData.js?v=7.3"></script>
+  <script src="assets/js/hubbleGlbData.js?v=7.4"></script>
   <!-- Embedded ReadyPlayerMe 3D Character Avatar Data (Zero-latency instant spawn on both Firebase & Vercel) -->
-  <script src="assets/js/avatarGlbData.js?v=7.3"></script>
-  <link rel="stylesheet" href="style.css?v=7.3">
+  <script src="assets/js/avatarGlbData.js?v=7.4"></script>
+  <link rel="stylesheet" href="style.css?v=7.4">
 </head>
 <body>
 
@@ -917,6 +917,21 @@
           <div class="payout-total-line" data-node-id="470:1403">
             <span class="payout-total-label" data-node-id="470:1405">Total Max Payout</span>
             <span class="payout-total-val" data-node-id="470:1404">$ 105M</span>
+          </div>
+        </div>
+
+        <!-- NASA Engineering Decision Audit & Mission Debriefing Report -->
+        <div class="ending-audit-box" id="endingDecisionAuditBox">
+          <div class="audit-box-header">
+            <div class="audit-header-badge">NASA GSFC FLIGHT CERTIFICATION AUDIT</div>
+            <h3 class="audit-header-title">WORKBENCH ENGINEERING DECISION REPORT</h3>
+            <div class="audit-score-row">
+              <span class="audit-score-pill" id="auditScorePill">FLIGHT SCORE: 100% [A+]</span>
+              <span class="audit-status-badge nominal" id="auditStatusBadge">ALL DIRECTIVES FLIGHT NOMINAL</span>
+            </div>
+          </div>
+          <div class="audit-directives-list" id="auditDirectivesList">
+            <!-- Dynamically populated from DecisionManager.calculateFlightAudit() -->
           </div>
         </div>
 
@@ -2595,6 +2610,56 @@
   </div>
 
   <!-- =========================================================================
+       PHASE 02 / 03: NASA ENGINEERING DIRECTIVE DECISION MODAL
+       ========================================================================= -->
+  <div id="modalEngineeringDecision" class="decision-modal-backdrop hidden" aria-hidden="true">
+    <div class="decision-modal-container">
+      <header class="decision-modal-header">
+        <div class="decision-header-crest">★ GODDARD SPACE FLIGHT CENTER ★</div>
+        <div class="decision-directive-badge" id="decDirectiveBadge">DIRECTIVE: ENG-M01 // FLIGHT CERTIFICATION</div>
+        <h2 class="decision-title" id="decTitle">Critical Engineering Protocol</h2>
+        <p class="decision-subsystem-label" id="decSubsystem">SUBSYSTEM: RSU-02 GYROSCOPIC CANISTER</p>
+      </header>
+
+      <div class="decision-body">
+        <div class="decision-question-box">
+          <p class="decision-question-text" id="decQuestionText">
+            Execute High-Purity Nitrogen Purge Protocol to evacuate ambient moisture before bolt torque lock?
+          </p>
+        </div>
+
+        <div class="decision-choices-grid">
+          <!-- Option YES -->
+          <div class="decision-choice-card choice-yes" id="cardDecisionYes">
+            <div class="choice-card-header">
+              <span class="choice-tag tag-nominal">FLIGHT NOMINAL</span>
+              <span class="choice-hotkey">[KEY: Y]</span>
+            </div>
+            <h4 class="choice-label" id="decYesLabel">YES — APPROVE PROTOCOL</h4>
+            <p class="choice-desc" id="decYesDesc">Eliminates moisture; zero gyro bearing crystallization in cryogenic LEO orbit.</p>
+            <button type="button" class="btn-decision-choice btn-choice-yes" id="btnDecisionYes">APPROVE &amp; EXECUTE</button>
+          </div>
+
+          <!-- Option NO -->
+          <div class="decision-choice-card choice-no" id="cardDecisionNo">
+            <div class="choice-card-header">
+              <span class="choice-tag tag-risk">EXPEDITE SHORTCUT</span>
+              <span class="choice-hotkey">[KEY: N]</span>
+            </div>
+            <h4 class="choice-label" id="decNoLabel">NO — BYPASS / SHORTCUT</h4>
+            <p class="choice-desc" id="decNoDesc">Saves time, but trapped humidity risks bearing icing and attitude drift in orbit.</p>
+            <button type="button" class="btn-decision-choice btn-choice-no" id="btnDecisionNo">BYPASS PROTOCOL</button>
+          </div>
+        </div>
+
+        <div class="decision-consequence-preview" id="decConsequenceNotice">
+          ⚠️ <strong>NASA FLIGHT WARNING:</strong> Your decisions directly impact Hubble's orbital deployment telemetry and post-mission debriefing.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
        PHASE 02: FIGMA NODE 427:2 ASSEMBLY SCREEN (Exact 1:1 Pixel Match)
        ========================================================================= -->
   <div id="modalHubbleAssembly" class="facility-modal-backdrop hidden" aria-hidden="true" data-node-id="427:2">
@@ -2686,18 +2751,19 @@
   </div>
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  <script src="multiplayerManager.js?v=7.3"></script>
-  <script src="voiceManager.js?v=7.3"></script>
-  <script src="facility3d.js?v=7.3"></script>
-  <script src="workbench3d.js?v=7.3"></script>
-  <script src="sadm3d.js?v=7.3"></script>
-  <script src="electronicsWorkbench3d.js?v=7.3"></script>
-  <script src="networkWorkbench3d.js?v=7.3"></script>
-  <script src="assembly3d.js?v=7.3"></script>
-  <script src="authManager.js?v=7.3"></script>
-  <script src="lobby3d.js?v=7.3"></script>
-  <script src="rocketSimulationEngine.js?v=7.3"></script>
-  <script src="launchSimulation.js?v=7.3"></script>
-  <script src="script.js?v=7.3"></script>
+  <script src="multiplayerManager.js?v=7.4"></script>
+  <script src="voiceManager.js?v=7.4"></script>
+  <script src="facility3d.js?v=7.4"></script>
+  <script src="workbench3d.js?v=7.4"></script>
+  <script src="sadm3d.js?v=7.4"></script>
+  <script src="electronicsWorkbench3d.js?v=7.4"></script>
+  <script src="networkWorkbench3d.js?v=7.4"></script>
+  <script src="assembly3d.js?v=7.4"></script>
+  <script src="authManager.js?v=7.4"></script>
+  <script src="lobby3d.js?v=7.4"></script>
+  <script src="decisionManager.js?v=7.4"></script>
+  <script src="rocketSimulationEngine.js?v=7.4"></script>
+  <script src="launchSimulation.js?v=7.4"></script>
+  <script src="script.js?v=7.4"></script>
 </body>
 </html>

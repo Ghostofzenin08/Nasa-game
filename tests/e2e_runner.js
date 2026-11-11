@@ -21,6 +21,7 @@ const { runKeycardAuthTests } = require('./tier1_keycard_auth.test');
 const { runPasscodeWorkflowTests } = require('./tier1_passcode_workflow.test');
 const { runSlidingDoorsTests } = require('./tier1_sliding_doors.test');
 const { runPhase4SimulationTests } = require('./tier1_phase4_simulation.test');
+const { runDecisionWorkflowTests } = require('./tier1_decisions_workflow.test');
 const { runBoundaryTests } = require('./tier2_boundaries.test');
 const { runCrossFeatureTests } = require('./tier3_cross_feature.test');
 const { runMissionScenariosTests } = require('./tier4_mission_scenarios.test');
@@ -41,6 +42,7 @@ function runAllE2ETests() {
     runPasscodeWorkflowTests,
     runSlidingDoorsTests,
     runPhase4SimulationTests,
+    runDecisionWorkflowTests,
     runBoundaryTests,
     runCrossFeatureTests,
     runMissionScenariosTests

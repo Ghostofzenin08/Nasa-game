@@ -530,6 +530,9 @@ document.addEventListener('DOMContentLoaded', () => {
       } else if (screenKey === 'ending') {
         playSuccessChime();
         playRadioBeep(880, 0.4, 'sine');
+        if (typeof window.renderMissionDecisionAudit === 'function') {
+          window.renderMissionDecisionAudit();
+        }
       }
     }
   }
@@ -666,6 +669,17 @@ document.addEventListener('DOMContentLoaded', () => {
     roomEquippedTools: {}, // { [toolId]: { equippedBy, tier, dept, expiresAt } }
 
     activeDept: 'electronic', // Default to Electronic Department as per user request
+
+    // Engineering Directives & Decisions Ledger
+    decisions: {
+      mech_task1: null,
+      mech_task2: null,
+      elec_task1: null,
+      elec_task2: null,
+      net_task1: null,
+      net_task2: null
+    },
+    decisionLogs: [],
 
     // Mechanical Department State (Desk 01)
     isCheckedIn: false,
@@ -7159,4 +7173,56 @@ document.addEventListener('DOMContentLoaded', () => {
       showScreen('facility');
     });
   }
+
+  // =========================================================================
+  // NASA MISSION DECISION AUDIT & FLIGHT REPORT RENDERER
+  // =========================================================================
+  function renderMissionDecisionAudit() {
+    if (!window.DecisionManager || typeof window.DecisionManager.calculateFlightAudit !== 'function') return;
+    const audit = window.DecisionManager.calculateFlightAudit();
+
+    const pill = document.getElementById('auditScorePill');
+    const badge = document.getElementById('auditStatusBadge');
+    const list = document.getElementById('auditDirectivesList');
+
+    if (pill) {
+      pill.textContent = `FLIGHT READINESS: ${audit.scorePercent}% [GRADE: ${audit.grade}]`;
+      pill.style.color = audit.scorePercent >= 80 ? '#10b981' : audit.scorePercent >= 50 ? '#f59e0b' : '#ef4444';
+    }
+    if (badge) {
+      badge.textContent = audit.statusText;
+      badge.className = `audit-status-badge ${audit.isMissionFailure ? 'failed' : 'nominal'}`;
+    }
+
+    if (list) {
+      list.innerHTML = audit.details.map(d => `
+        <div class="audit-directive-card ${d.isNominal ? 'nominal' : 'flagged'}">
+          <div class="audit-dir-head">
+            <span class="audit-dir-title"><strong>[${d.directiveCode}]</strong> ${d.title} (${d.subsystem})</span>
+            <span class="audit-dir-badge ${d.isNominal ? 'nominal' : 'shortcut'}">${d.isNominal ? '✓ FLIGHT NOMINAL' : '✗ SHORTCUT LOGGED'}</span>
+          </div>
+          <p class="audit-dir-explain">
+            ${d.isNominal 
+              ? `<strong>Decision: YES (Approved).</strong> ${d.correctRationale}`
+              : `<strong>Decision: NO (Bypassed).</strong> <span style="color:#ef4444;">${d.shortcutConsequence}</span><br/><span style="color:#38bdf8;">${d.recommendation}</span>`
+            }
+          </p>
+        </div>
+      `).join('');
+    }
+
+    // Dynamic Contract Payout calculation based on decision quality
+    const totalPayoutEl = document.querySelector('[data-node-id="470:1404"]');
+    if (totalPayoutEl) {
+      const basePayout = 105;
+      const finalPayout = Math.max(0, basePayout - audit.penaltyDeduction);
+      totalPayoutEl.textContent = `$ ${finalPayout}M`;
+      if (audit.isMissionFailure) {
+        totalPayoutEl.style.color = '#ef4444';
+      } else {
+        totalPayoutEl.style.color = '#38bdf8';
+      }
+    }
+  }
+  window.renderMissionDecisionAudit = renderMissionDecisionAudit;
 });

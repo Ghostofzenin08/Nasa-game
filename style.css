@@ -9152,3 +9152,319 @@ html, body {
   color: #f43f5e;
   font-weight: 700;
 }
+
+
+/* =========================================================================
+   NASA ENGINEERING DIRECTIVE DECISION MODAL & AUDIT REPORT
+   ========================================================================= */
+.decision-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.94);
+  backdrop-filter: blur(12px);
+  z-index: 100010;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.decision-modal-container {
+  width: 720px;
+  max-width: 95vw;
+  background: #090e17;
+  border: 2px solid #38bdf8;
+  box-shadow: 0 0 50px rgba(56, 189, 248, 0.35);
+  border-radius: 12px;
+  padding: 28px;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: modalPopIn 0.25s ease-out;
+}
+
+.decision-modal-header {
+  text-align: center;
+}
+
+.decision-header-crest {
+  font-family: 'Tektur', monospace;
+  font-size: 11px;
+  letter-spacing: 2.5px;
+  color: #38bdf8;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+.decision-directive-badge {
+  display: inline-block;
+  font-family: 'Tektur', monospace;
+  font-size: 12px;
+  font-weight: 800;
+  background: rgba(56, 189, 248, 0.15);
+  border: 1px solid #38bdf8;
+  color: #38bdf8;
+  padding: 3px 12px;
+  border-radius: 16px;
+  margin-bottom: 8px;
+  letter-spacing: 1px;
+}
+
+.decision-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin: 0 0 4px 0;
+}
+
+.decision-subsystem-label {
+  font-size: 13px;
+  color: #94a3b8;
+  margin: 0;
+  letter-spacing: 0.5px;
+}
+
+.decision-question-box {
+  background: rgba(15, 23, 42, 0.8);
+  border-left: 4px solid #f59e0b;
+  border-radius: 6px;
+  padding: 14px 18px;
+  margin-bottom: 8px;
+}
+
+.decision-question-text {
+  font-size: 15px;
+  line-height: 1.5;
+  color: #f1f5f9;
+  margin: 0;
+  font-weight: 500;
+}
+
+.decision-choices-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.decision-choice-card {
+  background: rgba(15, 23, 42, 0.7);
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  transition: all 0.25s ease;
+}
+
+.decision-choice-card:hover {
+  transform: translateY(-2px);
+}
+
+.decision-choice-card.choice-yes:hover {
+  border-color: #10b981;
+  box-shadow: 0 0 25px rgba(16, 185, 129, 0.25);
+}
+
+.decision-choice-card.choice-no:hover {
+  border-color: #ef4444;
+  box-shadow: 0 0 25px rgba(239, 68, 68, 0.25);
+}
+
+.choice-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.choice-tag {
+  font-family: 'Tektur', monospace;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 10px;
+  letter-spacing: 1px;
+}
+
+.choice-tag.tag-nominal {
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid #10b981;
+  color: #10b981;
+}
+
+.choice-tag.tag-risk {
+  background: rgba(239, 68, 68, 0.2);
+  border: 1px solid #ef4444;
+  color: #ef4444;
+}
+
+.choice-hotkey {
+  font-family: monospace;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.choice-label {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0;
+  color: #ffffff;
+}
+
+.choice-desc {
+  font-size: 12px;
+  color: #94a3b8;
+  line-height: 1.45;
+  margin: 0;
+  flex-grow: 1;
+}
+
+.btn-decision-choice {
+  width: 100%;
+  padding: 10px;
+  font-family: 'Tektur', monospace;
+  font-size: 13px;
+  font-weight: 800;
+  border-radius: 6px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: all 0.2s;
+  border: none;
+}
+
+.btn-choice-yes {
+  background: linear-gradient(135deg, #059669, #10b981);
+  color: #ffffff;
+}
+.btn-choice-yes:hover {
+  background: linear-gradient(135deg, #10b981, #34d399);
+  box-shadow: 0 0 15px rgba(16, 185, 129, 0.6);
+}
+
+.btn-choice-no {
+  background: linear-gradient(135deg, #b91c1c, #ef4444);
+  color: #ffffff;
+}
+.btn-choice-no:hover {
+  background: linear-gradient(135deg, #ef4444, #f87171);
+  box-shadow: 0 0 15px rgba(239, 68, 68, 0.6);
+}
+
+.decision-consequence-preview {
+  font-size: 12px;
+  color: #cbd5e1;
+  background: rgba(0, 0, 0, 0.4);
+  padding: 8px 12px;
+  border-radius: 4px;
+  border: 1px dashed rgba(255, 255, 255, 0.15);
+  margin-top: 4px;
+}
+
+/* Debriefing Audit Section in #endingScreen */
+.ending-audit-box {
+  background: rgba(9, 14, 23, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.8), inset 0 0 20px rgba(56, 189, 248, 0.08);
+  border-radius: 8px;
+  padding: 18px 22px;
+  margin-top: 14px;
+  text-align: left;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.audit-box-header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+
+.audit-header-badge {
+  font-family: 'Tektur', monospace;
+  font-size: 10px;
+  color: #38bdf8;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.audit-header-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 2px 0 6px 0;
+}
+
+.audit-score-row {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.audit-score-pill {
+  font-family: 'Tektur', monospace;
+  font-size: 13px;
+  font-weight: 800;
+  color: #f59e0b;
+}
+
+.audit-status-badge {
+  font-family: 'Tektur', monospace;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.audit-status-badge.nominal {
+  background: rgba(16, 185, 129, 0.2);
+  color: #10b981;
+  border: 1px solid #10b981;
+}
+.audit-status-badge.failed {
+  background: rgba(239, 68, 68, 0.2);
+  color: #ef4444;
+  border: 1px solid #ef4444;
+}
+
+.audit-directives-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.audit-directive-card {
+  background: rgba(2, 6, 23, 0.7);
+  border-left: 4px solid #10b981;
+  border-radius: 4px;
+  padding: 10px 14px;
+}
+.audit-directive-card.flagged {
+  border-left-color: #ef4444;
+}
+
+.audit-dir-head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.audit-dir-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f1f5f9;
+}
+
+.audit-dir-badge {
+  font-size: 10px;
+  font-weight: 800;
+  font-family: 'Tektur', monospace;
+}
+.audit-dir-badge.nominal { color: #10b981; }
+.audit-dir-badge.shortcut { color: #ef4444; }
+
+.audit-dir-explain {
+  font-size: 12px;
+  color: #94a3b8;
+  line-height: 1.45;
+  margin: 0;
+}

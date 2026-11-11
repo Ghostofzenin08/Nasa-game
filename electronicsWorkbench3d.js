@@ -2057,7 +2057,13 @@ setupInputEvents() {
       window.showCenterCalmAlert('TICKET COMPLETE', '[SUB-TSK-E-01] DF-224 Main Computer Repair verified!', '🏆');
     }
 
-    if (typeof this.onCompleteTask01 === 'function') {
+    if (window.DecisionManager && typeof window.DecisionManager.promptDecision === 'function') {
+      window.DecisionManager.promptDecision('elec_task1', () => {
+        if (typeof this.onCompleteTask01 === 'function') {
+          this.onCompleteTask01();
+        }
+      });
+    } else if (typeof this.onCompleteTask01 === 'function') {
       this.onCompleteTask01();
     }
     this.updateInstructionBanner();
@@ -2155,7 +2161,13 @@ setupInputEvents() {
         if (window.showCenterCalmAlert) {
           window.showCenterCalmAlert('SIGNAL LOCKED', '[SUB-TSK-E-02] FGS Telemetry Coherent! Flip master circuit breaker.', '🏆');
         }
-        if (typeof this.onCompleteTask02 === 'function') {
+        if (window.DecisionManager && typeof window.DecisionManager.promptDecision === 'function') {
+          window.DecisionManager.promptDecision('elec_task2', () => {
+            if (typeof this.onCompleteTask02 === 'function') {
+              this.onCompleteTask02();
+            }
+          });
+        } else if (typeof this.onCompleteTask02 === 'function') {
           this.onCompleteTask02();
         }
         this.updateInstructionBanner();

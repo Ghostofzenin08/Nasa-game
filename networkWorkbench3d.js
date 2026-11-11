@@ -1597,7 +1597,13 @@ class NetworkWorkbench3D {
     }
 
     this.updateTaskPanel();
-    if (typeof this.onCompleteTask01 === 'function') {
+    if (window.DecisionManager && typeof window.DecisionManager.promptDecision === 'function') {
+      window.DecisionManager.promptDecision('net_task1', () => {
+        if (typeof this.onCompleteTask01 === 'function') {
+          this.onCompleteTask01();
+        }
+      });
+    } else if (typeof this.onCompleteTask01 === 'function') {
       this.onCompleteTask01();
     }
   }
@@ -1724,7 +1730,13 @@ class NetworkWorkbench3D {
         }
 
         this.updateTaskPanel();
-        if (typeof this.onCompleteTask02 === 'function') {
+        if (window.DecisionManager && typeof window.DecisionManager.promptDecision === 'function') {
+          window.DecisionManager.promptDecision('net_task2', () => {
+            if (typeof this.onCompleteTask02 === 'function') {
+              this.onCompleteTask02();
+            }
+          });
+        } else if (typeof this.onCompleteTask02 === 'function') {
           this.onCompleteTask02();
         }
       }
