@@ -691,12 +691,31 @@ class Assembly3D {
       let reticleY = 70;
       const targetX = 240;
       const targetY = 140;
+      let isLocked = false;
+
+      const lockToCenter = () => {
+        reticleX = targetX;
+        reticleY = targetY;
+        isLocked = true;
+        isSuccess = true;
+        if (btnSubmit) btnSubmit.disabled = false;
+      };
 
       const updateReticlePos = (clientX, clientY) => {
+        if (isLocked) return; // Keep locked in center so mouse can move to Confirm button!
         if (!canvas.getBoundingClientRect) return;
         const rect = canvas.getBoundingClientRect();
-        reticleX = (clientX - rect.left) * (canvas.width / (rect.width || 1));
-        reticleY = (clientY - rect.top) * (canvas.height / (rect.height || 1));
+        const rawX = (clientX - rect.left) * (canvas.width / (rect.width || 1));
+        const rawY = (clientY - rect.top) * (canvas.height / (rect.height || 1));
+        
+        const dist = Math.sqrt((rawX - targetX) ** 2 + (rawY - targetY) ** 2);
+        if (dist <= 22) {
+          // Snap & Lock automatically when brought near center!
+          lockToCenter();
+        } else {
+          reticleX = rawX;
+          reticleY = rawY;
+        }
       };
 
       const onPointerMove = (e) => updateReticlePos(e.clientX, e.clientY);
@@ -704,14 +723,46 @@ class Assembly3D {
         if (e.touches && e.touches[0]) updateReticlePos(e.touches[0].clientX, e.touches[0].clientY);
       };
 
+      const onCanvasClick = () => {
+        if (isLocked) {
+          // One-click confirmation if already centered
+          if (btnSubmit) btnSubmit.click();
+        } else {
+          lockToCenter();
+        }
+      };
+
+      const onKeyDown = (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          if (isSuccess && btnSubmit) {
+            e.preventDefault();
+            btnSubmit.click();
+          }
+        }
+      };
+
       canvas.addEventListener('mousemove', onPointerMove);
       canvas.addEventListener('pointermove', onPointerMove);
       canvas.addEventListener('touchmove', onTouchMove, { passive: true });
+      canvas.addEventListener('click', onCanvasClick);
+      window.addEventListener('keydown', onKeyDown);
+
+      // Add auto-snap helper to controls
+      if (controls) {
+        controls.innerHTML = `<div style="display: flex; gap: 10px; justify-content: center; align-items: center; margin-top: 4px;">
+          <span style="color: #94a3b8; font-size: 12px;">Bring reticle to center (snaps &amp; locks in place)</span>
+          <button type="button" id="btnSnapMechLock" style="background: rgba(56,189,248,0.18); border: 1px solid #38bdf8; color: #38bdf8; padding: 4px 12px; border-radius: 4px; font-size: 11px; cursor: pointer; font-weight: 700; transition: all 0.2s;">🎯 SNAP &amp; LOCK</button>
+        </div>`;
+        const snapBtn = document.getElementById('btnSnapMechLock');
+        if (snapBtn) snapBtn.onclick = () => lockToCenter();
+      }
 
       const removeMechListeners = () => {
         canvas.removeEventListener('mousemove', onPointerMove);
         canvas.removeEventListener('pointermove', onPointerMove);
         canvas.removeEventListener('touchmove', onTouchMove);
+        canvas.removeEventListener('click', onCanvasClick);
+        window.removeEventListener('keydown', onKeyDown);
       };
 
       const ctx = canvas.getContext ? canvas.getContext('2d') : null;
