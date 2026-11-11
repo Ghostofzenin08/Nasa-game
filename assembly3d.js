@@ -692,13 +692,27 @@ class Assembly3D {
       const targetX = 240;
       const targetY = 140;
 
-      const onMouseMove = (e) => {
+      const updateReticlePos = (clientX, clientY) => {
         if (!canvas.getBoundingClientRect) return;
         const rect = canvas.getBoundingClientRect();
-        reticleX = (e.clientX - rect.left) * (canvas.width / (rect.width || 1));
-        reticleY = (e.clientY - rect.top) * (canvas.height / (rect.height || 1));
+        reticleX = (clientX - rect.left) * (canvas.width / (rect.width || 1));
+        reticleY = (clientY - rect.top) * (canvas.height / (rect.height || 1));
       };
-      canvas.addEventListener('mousemove', onMouseMove);
+
+      const onPointerMove = (e) => updateReticlePos(e.clientX, e.clientY);
+      const onTouchMove = (e) => {
+        if (e.touches && e.touches[0]) updateReticlePos(e.touches[0].clientX, e.touches[0].clientY);
+      };
+
+      canvas.addEventListener('mousemove', onPointerMove);
+      canvas.addEventListener('pointermove', onPointerMove);
+      canvas.addEventListener('touchmove', onTouchMove, { passive: true });
+
+      const removeMechListeners = () => {
+        canvas.removeEventListener('mousemove', onPointerMove);
+        canvas.removeEventListener('pointermove', onPointerMove);
+        canvas.removeEventListener('touchmove', onTouchMove);
+      };
 
       const ctx = canvas.getContext ? canvas.getContext('2d') : null;
 
@@ -764,7 +778,7 @@ class Assembly3D {
       btnSubmit.onclick = () => {
         if (isSuccess || this.verifyMechanicalAlignment(reticleX - targetX, reticleY - targetY)) {
           closeOverlay();
-          canvas.removeEventListener('mousemove', onMouseMove);
+          if (typeof removeMechListeners === 'function') removeMechListeners();
           this.completeAssemblyStep(key, taskIndex);
         } else {
           if (window.showToast) window.showToast('Alignment deficit! Center the reticle within the 15px ring.', 'warning');
