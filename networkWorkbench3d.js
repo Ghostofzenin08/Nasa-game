@@ -487,11 +487,12 @@ class NetworkWorkbench3D {
     this.gimbalHead.add(laserDevice);
     this.models.laserDevice = laserDevice;
 
-    // Laser Raycast Beam
+    // Laser Raycast Beam (Thick, bright & depthTest disabled for guaranteed visibility)
     const beamMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.005, 0.005, 2.2, 12),
-      new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.85 })
+      new THREE.CylinderGeometry(0.016, 0.016, 2.4, 16),
+      new THREE.MeshBasicMaterial({ color: 0xff0033, transparent: true, opacity: 0.9, depthTest: false })
     );
+    beamMesh.renderOrder = 9997;
     beamMesh.rotation.x = Math.PI / 2;
     beamMesh.position.set(0, 0.06, -1.38);
     beamMesh.visible = false;
@@ -573,15 +574,25 @@ class NetworkWorkbench3D {
     this.scene.add(wallMesh);
     this.models.wallGrid = wallMesh;
 
-    // Laser Dot on the wall
+    // Laser Dot on the wall (Large, bold neon ruby reticle with glowing halo)
     const dotMesh = new THREE.Mesh(
-      new THREE.CircleGeometry(0.024, 16),
-      new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide })
+      new THREE.CircleGeometry(0.065, 24),
+      new THREE.MeshBasicMaterial({ color: 0xff0044, side: THREE.DoubleSide, depthTest: false })
     );
-    dotMesh.position.set(-0.35, 0.65, -1.34);
+    dotMesh.renderOrder = 9999;
+    dotMesh.position.set(-0.35, 0.65, -1.32);
     dotMesh.visible = false;
     this.scene.add(dotMesh);
     this.models.laserDot = dotMesh;
+
+    const dotHalo = new THREE.Mesh(
+      new THREE.RingGeometry(0.065, 0.098, 24),
+      new THREE.MeshBasicMaterial({ color: 0xff1133, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthTest: false })
+    );
+    dotHalo.renderOrder = 9998;
+    dotHalo.position.set(0, 0, 0.001);
+    dotMesh.add(dotHalo);
+    this.models.laserDotHalo = dotHalo;
   }
 
   createRadarStationConsole() {
@@ -813,6 +824,13 @@ class NetworkWorkbench3D {
 
       <!-- Gimbal Cranks -->
       <div class="net-ctrl-group hidden" id="grpNetGimbalCranks">
+        <div id="netLaserHudBox" style="background:#020617; border:1px solid #ef4444; border-radius:6px; padding:6px 12px; margin-bottom:8px; display:flex; align-items:center; justify-content:space-between;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#ef4444; box-shadow:0 0 8px #ef4444;"></span>
+            <span style="font-size:12px; font-weight:700; color:#ef4444; letter-spacing:1px;">RED LASER SIGHT ACTIVE</span>
+          </div>
+          <button type="button" id="btnNetAutoAlignGimbal" style="background:rgba(239,68,68,0.2); border:1px solid #ef4444; color:#ffffff; padding:3px 10px; border-radius:4px; font-size:11px; cursor:pointer; font-weight:700; transition:all 0.2s;">🎯 AUTO-CENTER (0.0°)</button>
+        </div>
         <span class="net-ctrl-lbl">GIMBAL DUAL-AXIS HAND-CRANKS (TARGET CENTER CROSSHAIRS):</span>
         <div class="net-slider-row" style="display:flex; align-items:center; gap:8px;">
           <span style="min-width:48px;">PITCH:</span>
@@ -915,6 +933,18 @@ class NetworkWorkbench3D {
     };
     if (sPitch) sPitch.oninput = onGimbalChange;
     if (sYaw) sYaw.oninput = onGimbalChange;
+
+    const btnAutoAlign = document.getElementById('btnNetAutoAlignGimbal');
+    if (btnAutoAlign) {
+      btnAutoAlign.onclick = () => {
+        this.n01.pitchAngle = 0.0;
+        this.n01.yawAngle = 0.0;
+        if (sPitch) sPitch.value = 0.0;
+        if (sYaw) sYaw.value = 0.0;
+        onGimbalChange();
+        this.playBeep(2475, 0.25);
+      };
+    }
 
     // Step Buttons for Pitch & Yaw
     const btnPitchDec = document.getElementById('btnNetPitchDec');
@@ -1261,7 +1291,12 @@ class NetworkWorkbench3D {
 
     if (this.activeTask === 'subtask01') {
       if (grpWrench) grpWrench.classList.toggle('hidden', this.n01Step !== 1);
-      if (grpGimbal) grpGimbal.classList.toggle('hidden', this.n01Step !== 2);
+      if (grpGimbal) {
+        grpGimbal.classList.toggle('hidden', this.n01Step !== 2);
+        if (this.n01Step === 2 && !this.n01.laserSightMounted) {
+          this.mountLaserSight();
+        }
+      }
       if (grpPhase) grpPhase.classList.toggle('hidden', this.n01Step !== 3);
       if (grpFiber) grpFiber.classList.add('hidden');
       if (grpMicro) grpMicro.classList.add('hidden');
@@ -1499,24 +1534,23 @@ class NetworkWorkbench3D {
     this.finishHoldingTorque();
   }
 
-  handleFeedHornClick() {
-    if (this.n01Step !== 2) return;
-    if (!this.hasPurchased('laser_sight')) {
-      this.playErrorBuzz();
-      this.showAlert("FLIGHT TOOL LOCKED: Please purchase Laser Alignment Sight from Desk 03 Laptop first!", true);
-      return;
-    }
+  mountLaserSight() {
     this.n01.laserSightMounted = true;
-    this.playBeep(2100, 0.18);
-
     if (this.models.laserDevice) this.models.laserDevice.visible = true;
     if (this.models.laserBeam) this.models.laserBeam.visible = true;
     if (this.models.laserDot) this.models.laserDot.visible = true;
+    this.updateGimbalRotation();
+    this.updateTaskPanel();
+  }
+
+  handleFeedHornClick() {
+    if (this.n01Step !== 2) return;
+    this.mountLaserSight();
+    this.playBeep(2100, 0.18);
 
     if (window.showCenterCalmAlert) {
       window.showCenterCalmAlert('LASER SIGHT MOUNTED', 'Use Pitch & Yaw hand-cranks to center red laser dot on crosshairs.', '🎯');
     }
-    this.updateTaskPanel();
   }
 
   updateGimbalRotation() {
@@ -1925,6 +1959,10 @@ class NetworkWorkbench3D {
       if (this.radarRing) {
         this.radarRing.scale.set(pulse, pulse, 1.0);
         this.radarRing.visible = (this.activeTask === 'subtask01' && this.n01Step === 3 && !this.n01.phaseLocked);
+      }
+      if (this.models.laserDotHalo && this.n01.laserSightMounted) {
+        const p = 1.0 + Math.sin(time * 6) * 0.12;
+        this.models.laserDotHalo.scale.set(p, p, 1.0);
       }
     }
 
