@@ -1834,8 +1834,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const errMsg = document.getElementById('passcodeErrorMsg');
     const entered = (inputField?.value || '').trim().toUpperCase();
     const expected = (gameState.assemblyPasscodes?.[activePasscodeTargetDept] || '').trim().toUpperCase();
+    const expectedDigits = expected.replace(/[^0-9]/g, '');
 
-    if (entered && entered === expected) {
+    // Allow full code (e.g. MECH-7492), pure numeric digits (e.g. 7492 or 446523), or exact match
+    const isMatch = entered && (entered === expected || (expectedDigits && entered === expectedDigits));
+
+    if (isMatch) {
       playSuccessChime();
       showToast(`SECURITY CLEARANCE VERIFIED: Accessing ${activePasscodeTargetDept.toUpperCase()} Assembly Bay!`, '🛰️');
       const inputModal = document.getElementById('modalAssemblyPasscodeInput');
@@ -1858,6 +1862,29 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
   window.verifyAssemblyPasscode = verifyAssemblyPasscode;
+
+  // Wire Figma 456:81 Interactive Numpad Keys
+  const numpadGrid = document.getElementById('figmaNumpadGrid');
+  if (numpadGrid) {
+    numpadGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('.figma-numpad-key');
+      if (!btn) return;
+      const key = btn.dataset.key;
+      const input = document.getElementById('assemblyPasscodeInputField');
+      if (!input) return;
+
+      playClick();
+      if (key === 'clear') {
+        input.value = input.value.slice(0, -1);
+      } else if (key === 'enter') {
+        verifyAssemblyPasscode();
+      } else if (key !== undefined) {
+        if (input.value.length < 12) {
+          input.value += key;
+        }
+      }
+    });
+  }
 
   // Wire new modal listeners
   const btnClosePasscodeIssued = document.getElementById('btnClosePasscodeIssuedModal');

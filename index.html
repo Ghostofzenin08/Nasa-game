@@ -24,10 +24,10 @@
   </script>
   <script src="assets/js/STLLoader.js"></script>
   <!-- Embedded Real NASA Hubble GLB Data (Ensures 100% original textures load even without network) -->
-  <script src="assets/js/hubbleGlbData.js?v=7.5"></script>
+  <script src="assets/js/hubbleGlbData.js?v=7.6"></script>
   <!-- Embedded ReadyPlayerMe 3D Character Avatar Data (Zero-latency instant spawn on both Firebase & Vercel) -->
-  <script src="assets/js/avatarGlbData.js?v=7.5"></script>
-  <link rel="stylesheet" href="style.css?v=7.5">
+  <script src="assets/js/avatarGlbData.js?v=7.6"></script>
+  <link rel="stylesheet" href="style.css?v=7.6">
 </head>
 <body>
 
@@ -2488,24 +2488,16 @@
        PHASE 02: ASSEMBLY ACCESS PASSCODE ISSUED MODAL (Figma Node 456:112)
        ========================================================================= -->
   <div id="modalAssemblyPasscodeGenerated" class="facility-modal-backdrop hidden" aria-hidden="true">
-    <div class="passcode-issued-modal">
-      <div class="passcode-modal-crest">★ NASA GODDARD SPACE FLIGHT CENTER ★</div>
-      <h2 class="passcode-modal-title">ASSEMBLY CLEARANCE ISSUED</h2>
-      <p class="passcode-modal-dept" id="passcodeIssuedDeptTitle">MECHANICAL DEPARTMENT QUALIFIED</p>
+    <div class="figma-passcode-popup" data-node-id="456:112">
+      <h2 class="figma-passcode-title">Assembly Access Passcode</h2>
+      <p class="passcode-modal-dept hidden" id="passcodeIssuedDeptTitle">MECHANICAL DEPARTMENT QUALIFIED</p>
       
-      <div class="passcode-card-box">
-        <span class="passcode-box-lbl">AUTHORIZED ASSEMBLY ACCESS PASSCODE</span>
-        <div class="passcode-display-row">
-          <span class="passcode-glow-code" id="passcodeDisplayVal">MECH-7492</span>
-          <button class="btn-copy-passcode" id="btnCopyPasscode" title="Copy to clipboard">📋 COPY</button>
-        </div>
-        <div class="passcode-sticky-note">
-          <span class="note-pin">📌</span>
-          <span>Passcode has been pinned to your Mission HUD. Use it at the Central Hubble Telescope to access Subsystem Assembly.</span>
-        </div>
+      <div class="figma-passcode-code-display">
+        <span class="figma-code-value" id="passcodeDisplayVal">446523</span>
+        <button class="btn-copy-passcode figma-copy-btn" id="btnCopyPasscode" title="Copy to clipboard">📋 COPY</button>
       </div>
-      
-      <button class="btn-passcode-confirm" id="btnClosePasscodeIssuedModal">PROCEED TO CLEANROOM</button>
+
+      <button class="figma-back-btn" id="btnClosePasscodeIssuedModal">Back</button>
     </div>
   </div>
 
@@ -2514,45 +2506,36 @@
        (All Players Accessible - Zero Multiplayer Lockout)
        ========================================================================= -->
   <div id="modalAssemblyDeptSelect" class="facility-modal-backdrop hidden" aria-hidden="true">
-    <div class="assembly-select-modal">
-      <header class="assembly-select-header">
-        <div class="assembly-select-badge">HUBBLE SUBSYSTEM INTEGRATION</div>
-        <h2 class="assembly-select-title">Select Department to Assemble</h2>
-        <p class="assembly-select-subtitle">Select a qualified department to integrate its flight subsystems onto the Hubble Space Telescope. Authorized clearance passcode required.</p>
-      </header>
+    <div class="figma-dept-select-popup" data-node-id="456:32">
+      <h2 class="figma-dept-select-title">Select the Assembly Department</h2>
 
-      <div class="assembly-select-grid">
-        <!-- Mechanical Department Card -->
-        <div class="assembly-select-card" id="selectCardMech" data-dept="mech">
-          <div class="select-card-icon">⚙️</div>
-          <div class="select-card-name">MECHANICAL DEPARTMENT</div>
-          <div class="select-card-desc">RSU-02 Gyro Canister Hatch &amp; SADM Solar Array Drive Mechanism</div>
-          <div class="select-card-status" id="selectStatusMech">PENDING AT WORKBENCH</div>
-          <button class="btn-select-dept" id="btnSelectMech" data-dept="mech" disabled>ENTER PASSCODE</button>
+      <div class="figma-dept-buttons-list">
+        <!-- Mechanical Department Button -->
+        <div class="assembly-select-card figma-dept-row" id="selectCardMech" data-dept="mech">
+          <button class="btn-select-dept figma-dept-bar-btn" id="btnSelectMech" data-dept="mech">
+            <span class="figma-dept-label">Mechanical department</span>
+            <span class="select-card-status figma-dept-status-tag" id="selectStatusMech">READY</span>
+          </button>
         </div>
 
-        <!-- Electronic Department Card -->
-        <div class="assembly-select-card" id="selectCardElec" data-dept="elec">
-          <div class="select-card-icon">⚡</div>
-          <div class="select-card-name">ELECTRONIC DEPARTMENT</div>
-          <div class="select-card-desc">DF-224 Flight Computer PCB &amp; Fine Guidance Sensor (FGS) Coupler</div>
-          <div class="select-card-status" id="selectStatusElec">PENDING AT WORKBENCH</div>
-          <button class="btn-select-dept" id="btnSelectElec" data-dept="elec" disabled>ENTER PASSCODE</button>
+        <!-- Electronic Department Button -->
+        <div class="assembly-select-card figma-dept-row" id="selectCardElec" data-dept="elec">
+          <button class="btn-select-dept figma-dept-bar-btn" id="btnSelectElec" data-dept="elec">
+            <span class="figma-dept-label">Electronic Department</span>
+            <span class="select-card-status figma-dept-status-tag" id="selectStatusElec">READY</span>
+          </button>
         </div>
 
-        <!-- Network Department Card -->
-        <div class="assembly-select-card" id="selectCardNet" data-dept="net">
-          <div class="select-card-icon">📡</div>
-          <div class="select-card-name">NETWORK &amp; COMM DEPARTMENT</div>
-          <div class="select-card-desc">High Gain Antenna (HGA) Ku-Band Dish &amp; SI-C&amp;DH Fiber Bus Splicer</div>
-          <div class="select-card-status" id="selectStatusNet">PENDING AT WORKBENCH</div>
-          <button class="btn-select-dept" id="btnSelectNet" data-dept="net" disabled>ENTER PASSCODE</button>
+        <!-- Network Department Button -->
+        <div class="assembly-select-card figma-dept-row" id="selectCardNet" data-dept="net">
+          <button class="btn-select-dept figma-dept-bar-btn" id="btnSelectNet" data-dept="net">
+            <span class="figma-dept-label">Network Department</span>
+            <span class="select-card-status figma-dept-status-tag" id="selectStatusNet">READY</span>
+          </button>
         </div>
       </div>
 
-      <footer class="assembly-select-footer">
-        <button class="btn-select-cancel" id="btnCloseAssemblySelect">CANCEL &amp; RETURN TO CLEANROOM</button>
-      </footer>
+      <button class="figma-back-btn" id="btnCloseAssemblySelect">Back</button>
     </div>
   </div>
 
@@ -2560,24 +2543,38 @@
        PHASE 02: PASSCODE ENTRY & VERIFICATION MODAL (Figma Node 456:81)
        ========================================================================= -->
   <div id="modalAssemblyPasscodeInput" class="facility-modal-backdrop hidden" aria-hidden="true">
-    <div class="passcode-input-modal">
-      <div class="passcode-input-crest">★ GODDARD SPACE FLIGHT CENTER ★</div>
-      <h2 class="passcode-input-title">ENTER ASSEMBLY ACCESS PASSCODE</h2>
-      <p class="passcode-input-dept-subtitle" id="passcodeInputTargetDept">DEPARTMENT: MECHANICAL</p>
+    <div class="figma-passcode-entry-popup" data-node-id="456:81">
+      <h2 class="figma-passcode-entry-title">Enter Access Passcode</h2>
+      <p class="passcode-input-dept-subtitle hidden" id="passcodeInputTargetDept">DEPARTMENT: MECHANICAL</p>
 
-      <div class="passcode-input-body">
-        <label class="passcode-input-lbl" for="assemblyPasscodeInputField">4-DIGIT OR QUALIFIED ACCESS CLEARANCE CODE</label>
-        <div class="passcode-input-row">
-          <input type="text" id="assemblyPasscodeInputField" class="passcode-entry-field" placeholder="E.G. MECH-7492" maxlength="16" autocomplete="off" spellcheck="false">
-          <button class="btn-autofill-passcode" id="btnAutofillPasscode" title="Autofill from Mission HUD">AUTOFILL</button>
-        </div>
-        <div class="passcode-error-msg hidden" id="passcodeErrorMsg">INVALID PASSCODE. PLEASE VERIFY DEPARTMENT CLEARANCE.</div>
+      <!-- PIN Display Box (Figma 456:36) -->
+      <div class="figma-pin-display-wrapper">
+        <input type="text" id="assemblyPasscodeInputField" class="figma-pin-display-field" placeholder="------" maxlength="16" autocomplete="off" spellcheck="false">
+        <button class="btn-autofill-passcode figma-autofill-btn" id="btnAutofillPasscode" title="Autofill Passcode">AUTOFILL</button>
       </div>
 
-      <div class="passcode-input-actions">
-        <button class="btn-passcode-submit" id="btnSubmitAssemblyPasscode">VERIFY &amp; OPEN ASSEMBLY BAY</button>
-        <button class="btn-passcode-back" id="btnBackToDeptSelect">BACK TO DEPARTMENTS</button>
+      <div class="passcode-error-msg hidden" id="passcodeErrorMsg">INVALID PASSCODE. PLEASE VERIFY DEPARTMENT CLEARANCE.</div>
+
+      <!-- 3x4 Numpad Keypad (Figma 456:81) -->
+      <div class="figma-numpad-grid" id="figmaNumpadGrid">
+        <button type="button" class="figma-numpad-key" data-key="1">1</button>
+        <button type="button" class="figma-numpad-key" data-key="2">2</button>
+        <button type="button" class="figma-numpad-key" data-key="3">3</button>
+
+        <button type="button" class="figma-numpad-key" data-key="4">4</button>
+        <button type="button" class="figma-numpad-key" data-key="5">5</button>
+        <button type="button" class="figma-numpad-key" data-key="6">6</button>
+
+        <button type="button" class="figma-numpad-key" data-key="7">7</button>
+        <button type="button" class="figma-numpad-key" data-key="8">8</button>
+        <button type="button" class="figma-numpad-key" data-key="9">9</button>
+
+        <button type="button" class="figma-numpad-key figma-key-clear" data-key="clear" title="Clear / Backspace">⌫</button>
+        <button type="button" class="figma-numpad-key" data-key="0">0</button>
+        <button type="button" class="figma-numpad-key figma-key-submit btn-passcode-submit" id="btnSubmitAssemblyPasscode" data-key="enter" title="Submit">➔</button>
       </div>
+
+      <button class="figma-back-btn btn-passcode-back" id="btnBackToDeptSelect">Back</button>
     </div>
   </div>
 
@@ -2751,19 +2748,19 @@
   </div>
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  <script src="multiplayerManager.js?v=7.5"></script>
-  <script src="voiceManager.js?v=7.5"></script>
-  <script src="facility3d.js?v=7.5"></script>
-  <script src="workbench3d.js?v=7.5"></script>
-  <script src="sadm3d.js?v=7.5"></script>
-  <script src="electronicsWorkbench3d.js?v=7.5"></script>
-  <script src="networkWorkbench3d.js?v=7.5"></script>
-  <script src="assembly3d.js?v=7.5"></script>
-  <script src="authManager.js?v=7.5"></script>
-  <script src="lobby3d.js?v=7.5"></script>
-  <script src="decisionManager.js?v=7.5"></script>
-  <script src="rocketSimulationEngine.js?v=7.5"></script>
-  <script src="launchSimulation.js?v=7.5"></script>
-  <script src="script.js?v=7.5"></script>
+  <script src="multiplayerManager.js?v=7.6"></script>
+  <script src="voiceManager.js?v=7.6"></script>
+  <script src="facility3d.js?v=7.6"></script>
+  <script src="workbench3d.js?v=7.6"></script>
+  <script src="sadm3d.js?v=7.6"></script>
+  <script src="electronicsWorkbench3d.js?v=7.6"></script>
+  <script src="networkWorkbench3d.js?v=7.6"></script>
+  <script src="assembly3d.js?v=7.6"></script>
+  <script src="authManager.js?v=7.6"></script>
+  <script src="lobby3d.js?v=7.6"></script>
+  <script src="decisionManager.js?v=7.6"></script>
+  <script src="rocketSimulationEngine.js?v=7.6"></script>
+  <script src="launchSimulation.js?v=7.6"></script>
+  <script src="script.js?v=7.6"></script>
 </body>
 </html>

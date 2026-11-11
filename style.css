@@ -8008,6 +8008,323 @@ html, body {
    (Figma Nodes: 456:112, 456:32, 456:81)
    ========================================================================== */
 
+/* Universal Figma Back Button */
+.figma-back-btn {
+  background: transparent;
+  border: none;
+  font-family: 'Tektur', monospace, sans-serif;
+  font-size: 20px;
+  font-weight: 500;
+  color: #f8f3f0;
+  cursor: pointer;
+  padding: 8px 24px;
+  transition: all 0.2s ease;
+  margin-top: 18px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.figma-back-btn:hover {
+  color: #38bdf8;
+  transform: translateY(-1px);
+}
+
+/* --- Node 456:112: Assembly Access Passcode Issued Popup --- */
+.figma-passcode-popup {
+  width: 588px;
+  max-width: 92vw;
+  min-height: 285px;
+  background: #010006;
+  border: 1.5px solid #d9d9d9;
+  border-radius: 12px;
+  padding: 36px 32px 28px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.95), 0 0 40px rgba(255, 255, 255, 0.08);
+  animation: modalScaleFadeIn 0.25s ease-out;
+  position: relative;
+  z-index: 1000;
+}
+
+.figma-passcode-title {
+  font-family: 'Tektur', monospace, sans-serif;
+  font-size: 30px;
+  font-weight: 500;
+  color: #f8f3f0;
+  margin: 0 0 20px 0;
+  text-align: center;
+  letter-spacing: 0.5px;
+}
+
+.figma-passcode-code-display {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 12px 0 24px 0;
+}
+
+.figma-code-value {
+  font-family: 'Tektur', monospace, sans-serif;
+  font-size: 45px;
+  font-weight: 700;
+  letter-spacing: 4px;
+  color: #f8f3f0;
+  text-shadow: 0 0 20px rgba(248, 243, 240, 0.5);
+}
+
+.figma-copy-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid #d9d9d9;
+  color: #f8f3f0;
+  font-family: 'Tektur', monospace;
+  font-size: 13px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.figma-copy-btn:hover {
+  background: #f8f3f0;
+  color: #010006;
+}
+
+/* --- Node 456:32: Select the Assembly Department Popup --- */
+.figma-dept-select-popup {
+  width: 1000px;
+  max-width: 95vw;
+  min-height: 520px;
+  background: #010006;
+  border: 1.5px solid #d9d9d9;
+  border-radius: 14px;
+  padding: 44px 36px 32px 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.95), 0 0 50px rgba(255, 255, 255, 0.08);
+  animation: modalScaleFadeIn 0.25s ease-out;
+  position: relative;
+  z-index: 1000;
+}
+
+.figma-dept-select-title {
+  font-family: 'Tektur', monospace, sans-serif;
+  font-size: 30px;
+  font-weight: 500;
+  color: #f8f3f0;
+  margin: 0 0 36px 0;
+  text-align: center;
+  letter-spacing: 0.5px;
+}
+
+.figma-dept-buttons-list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  width: 100%;
+}
+
+.figma-dept-row {
+  width: 533px;
+  max-width: 90vw;
+}
+
+.figma-dept-bar-btn {
+  width: 100%;
+  height: 70px;
+  background: #010006;
+  border: 1.5px solid #e3e3e3;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  cursor: pointer;
+  transition: all 0.22s ease;
+}
+
+.figma-dept-bar-btn:hover:not(:disabled) {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.08);
+  box-shadow: 0 0 25px rgba(56, 189, 248, 0.35);
+  transform: translateY(-2px);
+}
+
+.figma-dept-bar-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  border-color: #555555;
+}
+
+.figma-dept-label {
+  font-family: 'Tektur', monospace, sans-serif;
+  font-size: 26px;
+  font-weight: 500;
+  color: #f8f3f0;
+  letter-spacing: 0.5px;
+}
+
+.figma-dept-status-tag {
+  font-family: 'Tektur', monospace, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid #38bdf8;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.15);
+}
+
+/* --- Node 456:81: Enter Access Passcode Popup --- */
+.figma-passcode-entry-popup {
+  width: 588px;
+  max-width: 92vw;
+  min-height: 551px;
+  background: #010006;
+  border: 1.5px solid #d9d9d9;
+  border-radius: 12px;
+  padding: 36px 32px 28px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.95), 0 0 50px rgba(255, 255, 255, 0.08);
+  animation: modalScaleFadeIn 0.25s ease-out;
+  position: relative;
+  z-index: 1000;
+}
+
+.figma-passcode-entry-title {
+  font-family: 'Tektur', monospace, sans-serif;
+  font-size: 30px;
+  font-weight: 500;
+  color: #f8f3f0;
+  margin: 0 0 20px 0;
+  text-align: center;
+  letter-spacing: 0.5px;
+}
+
+.figma-pin-display-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.figma-pin-display-field {
+  width: 264px;
+  height: 45px;
+  background: rgba(217, 217, 217, 0.1);
+  border: 1.5px solid #e3e3e3;
+  border-radius: 5px;
+  font-family: 'Tektur', monospace, sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 6px;
+  color: #f8f3f0;
+  text-align: center;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.figma-pin-display-field:focus {
+  border-color: #38bdf8;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.4);
+}
+
+.figma-pin-display-field.shake-error {
+  border-color: #ef4444 !important;
+  color: #ef4444 !important;
+  animation: passcodeShake 0.4s ease-in-out;
+}
+
+.figma-autofill-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid #d9d9d9;
+  color: #f8f3f0;
+  font-family: 'Tektur', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 0 12px;
+  height: 45px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.figma-autofill-btn:hover {
+  background: #38bdf8;
+  color: #010006;
+  border-color: #38bdf8;
+}
+
+/* 3x4 Numpad Keypad */
+.figma-numpad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 65px);
+  grid-gap: 14px;
+  margin-bottom: 16px;
+  justify-content: center;
+}
+
+.figma-numpad-key {
+  width: 65px;
+  height: 65px;
+  background: #010006;
+  border: 1.5px solid #e3e3e3;
+  border-radius: 5px;
+  font-family: 'Tektur', monospace, sans-serif;
+  font-size: 20px;
+  font-weight: 500;
+  color: #f8f3f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  user-select: none;
+}
+
+.figma-numpad-key:hover {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.15);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.4);
+  transform: translateY(-1px);
+}
+
+.figma-numpad-key:active {
+  transform: scale(0.95);
+  background: rgba(56, 189, 248, 0.3);
+}
+
+.figma-key-clear {
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.5);
+  font-size: 20px;
+}
+.figma-key-clear:hover {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.15);
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.4);
+}
+
+.figma-key-submit {
+  background: #f8f3f0;
+  color: #010006;
+  border-color: #f8f3f0;
+  font-size: 22px;
+  font-weight: 700;
+}
+.figma-key-submit:hover {
+  background: #38bdf8;
+  color: #010006;
+  border-color: #38bdf8;
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.6);
+}
+
 /* 1. Modal 456:112 - Assembly Access Passcode Issued Popup */
 .passcode-issued-modal {
   width: 540px;
