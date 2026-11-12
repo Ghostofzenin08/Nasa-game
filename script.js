@@ -7399,4 +7399,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
   window.renderMissionDecisionAudit = renderMissionDecisionAudit;
+
+  // Initialize Horizon-X Mobile & Touch Interactive Controls Manager
+  if (typeof window.MobileControlsManager === 'function') {
+    window.mobileControlsManager = new window.MobileControlsManager();
+  }
 });

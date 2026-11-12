@@ -213,6 +213,10 @@ class LobbyFPSRoom {
     this.boundKeyUp = null;
     this.boundMouseMove = null;
 
+    if (typeof window !== 'undefined') {
+      window.lobbyRoomInstance = this;
+    }
+
     // Initialize if container is available
     if (this.container) {
       this.init();
@@ -1307,6 +1311,13 @@ class LobbyFPSRoom {
           label: this.activeInteractable.label
         }
       }));
+    }
+  }
+
+  toggleCameraMode() {
+    this.cameraMode = (this.cameraMode === 'third_person') ? 'first_person' : 'third_person';
+    if (this.localAvatar) {
+      this.localAvatar.visible = (this.cameraMode === 'third_person');
     }
   }
 

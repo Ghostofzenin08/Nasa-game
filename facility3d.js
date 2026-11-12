@@ -76,6 +76,10 @@ class FacilityFPSRoom {
     this.bobTimer = 0;
     this.animationFrameId = null;
 
+    if (typeof window !== 'undefined') {
+      window.facilityRoomInstance = this;
+    }
+
     // Room Dimensions
     this.room = {
       width: 12.0,  // X: -6.0 to +6.0 (West to East)

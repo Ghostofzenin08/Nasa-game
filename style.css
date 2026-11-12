@@ -10935,3 +10935,314 @@ html, body {
   opacity: 0.7 !important;
   transform: translateY(-2px) !important;
 }
+
+/* =========================================================================
+   MOBILE INTERACTIVE ON-SCREEN CONTROLS (HUD JOYSTICK & ACTION HUB)
+   ========================================================================= */
+
+.mobile-controls-overlay {
+  position: absolute !important;
+  inset: 0 !important;
+  pointer-events: none !important;
+  z-index: 120 !important;
+  display: none !important;
+  touch-action: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+.mobile-controls-overlay.visible {
+  display: block !important;
+}
+
+/* LEFT: Floating Virtual Analog Joystick */
+.mobile-joystick-zone {
+  position: absolute !important;
+  left: max(16px, env(safe-area-inset-left)) !important;
+  bottom: max(20px, env(safe-area-inset-bottom)) !important;
+  width: 140px !important;
+  height: 140px !important;
+  pointer-events: auto !important;
+  touch-action: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.mobile-joystick-base {
+  position: relative !important;
+  width: 120px !important;
+  height: 120px !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle, rgba(14, 28, 48, 0.45) 0%, rgba(3, 8, 18, 0.85) 100%) !important;
+  border: 2px solid rgba(0, 229, 255, 0.4) !important;
+  box-shadow: 0 0 18px rgba(0, 229, 255, 0.25), inset 0 0 16px rgba(0, 229, 255, 0.15) !important;
+  backdrop-filter: blur(6px) !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.mobile-joystick-base.boost {
+  border-color: #ffd700 !important;
+  box-shadow: 0 0 25px rgba(255, 215, 0, 0.6), inset 0 0 20px rgba(255, 215, 0, 0.3) !important;
+}
+
+.joystick-ring-outer {
+  position: absolute !important;
+  inset: -6px !important;
+  border-radius: 50% !important;
+  border: 1px dashed rgba(0, 229, 255, 0.3) !important;
+  pointer-events: none !important;
+}
+
+.joystick-compass-tick {
+  position: absolute !important;
+  width: 4px !important;
+  height: 4px !important;
+  border-radius: 50% !important;
+  background: #00e5ff !important;
+  opacity: 0.7 !important;
+  pointer-events: none !important;
+}
+.joystick-compass-tick.n { top: 6px !important; left: calc(50% - 2px) !important; }
+.joystick-compass-tick.s { bottom: 6px !important; left: calc(50% - 2px) !important; }
+.joystick-compass-tick.w { left: 6px !important; top: calc(50% - 2px) !important; }
+.joystick-compass-tick.e { right: 6px !important; top: calc(50% - 2px) !important; }
+
+.mobile-joystick-knob {
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 52px !important;
+  height: 52px !important;
+  margin-top: -26px !important;
+  margin-left: -26px !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle at 35% 35%, #00e5ff 0%, #0077aa 55%, #022033 100%) !important;
+  border: 2px solid rgba(255, 255, 255, 0.8) !important;
+  box-shadow: 0 0 14px rgba(0, 229, 255, 0.7), 0 3px 8px rgba(0, 0, 0, 0.6) !important;
+  pointer-events: none !important;
+  will-change: transform !important;
+}
+
+.knob-core {
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 14px !important;
+  height: 14px !important;
+  margin-top: -7px !important;
+  margin-left: -7px !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  box-shadow: 0 0 8px #ffffff !important;
+}
+
+.knob-ring {
+  position: absolute !important;
+  inset: 5px !important;
+  border-radius: 50% !important;
+  border: 1px solid rgba(255, 255, 255, 0.4) !important;
+}
+
+.joystick-label {
+  font-family: 'Tektur', monospace, sans-serif !important;
+  font-size: 9px !important;
+  letter-spacing: 1px !important;
+  color: rgba(0, 229, 255, 0.6) !important;
+  margin-top: 6px !important;
+  text-align: center !important;
+  text-shadow: 0 0 4px rgba(0, 229, 255, 0.5) !important;
+}
+
+/* CENTER / RIGHT: Multi-Touch 360 Camera Drag Surface */
+.mobile-touch-look-zone {
+  position: absolute !important;
+  top: 70px !important;
+  bottom: 0 !important;
+  left: 170px !important;
+  right: 0 !important;
+  pointer-events: auto !important;
+  touch-action: none !important;
+  z-index: 10 !important;
+}
+
+/* RIGHT: Action Cluster */
+.mobile-actions-cluster {
+  position: absolute !important;
+  right: max(16px, env(safe-area-inset-right)) !important;
+  bottom: max(20px, env(safe-area-inset-bottom)) !important;
+  pointer-events: auto !important;
+  z-index: 20 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-end !important;
+  gap: 12px !important;
+}
+
+/* Primary Interact / Use Button */
+.btn-interact {
+  position: relative !important;
+  width: 68px !important;
+  height: 68px !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle at 35% 35%, rgba(0, 229, 255, 0.35) 0%, rgba(6, 20, 38, 0.9) 100%) !important;
+  border: 2px solid rgba(0, 229, 255, 0.65) !important;
+  box-shadow: 0 0 16px rgba(0, 229, 255, 0.35) !important;
+  color: #00e5ff !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  outline: none !important;
+  touch-action: manipulation !important;
+  transition: transform 0.12s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+  backdrop-filter: blur(8px) !important;
+}
+
+.btn-interact:active {
+  transform: scale(0.92) !important;
+  background: radial-gradient(circle at 35% 35%, rgba(0, 229, 255, 0.6) 0%, rgba(6, 20, 38, 0.95) 100%) !important;
+}
+
+.btn-interact.in-range {
+  border-color: #00ffff !important;
+  box-shadow: 0 0 28px rgba(0, 255, 255, 0.8), inset 0 0 14px rgba(0, 255, 255, 0.4) !important;
+  animation: mobileInteractPulse 1.4s infinite ease-in-out !important;
+}
+
+@keyframes mobileInteractPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(0, 255, 255, 0.7); }
+  50% { transform: scale(1.08); box-shadow: 0 0 34px rgba(0, 255, 255, 1); }
+}
+
+.btn-interact .action-svg {
+  width: 26px !important;
+  height: 26px !important;
+  stroke: #ffffff !important;
+}
+
+.btn-interact .btn-label {
+  font-family: 'Tektur', monospace, sans-serif !important;
+  font-size: 8px !important;
+  font-weight: 700 !important;
+  color: #00e5ff !important;
+  letter-spacing: 0.5px !important;
+  margin-top: 2px !important;
+  text-shadow: 0 0 4px rgba(0, 229, 255, 0.8) !important;
+}
+
+/* Secondary Actions Cluster Arc */
+.mobile-sub-actions-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+.mobile-action-btn.btn-sub {
+  width: 48px !important;
+  height: 48px !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle, rgba(14, 25, 45, 0.8) 0%, rgba(4, 10, 20, 0.9) 100%) !important;
+  border: 1.5px solid rgba(0, 229, 255, 0.4) !important;
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.2) !important;
+  color: #ffffff !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  outline: none !important;
+  touch-action: manipulation !important;
+  transition: transform 0.1s ease, border-color 0.2s ease, background 0.2s ease !important;
+  backdrop-filter: blur(6px) !important;
+}
+
+.mobile-action-btn.btn-sub:active {
+  transform: scale(0.9) !important;
+}
+
+.mobile-action-btn.btn-sub.active {
+  border-color: #ffd700 !important;
+  box-shadow: 0 0 18px rgba(255, 215, 0, 0.6) !important;
+  background: radial-gradient(circle, rgba(255, 215, 0, 0.3) 0%, rgba(20, 15, 2, 0.9) 100%) !important;
+}
+
+.mobile-action-btn.btn-sub .btn-sub-icon {
+  font-size: 15px !important;
+  line-height: 1 !important;
+}
+
+.mobile-action-btn.btn-sub .btn-sub-label {
+  font-family: 'Tektur', monospace, sans-serif !important;
+  font-size: 7px !important;
+  font-weight: 700 !important;
+  color: rgba(255, 255, 255, 0.8) !important;
+  letter-spacing: 0.5px !important;
+  margin-top: 1px !important;
+}
+
+/* =========================================================================
+   MOBILE RESPONSIVENESS (SCREENS <= 860px)
+   ========================================================================= */
+
+@media (max-width: 860px) {
+  /* Cleanroom Top HUD on Mobile */
+  .fps-top-bar.node-375-frame {
+    transform: scale(0.85) !important;
+    transform-origin: top center !important;
+    top: 6px !important;
+    max-width: 98vw !important;
+  }
+
+  .top-bar-boxes-container {
+    gap: 6px !important;
+  }
+
+  .hud-frame-box {
+    padding: 0 8px !important;
+    font-size: 12px !important;
+  }
+
+  /* Sticky Passcode HUD Widget */
+  .hud-sticky-passcodes-bar {
+    top: 64px !important;
+    left: 8px !important;
+    transform: scale(0.85) !important;
+    transform-origin: top left !important;
+  }
+
+  /* Interaction Center Prompt */
+  .fps-interaction-prompt {
+    bottom: 110px !important;
+    transform: translateX(-50%) scale(0.9) !important;
+    padding: 8px 16px !important;
+  }
+
+  /* Facility Modals Full-Bleed on Small Screens */
+  .facility-modal-card {
+    width: 95vw !important;
+    max-width: 95vw !important;
+    height: 90vh !important;
+    max-height: 90vh !important;
+    overflow-y: auto !important;
+    padding: 16px !important;
+  }
+
+  /* 3D Workbenches responsive canvas & step guides */
+  .wb-figma-viewport-wrapper {
+    height: 60vh !important;
+  }
+
+  .wb-shelf-card {
+    min-width: 64px !important;
+    min-height: 64px !important;
+  }
+
+  /* Mini-game canvas */
+  #miniGameCanvas {
+    max-width: 92vw !important;
+    height: auto !important;
+  }
+}

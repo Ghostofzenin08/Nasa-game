@@ -25,6 +25,7 @@ const { runDecisionWorkflowTests } = require('./tier1_decisions_workflow.test');
 const { runBoundaryTests } = require('./tier2_boundaries.test');
 const { runCrossFeatureTests } = require('./tier3_cross_feature.test');
 const { runMissionScenariosTests } = require('./tier4_mission_scenarios.test');
+const { runMobileControlsTests } = require('./mobile_controls.test');
 
 function runAllE2ETests() {
   const startTime = performance.now();
@@ -45,7 +46,8 @@ function runAllE2ETests() {
     runDecisionWorkflowTests,
     runBoundaryTests,
     runCrossFeatureTests,
-    runMissionScenariosTests
+    runMissionScenariosTests,
+    runMobileControlsTests
   ];
 
   let totalPassed = 0;
