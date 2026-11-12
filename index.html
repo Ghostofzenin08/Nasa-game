@@ -24,10 +24,10 @@
   </script>
   <script src="assets/js/STLLoader.js"></script>
   <!-- Embedded Real NASA Hubble GLB Data (Ensures 100% original textures load even without network) -->
-  <script src="assets/js/hubbleGlbData.js?v=7.12"></script>
+  <script src="assets/js/hubbleGlbData.js?v=7.13"></script>
   <!-- Embedded ReadyPlayerMe 3D Character Avatar Data (Zero-latency instant spawn on both Firebase & Vercel) -->
-  <script src="assets/js/avatarGlbData.js?v=7.12"></script>
-  <link rel="stylesheet" href="style.css?v=7.12">
+  <script src="assets/js/avatarGlbData.js?v=7.13"></script>
+  <link rel="stylesheet" href="style.css?v=7.13">
 </head>
 <body>
 
@@ -217,109 +217,99 @@
   <!-- =========================================================================
        SCREEN 4: SETTINGS SCREEN (Figma Node 378:131)
        ========================================================================= -->
-      <section class="game-screen" id="settingsScreen" data-node-id="378:131">
+        <section class="game-screen" id="settingsScreen" data-node-id="378:131">
     <!-- Starfield Background -->
     <div class="room-starfield-container" aria-hidden="true">
       <img src="assets/images/download (9) 1.png" alt="Starfield" class="room-starfield-img">
     </div>
 
-    <!-- Exact Figma 456 Theme Popup Modal Card -->
-    <div class="settings-layout figma-settings-popup">
-      <!-- Title (Figma 456 Exact Typography) -->
-      <h1 class="settings-title figma-settings-title">Settings</h1>
+    <!-- Exact Responsive Figma Node 378:131 Settings -->
+    <div class="settings-layout figma-node-378-131">
+      <!-- Title: Settings (Node 378:132) -->
+      <h1 class="settings-title figma-title-378">Settings</h1>
 
-      <!-- 2-Column Balanced Dashboard (Figma 456 Cards) -->
-      <div class="figma-settings-grid">
-        <!-- COLUMN 1: Audio & Optics Systems -->
-        <div class="figma-settings-col">
-          <!-- Player Name -->
-          <div class="figma-settings-card">
-            <label class="settings-label figma-settings-label" for="settingPlayerName">Player Name</label>
-            <div class="settings-input-box figma-settings-input-box">
-              <input type="text" id="settingPlayerName" class="settings-input figma-settings-input" value="Player_0223" spellcheck="false" placeholder="Enter Player Name...">
+      <!-- Player Name (Node 378:224) -->
+      <div class="figma-player-name-section">
+        <label class="settings-label figma-label-378" for="settingPlayerName">Player Name</label>
+        <div class="settings-input-box figma-input-box-378">
+          <input type="text" id="settingPlayerName" class="settings-input figma-input-378" value="Player_0223" spellcheck="false">
+        </div>
+      </div>
+
+      <!-- Audio Toggle (Node 495:201) -->
+      <div class="figma-audio-section">
+        <span class="settings-label figma-label-378">Audio</span>
+        <button type="button" id="settingAudioToggle" class="figma-audio-toggle" aria-label="Toggle Audio">
+          <span class="figma-audio-knob"></span>
+          <span id="settingAudioDot" class="settings-audio-dot dot-off" style="display: none;"></span>
+          <span id="settingAudioStatusText" style="display: none;">AUDIO: DISABLED (CLICK TO ENABLE)</span>
+        </button>
+      </div>
+
+      <!-- 2-Column Responsive Sliders (Nodes 495:199 & 495:200) -->
+      <div class="figma-settings-columns">
+        <!-- Left Column: Master Volume, Instrument Volume, Brightness (Node 495:199) -->
+        <div class="figma-slider-col">
+          <!-- Master Volume (Node 378:220) -->
+          <div class="settings-group figma-slider-item">
+            <label class="settings-label figma-label-378" for="sliderMasterVolume">Master Volume</label>
+            <div class="settings-slider-wrapper figma-slider-wrap">
+              <input type="range" id="sliderMasterVolume" class="figma-range-slider" min="0" max="100" value="80" aria-label="Master Volume">
             </div>
           </div>
 
-          <!-- Game Audio Toggle Button -->
-          <div class="figma-settings-card">
-            <label class="settings-label figma-settings-label" for="settingAudioToggle">Game Audio</label>
-            <div class="settings-toggle-box figma-settings-toggle-box">
-              <button type="button" id="settingAudioToggle" class="settings-audio-toggle-btn figma-settings-btn" aria-label="Toggle Audio">
-                <span id="settingAudioDot" class="settings-audio-dot dot-off"></span>
-                <span id="settingAudioStatusText">AUDIO: DISABLED (CLICK TO ENABLE)</span>
-              </button>
+          <!-- Instrument Volume (Node 378:223) -->
+          <div class="settings-group figma-slider-item">
+            <label class="settings-label figma-label-378" for="sliderInstrumentVolume">Instrument Volume</label>
+            <div class="settings-slider-wrapper figma-slider-wrap">
+              <input type="range" id="sliderInstrumentVolume" class="figma-range-slider" min="0" max="100" value="80" aria-label="Instrument Volume">
             </div>
           </div>
 
-          <!-- Audio & Display Sliders -->
-          <div class="figma-settings-card figma-sliders-card">
-            <!-- Master Volume -->
-            <div class="settings-group figma-slider-group">
-              <div class="figma-slider-header">
-                <label class="settings-label figma-settings-label" for="sliderMasterVolume">Master Volume</label>
-                <span class="figma-slider-val" id="valMasterVolume">80%</span>
-              </div>
-              <div class="settings-slider-wrapper figma-slider-wrap">
-                <input type="range" id="sliderMasterVolume" class="figma-range-slider" min="0" max="100" value="80" aria-label="Master Volume">
-              </div>
-            </div>
-
-            <!-- Instrument Volume -->
-            <div class="settings-group figma-slider-group">
-              <div class="figma-slider-header">
-                <label class="settings-label figma-settings-label" for="sliderInstrumentVolume">Instrument Volume</label>
-                <span class="figma-slider-val" id="valInstrumentVolume">80%</span>
-              </div>
-              <div class="settings-slider-wrapper figma-slider-wrap">
-                <input type="range" id="sliderInstrumentVolume" class="figma-range-slider" min="0" max="100" value="80" aria-label="Instrument Volume">
-              </div>
-            </div>
-
-            <!-- Brightness -->
-            <div class="settings-group figma-slider-group">
-              <div class="figma-slider-header">
-                <label class="settings-label figma-settings-label" for="sliderBrightness">Brightness</label>
-                <span class="figma-slider-val" id="brightnessValText">50%</span>
-              </div>
-              <div class="settings-slider-wrapper figma-slider-wrap">
-                <input type="range" id="sliderBrightness" class="figma-range-slider" min="25" max="80" value="50" aria-label="Brightness">
-              </div>
+          <!-- Brightness (Node 492:5) -->
+          <div class="settings-group figma-slider-item">
+            <label class="settings-label figma-label-378" for="sliderBrightness">Brightness (<span id="brightnessValText">50%</span>)</label>
+            <div class="settings-slider-wrapper figma-slider-wrap">
+              <input type="range" id="sliderBrightness" class="figma-range-slider" min="25" max="80" value="50" aria-label="Brightness">
             </div>
           </div>
         </div>
 
-        <!-- COLUMN 2: Controls, Sensitivity & Mission Operations -->
-        <div class="figma-settings-col">
-          <!-- Sensitivity Sliders -->
-          <div class="figma-settings-card figma-sliders-card">
-            <!-- Horizontal Sensitivity -->
-            <div class="settings-group figma-slider-group">
-              <div class="figma-slider-header">
-                <label class="settings-label figma-settings-label" for="sliderHorizSens">Horizontal Sensitivity</label>
-                <span class="figma-slider-val" id="valHorizSens">80</span>
-              </div>
-              <div class="settings-slider-wrapper figma-slider-wrap">
-                <input type="range" id="sliderHorizSens" class="figma-range-slider" min="1" max="100" value="80" aria-label="Horizontal Sensitivity">
-              </div>
-            </div>
-
-            <!-- Vertical Sensitivity -->
-            <div class="settings-group figma-slider-group">
-              <div class="figma-slider-header">
-                <label class="settings-label figma-settings-label" for="sliderVertSens">Vertical Sensitivity</label>
-                <span class="figma-slider-val" id="valVertSens">80</span>
-              </div>
-              <div class="settings-slider-wrapper figma-slider-wrap">
-                <input type="range" id="sliderVertSens" class="figma-range-slider" min="1" max="100" value="80" aria-label="Vertical Sensitivity">
-              </div>
+        <!-- Right Column: Horizontal Sensitivity, Vertical Sensitivity (Node 495:200) -->
+        <div class="figma-slider-col">
+          <!-- Horizontal Sensitivity (Node 378:221) -->
+          <div class="settings-group figma-slider-item">
+            <label class="settings-label figma-label-378" for="sliderHorizSens">Horizontal Sensitivity</label>
+            <div class="settings-slider-wrapper figma-slider-wrap">
+              <input type="range" id="sliderHorizSens" class="figma-range-slider" min="1" max="100" value="80" aria-label="Horizontal Sensitivity">
             </div>
           </div>
 
-          <!-- Cleanroom Controls Reference Table (Figma Node 375:66) -->
-          <div class="figma-settings-card">
-            <label class="settings-label figma-settings-label">Flight Cleanroom Controls</label>
-            <div class="settings-controls-table-wrap figma-table-wrap">
-              <table class="settings-controls-table figma-controls-table" id="settingsControlsTable">
+          <!-- Vertical Sensitivity (Node 378:222) -->
+          <div class="settings-group figma-slider-item">
+            <label class="settings-label figma-label-378" for="sliderVertSens">Vertical Sensitivity</label>
+            <div class="settings-slider-wrapper figma-slider-wrap">
+              <input type="range" id="sliderVertSens" class="figma-range-slider" min="1" max="100" value="80" aria-label="Vertical Sensitivity">
+            </div>
+          </div>
+
+          <!-- Mission Operations & Directives Utility Bar -->
+          <div class="figma-aux-section">
+            <div class="figma-aux-buttons-row">
+              <button type="button" id="btnSettingsRestartMission" class="figma-aux-btn restart-mission-btn" title="Reset mission data">
+                <span>RESTART MISSION</span>
+              </button>
+              <button type="button" id="btnSettingsQuitMenu" class="figma-aux-btn quit-mission-btn" title="Quit to main menu">
+                <span>QUIT TO MENU</span>
+              </button>
+              <button type="button" id="btnToggleControlsGuide" class="figma-aux-btn" title="Toggle Cleanroom Controls Reference">
+                <span>KEYBINDINGS [?]</span>
+              </button>
+            </div>
+
+            <!-- Controls Table (Hidden Drawer) -->
+            <div class="settings-controls-table-wrap figma-controls-drawer hidden" id="settingsControlsDrawer">
+              <table class="settings-controls-table" id="settingsControlsTable">
                 <thead>
                   <tr>
                     <th>CONTROL KEY</th>
@@ -337,33 +327,11 @@
               </table>
             </div>
           </div>
-
-          <!-- Mission Operations -->
-          <div class="figma-settings-card">
-            <label class="settings-label figma-settings-label">Mission Operations</label>
-            <div class="settings-mission-actions-row figma-mission-row">
-              <button type="button" id="btnSettingsRestartMission" class="settings-mission-btn restart-mission-btn figma-btn-action" title="Wipe auto-save data and start mission from scratch">
-                <svg class="btn-inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-                  <path d="M3 3v5h5"></path>
-                </svg>
-                <span>RESTART MISSION (RESET DATA)</span>
-              </button>
-              <button type="button" id="btnSettingsQuitMenu" class="settings-mission-btn quit-mission-btn figma-btn-action" title="Save and exit to main menu">
-                <svg class="btn-inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                  <polyline points="16 17 21 12 16 7"></polyline>
-                  <line x1="21" y1="12" x2="9" y2="12"></line>
-                </svg>
-                <span>QUIT TO MAIN MENU</span>
-              </button>
-            </div>
-          </div>
         </div>
       </div>
 
-      <!-- Exact Figma Back Button (Underlined Tektur Font, Node 456-Style) -->
-      <button class="settings-back-btn figma-back-btn" id="btnSettingsBack">
+      <!-- Back Button (Node 378:133) -->
+      <button class="settings-back-btn figma-back-378" id="btnSettingsBack">
         Back
       </button>
     </div>
@@ -2777,19 +2745,19 @@
   </div>
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  <script src="multiplayerManager.js?v=7.12"></script>
-  <script src="voiceManager.js?v=7.12"></script>
-  <script src="facility3d.js?v=7.12"></script>
-  <script src="workbench3d.js?v=7.12"></script>
-  <script src="sadm3d.js?v=7.12"></script>
-  <script src="electronicsWorkbench3d.js?v=7.12"></script>
-  <script src="networkWorkbench3d.js?v=7.12"></script>
-  <script src="assembly3d.js?v=7.12"></script>
-  <script src="authManager.js?v=7.12"></script>
-  <script src="lobby3d.js?v=7.12"></script>
-  <script src="decisionManager.js?v=7.12"></script>
-  <script src="rocketSimulationEngine.js?v=7.12"></script>
-  <script src="launchSimulation.js?v=7.12"></script>
-  <script src="script.js?v=7.12"></script>
+  <script src="multiplayerManager.js?v=7.13"></script>
+  <script src="voiceManager.js?v=7.13"></script>
+  <script src="facility3d.js?v=7.13"></script>
+  <script src="workbench3d.js?v=7.13"></script>
+  <script src="sadm3d.js?v=7.13"></script>
+  <script src="electronicsWorkbench3d.js?v=7.13"></script>
+  <script src="networkWorkbench3d.js?v=7.13"></script>
+  <script src="assembly3d.js?v=7.13"></script>
+  <script src="authManager.js?v=7.13"></script>
+  <script src="lobby3d.js?v=7.13"></script>
+  <script src="decisionManager.js?v=7.13"></script>
+  <script src="rocketSimulationEngine.js?v=7.13"></script>
+  <script src="launchSimulation.js?v=7.13"></script>
+  <script src="script.js?v=7.13"></script>
 </body>
 </html>

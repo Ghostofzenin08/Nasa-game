@@ -382,6 +382,23 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (e) {}
   }
 
+    // Wire Figma 378:131 Controls Drawer
+  const btnToggleControlsGuide = document.getElementById('btnToggleControlsGuide');
+  const settingsControlsDrawer = document.getElementById('settingsControlsDrawer');
+  if (btnToggleControlsGuide && settingsControlsDrawer) {
+    btnToggleControlsGuide.addEventListener('click', () => {
+      settingsControlsDrawer.classList.toggle('hidden');
+    });
+  }
+
+  // Update Figma Audio Pill Toggle UI state
+  function syncFigmaAudioToggleUI(isOn) {
+    const toggle = document.getElementById('settingAudioToggle');
+    if (toggle) {
+      toggle.classList.toggle('is-off', !isOn);
+    }
+  }
+
   function toggleAudio() {
     playClick();
     getAudioContext();
@@ -413,6 +430,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (settingAudioStatusText) {
         settingAudioStatusText.textContent = 'AUDIO: DISABLED (CLICK TO ENABLE)';
       }
+      syncFigmaAudioToggleUI(false);
       if (settingAudioDot) {
         settingAudioDot.className = 'settings-audio-dot dot-off';
       }
