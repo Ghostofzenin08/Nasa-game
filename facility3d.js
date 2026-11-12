@@ -3421,48 +3421,48 @@ class FacilityFPSRoom {
       return;
     }
 
-    // 1. Floating Billboard Nameplate
+    // Determine avatar preset (boy_1, boy_2, girl_1, girl_2)
+    let avatarId = pData.avatarId;
+    if (!avatarId && window.AvatarSystem) {
+      const localId = (window.gameState && window.gameState.localAvatarId) || 'girl_1';
+      avatarId = window.AvatarSystem.assignAvatarForPeer([localId]);
+    }
+    const preset = window.AvatarSystem ? window.AvatarSystem.getPreset(avatarId) : {
+      role: 'GSFC CLEANROOM ASTRONAUT',
+      badgeColor: '#38bdf8',
+      accentColor: '#38bdf8',
+      suitTrimColor: 0x0284c7,
+      modelType: 'female'
+    };
+    rData.avatarId = preset.id;
+    rData.preset = preset;
+
+    // 1. Floating Billboard Nameplate styled with preset colors
     const nameCanvas = document.createElement('canvas');
     nameCanvas.width = 512;
     nameCanvas.height = 128;
     const nctx = nameCanvas.getContext('2d');
-    nctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    nctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
     nctx.roundRect ? nctx.roundRect(16, 16, 480, 96, 16) : nctx.fillRect(16, 16, 480, 96);
     nctx.fill();
     nctx.lineWidth = 4;
-    nctx.strokeStyle = '#38bdf8';
+    nctx.strokeStyle = preset.accentColor || '#38bdf8';
     nctx.stroke();
 
-    nctx.fillStyle = '#94a3b8';
+    nctx.fillStyle = preset.badgeColor || '#94a3b8';
     nctx.font = 'bold 20px "Tektur", monospace';
     nctx.textAlign = 'center';
-    nctx.fillText('GSFC CLEANROOM ASTRONAUT', 256, 46);
+    nctx.fillText(preset.role || 'GSFC CLEANROOM ASTRONAUT', 256, 46);
 
-    nctx.fillStyle = '#38bdf8';
+    nctx.fillStyle = preset.accentColor || '#38bdf8';
     nctx.font = 'bold 36px "Tektur", monospace';
-    nctx.fillText(pData.name || 'Remote Astronaut', 256, 90);
+    nctx.fillText(pData.name || preset.defaultName || 'Remote Astronaut', 256, 90);
 
     const nameTex = new THREE.CanvasTexture(nameCanvas);
     const nameGeo = new THREE.PlaneGeometry(0.92, 0.23);
     const nameMat = new THREE.MeshBasicMaterial({ map: nameTex, transparent: true });
     const nameMesh = new THREE.Mesh(nameGeo, nameMat);
     nameMesh.position.set(0, 2.05, 0);
-
-    // 2. Decode in-memory Base64 GLB
-    const parseBase64Data = (dataUri) => {
-      try {
-        const base64Index = dataUri.indexOf('base64,');
-        if (base64Index === -1) return null;
-        const b64 = dataUri.substring(base64Index + 7);
-        const binStr = window.atob(b64);
-        const len = binStr.length;
-        const bytes = new Uint8Array(len);
-        for (let i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
-        return bytes.buffer;
-      } catch (e) {
-        return null;
-      }
-    };
 
     const loader = new gltfLoaderClass();
     const onParsed = (gltf) => {
@@ -3477,6 +3477,13 @@ class FacilityFPSRoom {
           child.castShadow = true;
           child.receiveShadow = true;
           child.frustumCulled = false;
+          if (child.material) {
+            child.material = child.material.clone();
+            if (preset.suitTrimColor && (child.name.includes('Top') || child.name.includes('Headwear') || child.name.includes('Bottom'))) {
+              child.material.emissive = new THREE.Color(preset.suitTrimColor);
+              child.material.emissiveIntensity = 0.24;
+            }
+          }
         }
         if (child.isBone) {
           const name = child.name;
@@ -3502,20 +3509,16 @@ class FacilityFPSRoom {
       rData.bones = bones;
       rData.initialBoneRot = inits;
       rData.nameplate = nameMesh;
-      console.log(`[3D FACILITY] Spawned REAL 3D Character Avatar for ${pData.name} (${socketId})`);
+      console.log(`[3D FACILITY] Spawned ${preset.gender.toUpperCase()} Avatar (${preset.id} - ${preset.role}) for ${pData.name} (${socketId})`);
     };
 
-    if (window.AVATAR_GLB_DATA) {
-      const buf = parseBase64Data(window.AVATAR_GLB_DATA);
-      if (buf) {
-        loader.parse(buf, '', onParsed, (err) => {
-          console.warn('Failed parsing remote 3D avatar:', err);
-        });
-        return;
-      }
+    if (window.AvatarSystem) {
+      window.AvatarSystem.loadModelForPreset(preset, loader, onParsed, (err) => {
+        console.warn('Failed parsing remote 3D avatar:', err);
+      });
+    } else {
+      loader.load('3D-assets/nancy-wheeler/source/64de1345c603b299c004f2d6.glb', onParsed);
     }
-
-    loader.load('3D-assets/nancy-wheeler/source/64de1345c603b299c004f2d6.glb', onParsed);
   }
 
   addRemotePlayer(socketId, pData) {
@@ -3704,24 +3707,28 @@ class FacilityFPSRoom {
       }
     };
 
-    // Strategy 1: Instant in-memory Base64 (0ms latency, works on both Firebase and Vercel)
+    const localId = (window.gameState && window.gameState.localAvatarId) || 'boy_1';
+    const preset = window.AvatarSystem ? window.AvatarSystem.getPreset(localId) : {
+      id: 'boy_1', gender: 'male', role: 'GSFC FLIGHT COMMANDER', modelType: 'male', suitTrimColor: 0x0284c7
+    };
+    this.localAvatarPreset = preset;
+
+    if (window.AvatarSystem) {
+      window.AvatarSystem.loadModelForPreset(preset, loader, onModelSuccess, (err) => {
+        console.warn('[3D FACILITY] Avatar load failed, falling back to network URLs:', err);
+        this.loadAvatarFromNetwork(loader, onModelSuccess);
+      });
+      return;
+    }
+
+    // Fallback if AvatarSystem is undefined
     if (window.AVATAR_GLB_DATA) {
       const buffer = parseBase64Data(window.AVATAR_GLB_DATA);
       if (buffer) {
-        loader.parse(
-          buffer,
-          '',
-          (gltf) => onModelSuccess(gltf),
-          (parseErr) => {
-            console.warn('[3D FACILITY] Base64 avatar parse failed, falling back to network URLs:', parseErr);
-            this.loadAvatarFromNetwork(loader, onModelSuccess);
-          }
-        );
+        loader.parse(buffer, '', (gltf) => onModelSuccess(gltf));
         return;
       }
     }
-
-    // Strategy 2: Load via network file URLs
     this.loadAvatarFromNetwork(loader, onModelSuccess);
   }
 

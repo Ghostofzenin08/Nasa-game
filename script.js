@@ -6459,6 +6459,17 @@ document.addEventListener('DOMContentLoaded', () => {
         showToast(`ROOM MARKET: ${payload.purchasedBy} equipped ${payload.itemId} (LVL 0${payload.tier}). Instrument locked for room.`, '🔒');
       }
 
+      // Team Synchronized Avatar Profile Selection
+      if (type === 'SYNC_AVATAR_SELECT' && payload && payload.socketId) {
+        console.log('[MULTIPLAYER] Avatar update from peer:', payload);
+        if (window.lobbyRoomInstance && window.lobbyRoomInstance.remotePlayers && window.lobbyRoomInstance.remotePlayers.has(payload.socketId)) {
+          window.lobbyRoomInstance.addRemotePlayer(payload.socketId, { name: payload.name, avatarId: payload.avatarId });
+        }
+        if (facilityRoomInstance && facilityRoomInstance.remotePlayers && facilityRoomInstance.remotePlayers.has(payload.socketId)) {
+          facilityRoomInstance.addRemotePlayer(payload.socketId, { name: payload.name, avatarId: payload.avatarId });
+        }
+      }
+
       // Team Synchronized Airlock Transition into Cleanroom
       if (type === 'SYNC_AIRLOCK_TRANSITION') {
         console.log('[MULTIPLAYER] Team airlock transition received from', sender);

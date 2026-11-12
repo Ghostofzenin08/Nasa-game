@@ -1419,7 +1419,8 @@ class LobbyFPSRoom {
         yaw: this.player.yaw,
         pitch: this.player.pitch,
         isMoving: isMoving,
-        inLobby: true
+        inLobby: true,
+        avatarId: (typeof window !== 'undefined' && window.gameState && window.gameState.localAvatarId) || 'boy_1'
       });
     }
 
@@ -1633,6 +1634,22 @@ class LobbyFPSRoom {
 
     if (typeof document === 'undefined') return;
 
+    // Determine avatar preset (boy_1, boy_2, girl_1, girl_2)
+    let avatarId = pData.avatarId;
+    if (!avatarId && typeof window !== 'undefined' && window.AvatarSystem) {
+      const localId = (window.gameState && window.gameState.localAvatarId) || 'girl_1';
+      avatarId = window.AvatarSystem.assignAvatarForPeer([localId]);
+    }
+    const preset = (typeof window !== 'undefined' && window.AvatarSystem) ? window.AvatarSystem.getPreset(avatarId) : {
+      role: 'GSFC CREW MEMBER',
+      badgeColor: '#38bdf8',
+      accentColor: '#38bdf8',
+      suitTrimColor: 0x0284c7,
+      modelType: 'female'
+    };
+    rData.avatarId = preset.id;
+    rData.preset = preset;
+
     // Floating Nameplate
     const nameCanvas = document.createElement('canvas');
     nameCanvas.width = 512;
@@ -1641,18 +1658,19 @@ class LobbyFPSRoom {
     nctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
     nctx.roundRect ? nctx.roundRect(16, 16, 480, 96, 16) : nctx.fillRect(16, 16, 480, 96);
     nctx.fill();
+
     nctx.lineWidth = 4;
-    nctx.strokeStyle = '#38bdf8';
+    nctx.strokeStyle = preset.accentColor || '#38bdf8';
     nctx.stroke();
 
-    nctx.fillStyle = '#94a3b8';
+    nctx.fillStyle = preset.badgeColor || '#94a3b8';
     nctx.font = 'bold 20px "Tektur", monospace';
     nctx.textAlign = 'center';
-    nctx.fillText('GSFC CREW MEMBER', 256, 46);
+    nctx.fillText(preset.role || 'GSFC CREW MEMBER', 256, 46);
 
-    nctx.fillStyle = '#38bdf8';
+    nctx.fillStyle = preset.accentColor || '#38bdf8';
     nctx.font = 'bold 36px "Tektur", monospace';
-    nctx.fillText(pData.name || 'Remote Astronaut', 256, 90);
+    nctx.fillText(pData.name || preset.defaultName || 'Remote Astronaut', 256, 90);
 
     const nameTex = new THREE.CanvasTexture(nameCanvas);
     const nameGeo = new THREE.PlaneGeometry(0.92, 0.23);
@@ -1688,6 +1706,13 @@ class LobbyFPSRoom {
           child.castShadow = true;
           child.receiveShadow = true;
           child.frustumCulled = false;
+          if (child.material) {
+            child.material = child.material.clone();
+            if (preset.suitTrimColor && (child.name.includes('Top') || child.name.includes('Headwear') || child.name.includes('Bottom'))) {
+              child.material.emissive = new THREE.Color(preset.suitTrimColor);
+              child.material.emissiveIntensity = 0.24;
+            }
+          }
         }
         if (child.isBone) {
           const name = child.name;
@@ -1713,8 +1738,15 @@ class LobbyFPSRoom {
       rData.bones = bones;
       rData.initialBoneRot = inits;
       rData.nameplate = nameMesh;
-      console.log(`[3D LOBBY] Spawned REAL 3D Character Avatar for ${pData.name} (${socketId})`);
+      console.log(`[3D LOBBY] Spawned ${preset.gender ? preset.gender.toUpperCase() : 'REAL'} Character Avatar (${preset.id}) for ${pData.name} (${socketId})`);
     };
+
+    if (typeof window !== 'undefined' && window.AvatarSystem) {
+      window.AvatarSystem.loadModelForPreset(preset, loader, onParsed, (err) => {
+        console.warn('Failed parsing avatar in lobby:', err);
+      });
+      return;
+    }
 
     if (typeof window !== 'undefined' && window.AVATAR_GLB_DATA) {
       const buf = parseBase64Data(window.AVATAR_GLB_DATA);

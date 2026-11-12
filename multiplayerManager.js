@@ -209,7 +209,8 @@ class MultiplayerManager {
       yaw: Number(pos.yaw.toFixed(3)),
       pitch: Number(pos.pitch.toFixed(3)),
       isMoving: !!pos.isMoving,
-      activeDept: pos.activeDept || 'mechanical'
+      activeDept: pos.activeDept || 'mechanical',
+      avatarId: pos.avatarId || (typeof window !== 'undefined' && window.gameState && window.gameState.localAvatarId) || 'boy_1'
     });
   }
 
