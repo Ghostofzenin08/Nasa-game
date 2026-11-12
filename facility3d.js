@@ -80,7 +80,7 @@ class FacilityFPSRoom {
     this.room = {
       width: 12.0,  // X: -6.0 to +6.0 (West to East)
       depth: 14.0,  // Z: -7.0 to +7.0 (North to South)
-      height: 4.2   // Y: 0 to 4.2 (Floor to Ceiling)
+      height: 6.2   // Y: 0 to 6.2 (Elevated High-Bay Space Payload Cleanroom)
     };
 
     // Obstacle 1: Desk No 02 (West Wall - Electronic Department)
@@ -208,33 +208,33 @@ class FacilityFPSRoom {
     this.ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
     this.scene.add(this.ambientLight);
 
-    // Ceiling Main Downlights
-    this.light1 = new THREE.PointLight(0xffffff, 0.75, 16);
-    this.light1.position.set(-2.8, 3.8, -2.5);
+    // Ceiling Main Downlights (Elevated for 6.2m high-bay cleanroom)
+    this.light1 = new THREE.PointLight(0xffffff, 0.85, 22);
+    this.light1.position.set(-2.8, this.room.height - 0.4, -2.5);
     this.light1.castShadow = true;
     this.scene.add(this.light1);
 
-    this.light2 = new THREE.PointLight(0xffffff, 0.75, 16);
-    this.light2.position.set(2.8, 3.8, -2.5);
+    this.light2 = new THREE.PointLight(0xffffff, 0.85, 22);
+    this.light2.position.set(2.8, this.room.height - 0.4, -2.5);
     this.light2.castShadow = true;
     this.scene.add(this.light2);
 
     // Center Rig Spotlight focused on the realistic ~5.2m Hubble space telescope
-    this.centerSpot = new THREE.SpotLight(0xffffff, 1.8, 18, Math.PI / 3, 0.35);
-    this.centerSpot.position.set(0, 4.1, 0);
+    this.centerSpot = new THREE.SpotLight(0xffffff, 2.0, 24, Math.PI / 3, 0.35);
+    this.centerSpot.position.set(0, this.room.height - 0.2, 0);
     this.centerSpot.target.position.set(0, 1.4, 0);
     this.centerSpot.castShadow = true;
     this.scene.add(this.centerSpot);
     this.scene.add(this.centerSpot.target);
 
     // East Desk 01 Downlight
-    this.desk01Light = new THREE.PointLight(0xffffff, 0.9, 8);
-    this.desk01Light.position.set(4.5, 3.2, 0);
+    this.desk01Light = new THREE.PointLight(0xffffff, 0.9, 10);
+    this.desk01Light.position.set(4.5, 4.2, 0);
     this.scene.add(this.desk01Light);
 
     // Soft Entrance Fill Light
-    this.fillLight = new THREE.DirectionalLight(0xffffff, 0.35);
-    this.fillLight.position.set(0, 3.5, 6);
+    this.fillLight = new THREE.DirectionalLight(0xffffff, 0.4);
+    this.fillLight.position.set(0, this.room.height - 0.8, 6);
     this.scene.add(this.fillLight);
 
     // Apply any previously configured brightness
@@ -2422,6 +2422,7 @@ class FacilityFPSRoom {
       const speed = Math.hypot(this.player.vel.x, this.player.vel.z);
       const isMoving = speed > 0.001 || this.keys.forward || this.keys.backward || this.keys.left || this.keys.right;
       window.multiplayerManager.sendMovement({
+        name: (window.multiplayerManager && window.multiplayerManager.localPlayerName) || 'Astronaut',
         x: this.player.pos.x,
         y: this.player.pos.y,
         z: this.player.pos.z,
@@ -2497,6 +2498,20 @@ class FacilityFPSRoom {
     if (this.isRunning) return;
     this.isRunning = true;
     this.lastTime = performance.now();
+
+    // Auto-detect & spawn connected peer astronauts in multiplayer room
+    if (window.multiplayerManager && window.multiplayerManager.isInRoom && window.multiplayerManager.currentRoom) {
+      const room = window.multiplayerManager.currentRoom;
+      if (room.players && Array.isArray(room.players)) {
+        room.players.forEach((p) => {
+          if (p.socketId && p.socketId !== window.multiplayerManager.socket?.id) {
+            if (!this.remotePlayers.has(p.socketId)) {
+              this.addRemotePlayer(p.socketId, p);
+            }
+          }
+        });
+      }
+    }
 
     const loop = (time) => {
       if (!this.isRunning) return;
@@ -3528,8 +3543,18 @@ class FacilityFPSRoom {
   }
 
   updateRemotePlayer(socketId, posData) {
-    const rData = this.remotePlayers.get(socketId);
-    if (!rData) return;
+    let rData = this.remotePlayers.get(socketId);
+    if (!rData) {
+      // Auto-spawn remote player on first packet reception if not spawned yet
+      this.addRemotePlayer(socketId, {
+        name: posData.name || 'Remote Astronaut',
+        x: posData.x || 0,
+        z: posData.z || 4.5,
+        yaw: posData.yaw || 0
+      });
+      rData = this.remotePlayers.get(socketId);
+      if (!rData) return;
+    }
 
     if (rData.targetPos) {
       rData.targetPos.set(posData.x, 0, posData.z);

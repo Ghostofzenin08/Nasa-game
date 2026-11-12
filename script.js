@@ -2318,6 +2318,18 @@ document.addEventListener('DOMContentLoaded', () => {
       facilityRoomInstance.start();
       setTimeout(() => facilityRoomInstance.onWindowResize(), 60);
     }
+    // Sync multiplayer connected peers inside Cleanroom
+    if (window.multiplayerManager && window.multiplayerManager.isInRoom && window.multiplayerManager.currentRoom) {
+      const room = window.multiplayerManager.currentRoom;
+      if (room.players && facilityRoomInstance) {
+        room.players.forEach((p) => {
+          if (p.socketId !== window.multiplayerManager.socket?.id) {
+            facilityRoomInstance.addRemotePlayer(p.socketId, p);
+          }
+        });
+      }
+    }
+
     updatePlayerFrameUI();
     updateMissionChecklistUI();
     if (!gameState.commsDone && typeof initFacilityCommsSequence === 'function') {
@@ -6579,7 +6591,19 @@ document.addEventListener('DOMContentLoaded', () => {
       updateMultiplayerBadge(room);
       showToast(`CONNECTED: Joined cleanroom session ${room.roomId}`, '🚀');
 
+      // Direct cleanroom entry for multiplayer private room
+      gameState.hasEnteredFacility = true;
+      if (window.lobbyRoomInstance) {
+        try { window.lobbyRoomInstance.destroy(); } catch (e) {}
+        window.lobbyRoomInstance = null;
+      }
+
       showScreen('facility');
+      const FacClass = window.FacilityFPSRoom || (typeof FacilityFPSRoom !== 'undefined' ? FacilityFPSRoom : null);
+      if (!facilityRoomInstance && FacClass) {
+        facilityRoomInstance = new FacClass('facility3dCanvasContainer');
+        window.facilityRoomInstance = facilityRoomInstance;
+      }
       if (facilityRoomInstance) {
         if (typeof facilityRoomInstance.clearRemotePlayers === 'function') {
           facilityRoomInstance.clearRemotePlayers();
@@ -6650,9 +6674,30 @@ document.addEventListener('DOMContentLoaded', () => {
       updateMultiplayerBadge(room);
       showToast(`ROOM READY: Code [${room.roomId}]${pass ? ' | Pass: ' + pass : ''}`, '✨');
 
+      // Direct cleanroom entry for multiplayer private room (bypassing singleplayer lobby)
+      gameState.hasEnteredFacility = true;
+      if (window.lobbyRoomInstance) {
+        try { window.lobbyRoomInstance.destroy(); } catch (e) {}
+        window.lobbyRoomInstance = null;
+      }
+
       showScreen('facility');
-      if (facilityRoomInstance && typeof facilityRoomInstance.clearRemotePlayers === 'function') {
-        facilityRoomInstance.clearRemotePlayers();
+      const FacClass = window.FacilityFPSRoom || (typeof FacilityFPSRoom !== 'undefined' ? FacilityFPSRoom : null);
+      if (!facilityRoomInstance && FacClass) {
+        facilityRoomInstance = new FacClass('facility3dCanvasContainer');
+        window.facilityRoomInstance = facilityRoomInstance;
+      }
+      if (facilityRoomInstance) {
+        if (typeof facilityRoomInstance.clearRemotePlayers === 'function') {
+          facilityRoomInstance.clearRemotePlayers();
+        }
+        if (room.players) {
+          room.players.forEach((p) => {
+            if (p.socketId !== window.multiplayerManager.socket?.id) {
+              facilityRoomInstance.addRemotePlayer(p.socketId, p);
+            }
+          });
+        }
       }
     } catch (err) {
       console.warn('[MULTIPLAYER] Launch room error:', err);

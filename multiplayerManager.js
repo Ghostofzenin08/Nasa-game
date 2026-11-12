@@ -202,6 +202,7 @@ class MultiplayerManager {
     this.lastSentMovement = now;
 
     this.socket.emit('player_move', {
+      name: pos.name || this.localPlayerName,
       x: Number(pos.x.toFixed(3)),
       y: Number(pos.y.toFixed(3)),
       z: Number(pos.z.toFixed(3)),
