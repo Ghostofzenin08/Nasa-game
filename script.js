@@ -6896,7 +6896,38 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  function syncSettingsInputsFromGameState() {
+  // Live Settings Value Badges Sync
+  const valMasterVolume = document.getElementById('valMasterVolume');
+  const valInstrumentVolume = document.getElementById('valInstrumentVolume');
+  const valHorizSens = document.getElementById('valHorizSens');
+  const valVertSens = document.getElementById('valVertSens');
+
+  function updateSettingsValueBadges() {
+    if (sliderBrightness && brightnessValText) brightnessValText.textContent = `${sliderBrightness.value}%`;
+    if (sliderMasterVolume && valMasterVolume) valMasterVolume.textContent = `${sliderMasterVolume.value}%`;
+    if (sliderInstrumentVolume && valInstrumentVolume) valInstrumentVolume.textContent = `${sliderInstrumentVolume.value}%`;
+    if (sliderHorizSens && valHorizSens) valHorizSens.textContent = `${sliderHorizSens.value}`;
+    if (sliderVertSens && valVertSens) valVertSens.textContent = `${sliderVertSens.value}`;
+  }
+
+  if (sliderBrightness) {
+    sliderBrightness.addEventListener('input', () => updateSettingsValueBadges());
+  }
+  if (sliderMasterVolume) {
+    sliderMasterVolume.addEventListener('input', () => updateSettingsValueBadges());
+  }
+  if (sliderInstrumentVolume) {
+    sliderInstrumentVolume.addEventListener('input', () => updateSettingsValueBadges());
+  }
+  if (sliderHorizSens) {
+    sliderHorizSens.addEventListener('input', () => updateSettingsValueBadges());
+  }
+  if (sliderVertSens) {
+    sliderVertSens.addEventListener('input', () => updateSettingsValueBadges());
+  }
+  updateSettingsValueBadges();
+
+    function syncSettingsInputsFromGameState() {
     if (!settingPlayerName) return;
     const currentName = gameState.operatorName || gameState.elecOperatorName || gameState.netOperatorName || (window.authManager && window.authManager.operatorName) || settingPlayerName.value || 'Player_0223';
     settingPlayerName.value = currentName;
@@ -6985,6 +7016,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (sliderBrightness && baselineSettings.brightness) {
           sliderBrightness.value = baselineSettings.brightness;
           applyGameBrightness(baselineSettings.brightness);
+        updateSettingsValueBadges();
         }
         if (sliderHorizSens && baselineSettings.horizSens) {
           sliderHorizSens.value = baselineSettings.horizSens;

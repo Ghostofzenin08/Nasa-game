@@ -9798,3 +9798,479 @@ html, body {
   line-height: 1.45;
   margin: 0;
 }
+
+
+/* ==========================================================================
+   🛰️ MODERN CYBER SETTINGS DASHBOARD (FIGMA 456 & OBSIDIAN GLASS AESTHETIC)
+   ========================================================================== */
+.settings-layout {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 94vw;
+  max-width: 980px;
+  max-height: 90vh;
+  background: #010006 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-top: 2px solid #38bdf8 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.96), 0 0 35px rgba(56, 189, 248, 0.12) !important;
+  padding: 24px 28px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 16px !important;
+  z-index: 100 !important;
+}
+
+.settings-layout::-webkit-scrollbar {
+  display: block !important;
+  width: 6px !important;
+}
+.settings-layout::-webkit-scrollbar-track {
+  background: rgba(2, 6, 23, 0.6) !important;
+}
+.settings-layout::-webkit-scrollbar-thumb {
+  background: #0284c7 !important;
+  border-radius: 3px !important;
+}
+.settings-layout::-webkit-scrollbar-thumb:hover {
+  background: #38bdf8 !important;
+}
+
+.settings-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  width: 100%;
+}
+
+.settings-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+
+.settings-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 20px;
+  font-size: 10px;
+  font-family: 'Tektur', monospace;
+  color: #38bdf8;
+  letter-spacing: 1px;
+}
+
+.settings-badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 6px #38bdf8;
+  animation: pulse 2s infinite;
+}
+
+.settings-title {
+  font-size: clamp(20px, 2.2vw, 26px) !important;
+  font-weight: 700 !important;
+  font-family: 'Tektur', monospace !important;
+  color: #ffffff !important;
+  letter-spacing: 1.5px !important;
+  margin: 2px 0 0 0 !important;
+  text-align: left !important;
+  line-height: 1.2 !important;
+}
+
+.settings-subtitle {
+  font-size: 12px;
+  color: #94a3b8;
+  font-family: 'Inter', sans-serif;
+  margin: 0;
+  text-align: left;
+}
+
+.settings-header-status {
+  padding-top: 4px;
+}
+
+.settings-status-tag {
+  display: inline-block;
+  padding: 4px 10px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  border-radius: 4px;
+  color: #10b981;
+  font-family: 'Tektur', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+}
+
+.settings-grid-container {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  width: 100%;
+}
+
+@media (max-width: 840px) {
+  .settings-grid-container {
+    grid-template-columns: 1fr;
+  }
+}
+
+.settings-column {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.settings-card {
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.settings-card:hover {
+  border-color: rgba(56, 189, 248, 0.25);
+  background: rgba(15, 23, 42, 0.7);
+}
+
+.settings-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding-bottom: 8px;
+}
+
+.settings-card-icon {
+  width: 15px;
+  height: 15px;
+  color: #38bdf8;
+  flex-shrink: 0;
+}
+
+.settings-card-icon.text-amber {
+  color: #f59e0b;
+}
+
+.settings-card-title {
+  font-size: 11px;
+  font-weight: 700;
+  font-family: 'Tektur', monospace;
+  color: #cbd5e1;
+  letter-spacing: 1px;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.settings-input-box {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 42px !important;
+  background: rgba(2, 6, 23, 0.8) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 6px !important;
+  display: flex !important;
+  align-items: center !important;
+  padding: 0 12px !important;
+  transition: all 0.2s ease !important;
+}
+
+.settings-input-box:focus-within {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.3) !important;
+}
+
+.settings-input {
+  width: 100% !important;
+  height: 100% !important;
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  color: #ffffff !important;
+  font-family: 'Tektur', monospace !important;
+  font-size: 13px !important;
+  letter-spacing: 0.5px !important;
+}
+
+.settings-toggle-box {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 38px !important;
+}
+
+.settings-audio-toggle-btn {
+  width: 100% !important;
+  height: 100% !important;
+  background: rgba(2, 6, 23, 0.8) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 6px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  cursor: pointer !important;
+  color: #e2e8f0 !important;
+  font-family: 'Tektur', monospace !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.8px !important;
+  transition: all 0.2s ease !important;
+}
+
+.settings-audio-toggle-btn:hover {
+  background: rgba(15, 23, 42, 0.9) !important;
+  border-color: #38bdf8 !important;
+}
+
+.settings-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.settings-slider-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.settings-label {
+  font-size: 11px !important;
+  font-family: 'Tektur', monospace !important;
+  color: #cbd5e1 !important;
+  font-weight: 600 !important;
+  margin: 0 !important;
+  text-align: left !important;
+  letter-spacing: 0.5px !important;
+}
+
+.settings-val-chip {
+  font-size: 10px;
+  font-family: 'Tektur', monospace;
+  font-weight: 700;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 4px;
+  padding: 1px 6px;
+  min-width: 38px;
+  text-align: center;
+}
+
+.settings-slider-wrapper {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 22px !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+.figma-range-slider {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 100% !important;
+  height: 5px !important;
+  background: rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 3px !important;
+  outline: none !important;
+  cursor: pointer !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transition: all 0.2s ease !important;
+}
+
+.figma-range-slider:hover {
+  background: rgba(255, 255, 255, 0.22) !important;
+  border-color: rgba(56, 189, 248, 0.4) !important;
+}
+
+.figma-range-slider::-webkit-slider-thumb {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 14px !important;
+  height: 18px !important;
+  border-radius: 3px !important;
+  background: #38bdf8 !important;
+  border: 1px solid #7dd3fc !important;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.7) !important;
+  cursor: pointer !important;
+  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.figma-range-slider::-webkit-slider-thumb:hover {
+  background: #0284c7 !important;
+  transform: scale(1.18) !important;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.95) !important;
+}
+
+.figma-range-slider::-moz-range-thumb {
+  width: 14px !important;
+  height: 18px !important;
+  border-radius: 3px !important;
+  background: #38bdf8 !important;
+  border: 1px solid #7dd3fc !important;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.7) !important;
+  cursor: pointer !important;
+  transition: transform 0.15s ease !important;
+}
+
+.settings-controls-table-wrap {
+  width: 100% !important;
+  max-width: 100% !important;
+  background: rgba(2, 6, 23, 0.7) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 6px !important;
+  overflow: hidden !important;
+}
+
+.settings-controls-table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  font-family: 'Tektur', monospace !important;
+  font-size: 11px !important;
+  color: #e2e8f0 !important;
+}
+
+.settings-controls-table th {
+  background: rgba(30, 41, 59, 0.8) !important;
+  color: #38bdf8 !important;
+  text-align: left !important;
+  padding: 6px 12px !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.8px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.settings-controls-table td {
+  padding: 6px 12px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04) !important;
+  font-size: 11px !important;
+}
+
+.settings-controls-table tr:hover td {
+  background: rgba(56, 189, 248, 0.05) !important;
+}
+
+.settings-controls-table tr:last-child td {
+  border-bottom: none !important;
+}
+
+.settings-controls-table kbd {
+  background: #0f172a !important;
+  border: 1px solid #334155 !important;
+  border-radius: 4px !important;
+  padding: 1px 6px !important;
+  font-size: 10px !important;
+  color: #38bdf8 !important;
+  font-family: 'Tektur', monospace !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+}
+
+.settings-danger-card {
+  border-color: rgba(245, 158, 11, 0.25) !important;
+}
+.settings-danger-card:hover {
+  border-color: rgba(245, 158, 11, 0.45) !important;
+}
+
+.settings-mission-actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+
+.settings-mission-btn {
+  height: 38px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  border-radius: 6px !important;
+  font-family: 'Tektur', monospace !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.5px !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+  padding: 0 10px !important;
+}
+
+.settings-mission-btn.restart-mission-btn {
+  background: rgba(239, 68, 68, 0.12) !important;
+  border: 1px solid rgba(239, 68, 68, 0.35) !important;
+  color: #fca5a5 !important;
+}
+.settings-mission-btn.restart-mission-btn:hover {
+  background: rgba(239, 68, 68, 0.25) !important;
+  border-color: #ef4444 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.4) !important;
+}
+
+.settings-mission-btn.quit-mission-btn {
+  background: rgba(56, 189, 248, 0.1) !important;
+  border: 1px solid rgba(56, 189, 248, 0.3) !important;
+  color: #7dd3fc !important;
+}
+.settings-mission-btn.quit-mission-btn:hover {
+  background: rgba(56, 189, 248, 0.22) !important;
+  border-color: #38bdf8 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.4) !important;
+}
+
+.settings-footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  width: 100%;
+}
+
+.settings-back-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  padding: 10px 36px !important;
+  font-size: 13px !important;
+  font-family: 'Tektur', monospace !important;
+  font-weight: 700 !important;
+  letter-spacing: 1px !important;
+  background: rgba(56, 189, 248, 0.15) !important;
+  border: 1px solid #38bdf8 !important;
+  border-radius: 6px !important;
+  color: #ffffff !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+  margin: 0 !important;
+}
+
+.settings-back-btn:hover {
+  background: #0284c7 !important;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.6) !important;
+  transform: translateY(-1px) !important;
+}
