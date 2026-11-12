@@ -6318,6 +6318,9 @@ document.addEventListener('DOMContentLoaded', () => {
   if (window.multiplayerManager) {
     window.multiplayerManager.onPlayerJoined = (data) => {
       console.log('[MULTIPLAYER] Remote engineer arrived:', data.name);
+      if (window.lobbyRoomInstance && typeof window.lobbyRoomInstance.addRemotePlayer === 'function') {
+        window.lobbyRoomInstance.addRemotePlayer(data.socketId, data);
+      }
       if (facilityRoomInstance && typeof facilityRoomInstance.addRemotePlayer === 'function') {
         facilityRoomInstance.addRemotePlayer(data.socketId, data);
       }
@@ -6329,6 +6332,9 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     window.multiplayerManager.onPlayerMoved = (data) => {
+      if (window.lobbyRoomInstance && typeof window.lobbyRoomInstance.updateRemotePlayer === 'function') {
+        window.lobbyRoomInstance.updateRemotePlayer(data.socketId, data);
+      }
       if (facilityRoomInstance && typeof facilityRoomInstance.updateRemotePlayer === 'function') {
         facilityRoomInstance.updateRemotePlayer(data.socketId, data);
       }
@@ -6336,6 +6342,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.multiplayerManager.onPlayerLeft = (data) => {
       console.log('[MULTIPLAYER] Remote engineer departed:', data.name);
+      if (window.lobbyRoomInstance && typeof window.lobbyRoomInstance.removeRemotePlayer === 'function') {
+        window.lobbyRoomInstance.removeRemotePlayer(data.socketId);
+      }
       if (facilityRoomInstance && typeof facilityRoomInstance.removeRemotePlayer === 'function') {
         facilityRoomInstance.removeRemotePlayer(data.socketId);
       }
@@ -6450,7 +6459,28 @@ document.addEventListener('DOMContentLoaded', () => {
         showToast(`ROOM MARKET: ${payload.purchasedBy} equipped ${payload.itemId} (LVL 0${payload.tier}). Instrument locked for room.`, '🔒');
       }
 
-      if (type === 'SYNC_TOOL_RELEASE' && payload) {
+      // Team Synchronized Airlock Transition into Cleanroom
+      if (type === 'SYNC_AIRLOCK_TRANSITION') {
+        console.log('[MULTIPLAYER] Team airlock transition received from', sender);
+        showToast(`CREW ENTRY: ${sender} opened airlock. Entering Cleanroom together!`, '🚀');
+        if (window.lobbyRoomInstance) {
+          window.lobbyRoomInstance.openDoors(false);
+          setTimeout(() => {
+            if (typeof onCleanroomEntered === 'function') {
+              onCleanroomEntered();
+            }
+          }, 800);
+        }
+      }
+
+      if (type === 'SYNC_DOOR_TRIGGER' && payload) {
+        if (window.lobbyRoomInstance) {
+          if (payload.state === 'open') window.lobbyRoomInstance.openDoors(false);
+          else window.lobbyRoomInstance.closeDoors(false);
+        }
+      }
+
+            if (type === 'SYNC_TOOL_RELEASE' && payload) {
         if (gameState.roomEquippedTools && gameState.roomEquippedTools[payload.itemId]) {
           delete gameState.roomEquippedTools[payload.itemId];
           renderMarketplace();
@@ -6591,8 +6621,8 @@ document.addEventListener('DOMContentLoaded', () => {
       updateMultiplayerBadge(room);
       showToast(`CONNECTED: Joined cleanroom session ${room.roomId}`, '🚀');
 
-      // Direct cleanroom entry for multiplayer private room
-      gameState.hasEnteredFacility = true;
+      // Option 1: Team spawns together in Multiplayer Briefing Lobby!
+      gameState.hasEnteredFacility = false;
       if (window.lobbyRoomInstance) {
         try { window.lobbyRoomInstance.destroy(); } catch (e) {}
         window.lobbyRoomInstance = null;
@@ -6674,8 +6704,8 @@ document.addEventListener('DOMContentLoaded', () => {
       updateMultiplayerBadge(room);
       showToast(`ROOM READY: Code [${room.roomId}]${pass ? ' | Pass: ' + pass : ''}`, '✨');
 
-      // Direct cleanroom entry for multiplayer private room (bypassing singleplayer lobby)
-      gameState.hasEnteredFacility = true;
+      // Option 1: Team spawns together in Multiplayer Briefing Lobby!
+      gameState.hasEnteredFacility = false;
       if (window.lobbyRoomInstance) {
         try { window.lobbyRoomInstance.destroy(); } catch (e) {}
         window.lobbyRoomInstance = null;

@@ -196,6 +196,9 @@ class LobbyFPSRoom {
     // Environmental props references map
     this.props = {};
 
+    // Multiplayer remote astronaut peers in Lobby Lounge
+    this.remotePlayers = new Map();
+
     // Three.js instances
     this.scene = null;
     this.camera = null;
@@ -1170,6 +1173,12 @@ class LobbyFPSRoom {
     }
 
     if (typeof window !== 'undefined') {
+      if (window.multiplayerManager?.broadcastSync) {
+        window.multiplayerManager.broadcastSync('SYNC_AIRLOCK_TRANSITION', {
+          sender: window.multiplayerManager.localPlayerName || 'Astronaut',
+          timestamp: Date.now()
+        });
+      }
       if (window.gameState) {
         window.gameState.hasEnteredFacility = true;
       }
@@ -1398,6 +1407,24 @@ class LobbyFPSRoom {
 
     // Proximity raycast / interaction checks
     this.checkInteractions();
+
+    // Broadcast local player movement in Lobby
+    if (typeof window !== 'undefined' && window.multiplayerManager && window.multiplayerManager.isInRoom) {
+      const isMoving = len > 0;
+      window.multiplayerManager.sendMovement({
+        name: window.multiplayerManager.localPlayerName || 'Astronaut',
+        x: this.player.pos.x,
+        y: this.player.pos.y || 0,
+        z: this.player.pos.z,
+        yaw: this.player.yaw,
+        pitch: this.player.pitch,
+        isMoving: isMoving,
+        inLobby: true
+      });
+    }
+
+    // Update remote players (interpolation, walking animation & billboard nameplates)
+    this.updateRemotePlayers(dt);
   }
 
   // --- Interactable Proximity Check ---
@@ -1482,7 +1509,225 @@ class LobbyFPSRoom {
   }
 
   // --- Clean Teardown & Destruction ---
-  destroy() {
+  // --- Remote Player Management for Multiplayer Lobby ---
+  addRemotePlayer(socketId, pData) {
+    if (this.remotePlayers.has(socketId)) {
+      this.removeRemotePlayer(socketId);
+    }
+
+    const rData = {
+      name: pData.name || 'Remote Astronaut',
+      socketId: socketId,
+      disposed: false,
+      mesh: null,
+      nameplate: null,
+      bones: null,
+      initialBoneRot: null,
+      targetPos: (typeof THREE !== 'undefined' && THREE.Vector3) ? new THREE.Vector3(pData.x || 1.8, 0, pData.z || 12.0) : { x: pData.x || 1.8, y: 0, z: pData.z || 12.0 },
+      targetYaw: pData.yaw || 0,
+      targetPitch: pData.pitch || 0,
+      walkCycle: 0,
+      isMoving: false
+    };
+
+    this.remotePlayers.set(socketId, rData);
+    this.createRealisticRemoteAvatar(socketId, pData, rData);
+  }
+
+  updateRemotePlayer(socketId, posData) {
+    let rData = this.remotePlayers.get(socketId);
+    if (!rData) {
+      this.addRemotePlayer(socketId, {
+        name: posData.name || 'Remote Astronaut',
+        x: posData.x || 1.8,
+        z: posData.z || 12.0,
+        yaw: posData.yaw || 0
+      });
+      rData = this.remotePlayers.get(socketId);
+      if (!rData) return;
+    }
+
+    if (rData.targetPos && typeof rData.targetPos.set === 'function') {
+      rData.targetPos.set(posData.x, 0, posData.z);
+    } else if (rData.targetPos) {
+      rData.targetPos.x = posData.x;
+      rData.targetPos.z = posData.z;
+    }
+    if (typeof posData.yaw === 'number') {
+      rData.targetYaw = posData.yaw + Math.PI;
+    }
+    if (typeof posData.pitch === 'number') {
+      rData.targetPitch = posData.pitch;
+    }
+    rData.isMoving = !!posData.isMoving;
+  }
+
+  removeRemotePlayer(socketId) {
+    const rData = this.remotePlayers.get(socketId);
+    if (!rData) return;
+
+    rData.disposed = true;
+    if (rData.mesh && this.scene) {
+      this.scene.remove(rData.mesh);
+    }
+    this.remotePlayers.delete(socketId);
+    console.log(`[3D LOBBY] Removed remote player (${socketId})`);
+  }
+
+  clearRemotePlayers() {
+    if (!this.remotePlayers) return;
+    for (const [sId, rData] of this.remotePlayers.entries()) {
+      rData.disposed = true;
+      if (rData.mesh && this.scene) {
+        this.scene.remove(rData.mesh);
+      }
+    }
+    this.remotePlayers.clear();
+  }
+
+  updateRemotePlayers(delta) {
+    if (!this.remotePlayers || this.remotePlayers.size === 0) return;
+
+    for (const [sId, rData] of this.remotePlayers.entries()) {
+      if (rData.mesh && rData.targetPos && typeof rData.mesh.position?.lerp === 'function') {
+        const prevX = rData.mesh.position.x;
+        const prevZ = rData.mesh.position.z;
+
+        rData.mesh.position.lerp(rData.targetPos, 0.22);
+        let diffYaw = rData.targetYaw - rData.mesh.rotation.y;
+        diffYaw = Math.atan2(Math.sin(diffYaw), Math.cos(diffYaw));
+        rData.mesh.rotation.y += diffYaw * 0.22;
+
+        if (rData.nameplate && this.camera) {
+          rData.nameplate.quaternion.copy(this.camera.quaternion);
+        }
+
+        const speed = Math.hypot(rData.mesh.position.x - prevX, rData.mesh.position.z - prevZ);
+        const isMoving = speed > 0.001 || rData.isMoving;
+
+        if (rData.bones && isMoving) {
+          rData.walkCycle = (rData.walkCycle || 0) + delta * 9.5;
+          const phase = Math.sin(rData.walkCycle);
+          const stride = 0.42;
+          const b = rData.bones;
+          const inits = rData.initialBoneRot || {};
+
+          if (b.leftUpLeg) b.leftUpLeg.rotation.x = (inits['LeftUpLeg']?.x || 0) + phase * stride;
+          if (b.rightUpLeg) b.rightUpLeg.rotation.x = (inits['RightUpLeg']?.x || 0) - phase * stride;
+          if (b.leftLeg) b.leftLeg.rotation.x = (inits['LeftLeg']?.x || 0) + Math.max(0, -phase) * 0.55;
+          if (b.rightLeg) b.rightLeg.rotation.x = (inits['RightLeg']?.x || 0) + Math.max(0, phase) * 0.55;
+          if (b.leftArm) b.leftArm.rotation.x = (inits['LeftArm']?.x || 0) - phase * 0.28;
+          if (b.rightArm) b.rightArm.rotation.x = (inits['RightArm']?.x || 0) + phase * 0.28;
+        }
+      }
+    }
+  }
+
+  createRealisticRemoteAvatar(socketId, pData, rData, retries = 0) {
+    if (rData && rData.disposed) return;
+    const gltfLoaderClass = (typeof window !== 'undefined' && window.THREE?.GLTFLoader) || (typeof THREE !== 'undefined' && THREE.GLTFLoader);
+    if (typeof gltfLoaderClass === 'undefined' || (typeof window !== 'undefined' && !window.AVATAR_GLB_DATA && retries < 80)) {
+      setTimeout(() => this.createRealisticRemoteAvatar(socketId, pData, rData, retries + 1), 100);
+      return;
+    }
+
+    if (typeof document === 'undefined') return;
+
+    // Floating Nameplate
+    const nameCanvas = document.createElement('canvas');
+    nameCanvas.width = 512;
+    nameCanvas.height = 128;
+    const nctx = nameCanvas.getContext('2d');
+    nctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    nctx.roundRect ? nctx.roundRect(16, 16, 480, 96, 16) : nctx.fillRect(16, 16, 480, 96);
+    nctx.fill();
+    nctx.lineWidth = 4;
+    nctx.strokeStyle = '#38bdf8';
+    nctx.stroke();
+
+    nctx.fillStyle = '#94a3b8';
+    nctx.font = 'bold 20px "Tektur", monospace';
+    nctx.textAlign = 'center';
+    nctx.fillText('GSFC CREW MEMBER', 256, 46);
+
+    nctx.fillStyle = '#38bdf8';
+    nctx.font = 'bold 36px "Tektur", monospace';
+    nctx.fillText(pData.name || 'Remote Astronaut', 256, 90);
+
+    const nameTex = new THREE.CanvasTexture(nameCanvas);
+    const nameGeo = new THREE.PlaneGeometry(0.92, 0.23);
+    const nameMat = new THREE.MeshBasicMaterial({ map: nameTex, transparent: true });
+    const nameMesh = new THREE.Mesh(nameGeo, nameMat);
+    nameMesh.position.set(0, 2.05, 0);
+
+    const parseBase64Data = (dataUri) => {
+      try {
+        const base64Index = dataUri.indexOf('base64,');
+        if (base64Index === -1) return null;
+        const b64 = dataUri.substring(base64Index + 7);
+        const binStr = window.atob(b64);
+        const len = binStr.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
+        return bytes.buffer;
+      } catch (e) {
+        return null;
+      }
+    };
+
+    const loader = new gltfLoaderClass();
+    const onParsed = (gltf) => {
+      if (rData.disposed) return;
+      const model = gltf.scene;
+      model.scale.set(1.0, 1.0, 1.0);
+      const bones = {};
+      const inits = {};
+
+      model.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+          child.frustumCulled = false;
+        }
+        if (child.isBone) {
+          const name = child.name;
+          if (name === 'Head') bones.head = child;
+          else if (name === 'LeftUpLeg') bones.leftUpLeg = child;
+          else if (name === 'RightUpLeg') bones.rightUpLeg = child;
+          else if (name === 'LeftLeg') bones.leftLeg = child;
+          else if (name === 'RightLeg') bones.rightLeg = child;
+          else if (name === 'LeftArm') bones.leftArm = child;
+          else if (name === 'RightArm') bones.rightArm = child;
+          inits[name] = child.rotation.clone();
+        }
+      });
+
+      model.add(nameMesh);
+      model.position.set(pData.x || 1.8, 0, pData.z || 12.0);
+      model.rotation.y = (pData.yaw || 0) + Math.PI;
+
+      if (this.scene) {
+        this.scene.add(model);
+      }
+      rData.mesh = model;
+      rData.bones = bones;
+      rData.initialBoneRot = inits;
+      rData.nameplate = nameMesh;
+      console.log(`[3D LOBBY] Spawned REAL 3D Character Avatar for ${pData.name} (${socketId})`);
+    };
+
+    if (typeof window !== 'undefined' && window.AVATAR_GLB_DATA) {
+      const buf = parseBase64Data(window.AVATAR_GLB_DATA);
+      if (buf) {
+        loader.parse(buf, '', onParsed, (err) => console.warn('Failed parsing avatar in lobby:', err));
+        return;
+      }
+    }
+
+    loader.load('3D-assets/nancy-wheeler/source/64de1345c603b299c004f2d6.glb', onParsed);
+  }
+
+    destroy() {
     this.stop();
 
     if (this.doorCloseTimeout) {
