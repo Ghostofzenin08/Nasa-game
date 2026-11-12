@@ -10736,8 +10736,11 @@ html, body {
   border: none !important;
   outline: none !important;
   padding: 0 !important;
-  transition: background 0.25s ease, box-shadow 0.25s ease !important;
+  transition: background 0.22s ease, box-shadow 0.22s ease !important;
   flex-shrink: 0 !important;
+  display: inline-block !important;
+  user-select: none !important;
+  pointer-events: auto !important;
 }
 
 .figma-audio-toggle:hover {
@@ -10745,17 +10748,18 @@ html, body {
 }
 
 .figma-audio-toggle.is-off {
-  background: rgba(217, 217, 217, 0.3) !important;
+  background: #434349 !important;
 }
 
 .figma-audio-knob {
   position: absolute !important;
   top: 5px !important;
-  left: 50px !important;
-  width: 36px !important;
+  left: 51px !important;
+  width: 35px !important;
   height: 35px !important;
   border-radius: 50% !important;
   background: #010006 !important;
+  pointer-events: none !important;
   transition: left 0.22s cubic-bezier(0.4, 0, 0.2, 1), background 0.22s ease !important;
 }
 

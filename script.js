@@ -367,7 +367,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let screenBeforeSettings = 'menu';
 
   // --- Audio Logic ---
-  let isAudioMuted = true;
+  let isAudioMuted = false;
   window.isNasaAudioMuted = () => isAudioMuted;
   let bgMusicStarted = false;
   if (bgMusic) bgMusic.volume = 0.45;
@@ -395,28 +395,37 @@ document.addEventListener('DOMContentLoaded', () => {
   function syncFigmaAudioToggleUI(isOn) {
     const toggle = document.getElementById('settingAudioToggle');
     if (toggle) {
-      toggle.classList.toggle('is-off', !isOn);
+      if (isOn) {
+        toggle.classList.remove('is-off');
+        toggle.classList.add('is-on');
+        toggle.setAttribute('aria-checked', 'true');
+      } else {
+        toggle.classList.add('is-off');
+        toggle.classList.remove('is-on');
+        toggle.setAttribute('aria-checked', 'false');
+      }
     }
   }
 
   function toggleAudio() {
     playClick();
     getAudioContext();
-    if (!bgMusic) return;
-    if (bgMusic.paused) {
-      bgMusic.play().then(() => {
-        isAudioMuted = false;
-        bgMusicStarted = true;
-        updateAudioUI();
-      }).catch((e) => console.log('Audio blocked:', e));
+    isAudioMuted = !isAudioMuted;
+    if (!isAudioMuted) {
+      if (bgMusic) {
+        bgMusic.play().then(() => {
+          bgMusicStarted = true;
+        }).catch((e) => console.log('Audio playback pending user gesture:', e));
+      }
     } else {
-      bgMusic.pause();
-      isAudioMuted = true;
+      if (bgMusic) {
+        try { bgMusic.pause(); } catch (e) {}
+      }
       if (sadm3DInstance && sadm3DInstance.stopServoHum) {
         sadm3DInstance.stopServoHum();
       }
-      updateAudioUI();
     }
+    updateAudioUI();
   }
 
   function updateAudioUI() {
@@ -444,6 +453,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (settingAudioStatusText) {
         settingAudioStatusText.textContent = 'AUDIO: ENABLED (CLICK TO MUTE)';
       }
+      syncFigmaAudioToggleUI(true);
       if (settingAudioDot) {
         settingAudioDot.className = 'settings-audio-dot dot-on';
       }
@@ -478,6 +488,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (typeof captureBaselineSettings === 'function') {
         captureBaselineSettings();
       }
+      updateAudioUI();
     }
     activeScreenKey = screenKey;
 
