@@ -785,28 +785,32 @@ html, body {
 
 .confirmation-modal {
   width: 90%;
-  max-width: 1305px;
-  height: clamp(380px, 49vh, 529px);
+  max-width: 900px;
+  min-height: 320px;
   background: #010006;
-  border: 1px solid #d9d9d9;
+  border: 1.5px solid #d9d9d9;
+  border-radius: 12px;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.95), 0 0 50px rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: clamp(24px, 4vh, 48px) clamp(20px, 4vw, 60px);
+  padding: 40px 32px;
   box-sizing: border-box;
+  animation: modalScaleFadeIn 0.25s ease-out;
 }
 
 .confirmation-question {
-  font-family: var(--font-family-base);
-  font-size: clamp(1.4rem, 2.4vw, 32px);
-  font-weight: 500;
-  color: var(--color-text-primary);
+  font-family: 'Tektur', monospace, sans-serif;
+  font-size: 26px;
+  font-weight: 600;
+  color: #f8f3f0;
   line-height: 1.4;
   text-align: center;
-  margin-bottom: clamp(28px, 4.5vh, 48px);
+  margin-bottom: 36px;
   white-space: normal;
   max-width: 90%;
+  letter-spacing: 0.5px;
 }
 
 .confirmation-actions {
@@ -1608,12 +1612,13 @@ html, body {
   max-height: 90vh;
   overflow-y: auto;
   background: #010006;
-  border: 1px solid #ffffff;
-  border-radius: 0;
-  box-shadow: 0 0 35px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.15);
-  color: #ffffff;
+  border: 1.5px solid #d9d9d9;
+  border-radius: 12px;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.95), 0 0 50px rgba(255, 255, 255, 0.08);
+  color: #f8f3f0;
   display: flex;
   flex-direction: column;
+  animation: modalScaleFadeIn 0.25s ease-out;
 }
 
 .facility-modal-window.modal-wide {
@@ -7559,18 +7564,18 @@ html, body {
 }
 
 .assembly-minigame-container {
-  width: 580px;
+  width: 600px;
   max-width: 95vw;
-  background: #090d16;
-  border: 2px solid #38bdf8;
-  box-shadow: 0 0 45px rgba(56, 189, 248, 0.35);
+  background: #010006;
+  border: 1.5px solid #d9d9d9;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.95), 0 0 50px rgba(255, 255, 255, 0.08);
   border-radius: 12px;
-  padding: 24px;
-  color: #ffffff;
+  padding: 28px 24px;
+  color: #f8f3f0;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  animation: modalPopIn 0.2s ease-out;
+  animation: modalScaleFadeIn 0.25s ease-out;
 }
 
 .minigame-header {
@@ -7579,26 +7584,29 @@ html, body {
 
 .minigame-badge {
   display: inline-block;
-  font-family: 'Tektur', monospace;
+  font-family: 'Tektur', monospace, sans-serif;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 2px;
-  color: #f59e0b;
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.4);
-  padding: 3px 10px;
-  border-radius: 16px;
-  margin-bottom: 6px;
+  color: #f8f3f0;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid #d9d9d9;
+  padding: 4px 12px;
+  border-radius: 14px;
+  margin-bottom: 8px;
 }
 
 .minigame-title {
-  font-size: 20px;
-  font-weight: 700;
+  font-family: 'Tektur', monospace, sans-serif;
+  font-size: 24px;
+  font-weight: 600;
   margin: 0 0 6px 0;
-  color: #f8fafc;
+  color: #f8f3f0;
+  letter-spacing: 0.5px;
 }
 
 .minigame-desc {
+  font-family: 'Tektur', monospace, sans-serif;
   font-size: 13px;
   color: #94a3b8;
   margin: 0;
@@ -7606,8 +7614,8 @@ html, body {
 
 .minigame-body {
   position: relative;
-  background: #020617;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: #010006;
+  border: 1.5px solid #e3e3e3;
   border-radius: 8px;
   overflow: hidden;
   display: flex;
@@ -7624,10 +7632,10 @@ html, body {
 
 .minigame-readout-bar {
   width: 100%;
-  padding: 6px 14px;
-  background: rgba(15, 23, 42, 0.9);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  font-family: 'Tektur', monospace;
+  padding: 8px 14px;
+  background: #010006;
+  border-top: 1px solid #e3e3e3;
+  font-family: 'Tektur', monospace, sans-serif;
   font-size: 12px;
   font-weight: 700;
   color: #38bdf8;
@@ -7673,15 +7681,16 @@ html, body {
 }
 
 .btn-minigame-abort {
-  padding: 10px 20px;
-  font-family: 'Tektur', monospace;
-  font-size: 12px;
-  font-weight: 700;
-  background: transparent;
-  color: #94a3b8;
-  border: 1px solid #475569;
-  border-radius: 6px;
+  padding: 10px 22px;
+  font-family: 'Tektur', monospace, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  background: #010006;
+  color: #f8f3f0;
+  border: 1.5px solid #e3e3e3;
+  border-radius: 8px;
   cursor: pointer;
+  transition: all 0.2s ease;
 }
 
 .btn-minigame-abort:hover {
@@ -7691,15 +7700,15 @@ html, body {
 
 .btn-minigame-submit {
   flex: 1;
-  padding: 10px 20px;
-  font-family: 'Tektur', monospace;
-  font-size: 12px;
-  font-weight: 800;
+  padding: 11px 20px;
+  font-family: 'Tektur', monospace, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
   letter-spacing: 0.5px;
-  background: #10b981;
-  color: #020617;
-  border: 1px solid #34d399;
-  border-radius: 6px;
+  background: #f8f3f0;
+  color: #010006;
+  border: 1.5px solid #f8f3f0;
+  border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -9486,18 +9495,18 @@ html, body {
 }
 
 .decision-modal-container {
-  width: 720px;
+  width: 740px;
   max-width: 95vw;
-  background: #090e17;
-  border: 2px solid #38bdf8;
-  box-shadow: 0 0 50px rgba(56, 189, 248, 0.35);
+  background: #010006;
+  border: 1.5px solid #d9d9d9;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.95), 0 0 50px rgba(255, 255, 255, 0.08);
   border-radius: 12px;
-  padding: 28px;
-  color: #ffffff;
+  padding: 32px 28px;
+  color: #f8f3f0;
   display: flex;
   flex-direction: column;
   gap: 18px;
-  animation: modalPopIn 0.25s ease-out;
+  animation: modalScaleFadeIn 0.25s ease-out;
 }
 
 .decision-modal-header {
@@ -9515,23 +9524,25 @@ html, body {
 
 .decision-directive-badge {
   display: inline-block;
-  font-family: 'Tektur', monospace;
+  font-family: 'Tektur', monospace, sans-serif;
   font-size: 12px;
-  font-weight: 800;
-  background: rgba(56, 189, 248, 0.15);
-  border: 1px solid #38bdf8;
-  color: #38bdf8;
-  padding: 3px 12px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid #d9d9d9;
+  color: #f8f3f0;
+  padding: 4px 14px;
   border-radius: 16px;
   margin-bottom: 8px;
   letter-spacing: 1px;
 }
 
 .decision-title {
-  font-size: 22px;
-  font-weight: 700;
-  color: #f8fafc;
+  font-family: 'Tektur', monospace, sans-serif;
+  font-size: 26px;
+  font-weight: 600;
+  color: #f8f3f0;
   margin: 0 0 4px 0;
+  letter-spacing: 0.5px;
 }
 
 .decision-subsystem-label {
@@ -9542,17 +9553,19 @@ html, body {
 }
 
 .decision-question-box {
-  background: rgba(15, 23, 42, 0.8);
-  border-left: 4px solid #f59e0b;
-  border-radius: 6px;
-  padding: 14px 18px;
+  background: #010006;
+  border: 1.5px solid #e3e3e3;
+  border-left: 4px solid #38bdf8;
+  border-radius: 8px;
+  padding: 16px 20px;
   margin-bottom: 8px;
 }
 
 .decision-question-text {
+  font-family: 'Tektur', monospace, sans-serif;
   font-size: 15px;
   line-height: 1.5;
-  color: #f1f5f9;
+  color: #f8f3f0;
   margin: 0;
   font-weight: 500;
 }
@@ -9564,15 +9577,15 @@ html, body {
 }
 
 .decision-choice-card {
-  background: rgba(15, 23, 42, 0.7);
-  border: 2px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
-  padding: 16px;
+  background: #010006;
+  border: 1.5px solid #e3e3e3;
+  border-radius: 10px;
+  padding: 18px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 12px;
-  transition: all 0.25s ease;
+  gap: 14px;
+  transition: all 0.22s ease;
 }
 
 .decision-choice-card:hover {
