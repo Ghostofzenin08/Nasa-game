@@ -1716,7 +1716,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (assembly3DInstance.switchDepartment) {
       assembly3DInstance.switchDepartment(dept);
     }
-    showToast('GSFC Cleanroom: Hubble Subsystem Assembly & Integration Bay Active!', '🛰️');
+    showToast('Hubble Space Facility: Subsystem Assembly & Integration Bay Active!', '🛰️');
   }
   window.openAssemblyModal = openAssemblyModal;
 
@@ -2448,7 +2448,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!gameState.commsDone && typeof initFacilityCommsSequence === 'function') {
       initFacilityCommsSequence();
     }
-    showToast('AIRLOCK CYCLE COMPLETE: Entered Cleanroom Facility Room.', '🚪');
+    showToast('AIRLOCK CYCLE COMPLETE: Entered Hubble Space Facility.', '🚪');
   }
   window.onCleanroomEntered = onCleanroomEntered;
 
@@ -5725,7 +5725,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const taskEl = document.getElementById('hudCenterTaskText');
     if (!taskEl) return;
 
-    let activeText = 'Take Control of Spacecraft Cleanroom';
+    let activeText = 'Take Control of Hubble Space Facility';
     const dept = gameState.activeDept || 'electronic';
 
     if (dept === 'electronic') {

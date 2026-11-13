@@ -24,10 +24,10 @@
   </script>
   <script src="assets/js/STLLoader.js"></script>
   <!-- Embedded Real NASA Hubble GLB Data (Ensures 100% original textures load even without network) -->
-  <script src="assets/js/hubbleGlbData.js?v=7.20"></script>
+  <script src="assets/js/hubbleGlbData.js?v=7.21"></script>
   <!-- Embedded ReadyPlayerMe 3D Character Avatar Data (Zero-latency instant spawn on both Firebase & Vercel) -->
-  <script src="assets/js/avatarGlbData.js?v=7.20"></script>
-  <link rel="stylesheet" href="style.css?v=7.20">
+  <script src="assets/js/avatarGlbData.js?v=7.21"></script>
+  <link rel="stylesheet" href="style.css?v=7.21">
 </head>
 <body>
 
@@ -312,7 +312,7 @@
               <button type="button" id="btnSettingsQuitMenu" class="figma-aux-btn quit-mission-btn" title="Quit to main menu">
                 <span>QUIT TO MENU</span>
               </button>
-              <button type="button" id="btnToggleControlsGuide" class="figma-aux-btn" title="Toggle Cleanroom Controls Reference">
+              <button type="button" id="btnToggleControlsGuide" class="figma-aux-btn" title="Toggle Facility Controls Reference">
                 <span>KEYBINDINGS [?]</span>
               </button>
             </div>
@@ -327,7 +327,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td>Navigate Cleanroom / Move</td></tr>
+                  <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td>Navigate Facility / Move</td></tr>
                   <tr><td><kbd>Mouse / Drag</kbd></td><td>360° Inspection &amp; Look</td></tr>
                   <tr><td><kbd>Shift</kbd></td><td>Sprint / High-Speed Walk</td></tr>
                   <tr><td><kbd>E</kbd></td><td>Interact with Terminals &amp; Workbenches</td></tr>
@@ -372,7 +372,7 @@
           <div class="target-card-image-wrap" data-node-id="504:83">
             <img src="assets/images/target_hubble.jpeg" alt="Hubble Space Telescope" class="target-card-img">
             <div class="target-hover-overlay">
-              <span class="target-action-label">ENTER CLEANROOM</span>
+              <span class="target-action-label">ENTER FACILITY</span>
             </div>
           </div>
           <h2 class="target-card-name" data-node-id="504:86">Hubble Space Telescope</h2>
@@ -517,7 +517,7 @@
           </button>
 
           <!-- Box 6: Close / Quit Icon with Confirmation -->
-          <button id="btnFacilityQuit" class="hud-frame-btn icon-box close-box" title="Exit Cleanroom (Confirm to Leave)" aria-label="Exit Game">
+          <button id="btnFacilityQuit" class="hud-frame-btn icon-box close-box" title="Exit Hubble Space Facility (Confirm to Leave)" aria-label="Exit Game">
             <svg class="hud-frame-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -663,7 +663,7 @@
           <button class="frame-dept-pill" id="pillFrameNet" title="Switch to Desk 03 Network Frame">DESK 03: NET <span class="pill-count" id="pillCountNet">[0/5]</span></button>
         </div>
         <!-- Phase 3 Keycard Inventory Badge -->
-        <div class="hud-keycard-badge hidden" id="hudKeycardBadge" title="NASA GSFC Security Access Keycard (STS-61 Cleanroom Authorized)">
+        <div class="hud-keycard-badge hidden" id="hudKeycardBadge" title="NASA GSFC Security Access Keycard (STS-61 Facility Authorized)">
           <img src="assets/images/key-card.png" alt="Security Keycard" class="keycard-badge-img">
           <div class="keycard-badge-meta">
             <span class="keycard-badge-title">ACCESS KEYCARD</span>
@@ -968,7 +968,7 @@
 
         <!-- Action CTAs -->
         <div class="ending-btn-row">
-          <button id="btnEndingBackToFacility" class="btn-ending-cta secondary">RETURN TO CLEANROOM</button>
+          <button id="btnEndingBackToFacility" class="btn-ending-cta secondary">RETURN TO HUBBLE FACILITY</button>
           <button id="btnEndingBackToMenu" class="btn-ending-cta primary">MAIN MENU</button>
         </div>
       </div>
@@ -997,7 +997,7 @@
       <div class="modal-header">
         <div class="modal-badge-title">
           <span class="modal-dot active"></span>
-          <span>NASA GSFC // CLEANROOM SECURITY REGISTRATION</span>
+          <span>NASA GSFC // HUBBLE SPACE FACILITY SECURITY REGISTRATION</span>
         </div>
         <button class="modal-close-btn" id="btnCloseLobbyRegistrationModal" aria-label="Close Registration Modal">&times;</button>
       </div>
@@ -1008,7 +1008,7 @@
           <div class="registration-form-col">
             <div class="reg-intro-banner">
               <span class="reg-facility-code">BUILDING 29 COMPLEX // HIGH BAY ACCESS TERMINAL</span>
-              <p class="reg-intro-text">Identify operator credentials and verify assignment department to authorize STS-61 cleanroom entry.</p>
+              <p class="reg-intro-text">Identify operator credentials and verify assignment department to authorize STS-61 Hubble Space Facility entry.</p>
             </div>
 
             <form id="formLobbyRegistration" onsubmit="return false;">
@@ -1025,7 +1025,7 @@
                   <option value="electronic" selected>Desk 02: Electrical &amp; Avionics (DF-224 / FGS)</option>
                   <option value="network">Desk 03: Network &amp; RF Telemetry (HGA / Fiber)</option>
                 </select>
-                <span class="field-hint">Primary cleanroom workstation assignment</span>
+                <span class="field-hint">Primary Hubble Space Facility workstation assignment</span>
               </div>
 
               <div class="form-group">
@@ -1249,7 +1249,7 @@
 
           <!-- Page 4: Instrument Guide -->
           <div class="paper-page" id="tab-tools">
-            <h1 class="paper-doc-heading">Cleanroom Engineering Tool Context & Specifications</h1>
+            <h1 class="paper-doc-heading">Hubble Space Facility Engineering Tool Context & Specifications</h1>
             <div class="paper-tools-grid">
               <div class="paper-tool-card">
                 <div class="paper-tool-name">Pistol Grip Torque Wrench (PGT)</div>
@@ -1529,7 +1529,7 @@
 
             <div class="form-group">
               <label>DEPARTMENT</label>
-              <input type="text" class="sheet-input-readonly" readonly value="Electronic Department (Desk 02 // Cleanroom West)">
+              <input type="text" class="sheet-input-readonly" readonly value="Electronic Department (Desk 02 // Facility West)">
             </div>
 
             <div class="form-group">
@@ -1906,7 +1906,7 @@
 
             <div class="form-group">
               <label>DEPARTMENT</label>
-              <input type="text" class="sheet-input-readonly" readonly value="Network & Comm Department (Desk 03 // Cleanroom South)">
+              <input type="text" class="sheet-input-readonly" readonly value="Network & Comm Department (Desk 03 // Facility South)">
             </div>
 
             <div class="form-group">
@@ -2076,7 +2076,7 @@
               Micrometeoroid damage has severed the primary 100-micron glass fiber trunk between the science instrument bay and the telemetry formatter.
             </p>
             <div class="paper-proc-box">
-              <h3 class="paper-proc-title">CLEANROOM SPLICING PROCEDURE:</h3>
+              <h3 class="paper-proc-title">FACILITY OPTICAL SPLICING PROCEDURE:</h3>
               <ol class="paper-step-list">
                 <li><strong>Buffer Stripping & Cleaving:</strong> Equip Fiber Stripper & Cleaver [Key 3]. Clamp the 250μm outer jacket, strip to the 125μm glass cladding, and trigger the diamond cleaver for a perpendicular 90.0° mirror face.</li>
                 <li><strong>Fusion Arc Alignment:</strong> Mount both cleaved fiber tips into the V-grooves of the Fusion Splicer. Inspect core alignment on the high-magnification screen.</li>
@@ -2916,20 +2916,20 @@
   </div>
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  <script src="multiplayerManager.js?v=7.20"></script>
-  <script src="voiceManager.js?v=7.20"></script>
-  <script src="facility3d.js?v=7.20"></script>
-  <script src="workbench3d.js?v=7.20"></script>
-  <script src="sadm3d.js?v=7.20"></script>
-  <script src="electronicsWorkbench3d.js?v=7.20"></script>
-  <script src="networkWorkbench3d.js?v=7.20"></script>
-  <script src="assembly3d.js?v=7.20"></script>
-  <script src="authManager.js?v=7.20"></script>
-  <script src="lobby3d.js?v=7.20"></script>
-  <script src="decisionManager.js?v=7.20"></script>
-  <script src="rocketSimulationEngine.js?v=7.20"></script>
-  <script src="launchSimulation.js?v=7.20"></script>
-  <script src="mobileControls.js?v=7.20"></script>
-  <script src="script.js?v=7.20"></script>
+  <script src="multiplayerManager.js?v=7.21"></script>
+  <script src="voiceManager.js?v=7.21"></script>
+  <script src="facility3d.js?v=7.21"></script>
+  <script src="workbench3d.js?v=7.21"></script>
+  <script src="sadm3d.js?v=7.21"></script>
+  <script src="electronicsWorkbench3d.js?v=7.21"></script>
+  <script src="networkWorkbench3d.js?v=7.21"></script>
+  <script src="assembly3d.js?v=7.21"></script>
+  <script src="authManager.js?v=7.21"></script>
+  <script src="lobby3d.js?v=7.21"></script>
+  <script src="decisionManager.js?v=7.21"></script>
+  <script src="rocketSimulationEngine.js?v=7.21"></script>
+  <script src="launchSimulation.js?v=7.21"></script>
+  <script src="mobileControls.js?v=7.21"></script>
+  <script src="script.js?v=7.21"></script>
 </body>
 </html>

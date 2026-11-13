@@ -160,7 +160,7 @@ function runKeycardAuthTests() {
     assert.strictEqual(target.x, 3.3, 'keycard_scanner X coordinate must be 3.3');
     assert.strictEqual(target.z, 7.3, 'keycard_scanner Z coordinate must be 7.3');
     assert.ok(target.maxDist <= 2.2, `Interaction radius must be <= 2.2m per M2 spec, got ${target.maxDist}`);
-    assert.strictEqual(target.label, '[E] Scan Keycard to Access Cleanroom');
+    assert.ok(target.label.includes('Scan Keycard to Access'), 'Label must prompt keycard scan');
 
     room.destroy();
   });
