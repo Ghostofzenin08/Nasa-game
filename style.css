@@ -11246,3 +11246,380 @@ html, body {
     height: auto !important;
   }
 }
+
+/* =========================================================================
+   PHASE 5: TARGET SELECTION SCREEN & NASA CITATIONS (FIGMA OBSIDIAN THEME)
+   ========================================================================= */
+
+.target-selection-layout {
+  position: relative !important;
+  z-index: 10 !important;
+  width: 100% !important;
+  max-width: 1400px !important;
+  min-height: 100vh !important;
+  margin: 0 auto !important;
+  padding: clamp(24px, 4vh, 48px) clamp(16px, 3vw, 36px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  box-sizing: border-box !important;
+  font-family: 'Tektur', monospace, sans-serif !important;
+}
+
+.target-header-block {
+  text-align: center !important;
+  margin-bottom: clamp(20px, 3.5vh, 36px) !important;
+  width: 100% !important;
+}
+
+.target-title {
+  font-family: 'Tektur', monospace, sans-serif !important;
+  font-size: clamp(28px, 4vw, 44px) !important;
+  font-weight: 700 !important;
+  color: #ffffff !important;
+  letter-spacing: 2px !important;
+  margin: 0 0 8px 0 !important;
+  text-transform: uppercase !important;
+}
+
+.target-subtitle {
+  font-family: 'Tektur', monospace, sans-serif !important;
+  font-size: clamp(11px, 1.3vw, 14px) !important;
+  color: rgba(255, 255, 255, 0.65) !important;
+  letter-spacing: 1.5px !important;
+  margin: 0 0 20px 0 !important;
+  text-transform: uppercase !important;
+}
+
+/* Educational Difficulty Selector (Age 13+ Friendly) */
+.target-difficulty-selector {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 6px 10px !important;
+  background: rgba(2, 1, 10, 0.85) !important;
+  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+  border-radius: 4px !important;
+}
+
+.target-diff-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 8px 18px !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 3px !important;
+  cursor: pointer !important;
+  font-family: 'Tektur', monospace, sans-serif !important;
+  font-size: clamp(11px, 1.2vw, 13px) !important;
+  font-weight: 600 !important;
+  color: rgba(255, 255, 255, 0.6) !important;
+  letter-spacing: 1px !important;
+  transition: all 0.2s ease !important;
+}
+
+.target-diff-btn:hover {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+.target-diff-btn.active {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  border-color: rgba(255, 255, 255, 0.6) !important;
+}
+
+/* 3-Column Targets Grid */
+.target-grid-3col {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: clamp(16px, 2.5vw, 32px) !important;
+  width: 100% !important;
+  align-items: stretch !important;
+  margin-bottom: clamp(24px, 4vh, 40px) !important;
+}
+
+@media (max-width: 1024px) {
+  .target-grid-3col {
+    grid-template-columns: 1fr !important;
+    max-width: 600px !important;
+  }
+}
+
+/* Target Card (Authoritative Figma Obsidian Theme: 1px crisp outline, no messy blue glow) */
+.target-card-figma {
+  background: #02010A !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  border-radius: 4px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease !important;
+  box-sizing: border-box !important;
+}
+
+.target-card-figma:hover {
+  border-color: rgba(255, 255, 255, 0.5) !important;
+  transform: translateY(-3px) !important;
+}
+
+.target-card-figma.active-target {
+  border-color: rgba(255, 255, 255, 0.45) !important;
+}
+
+.target-card-figma.active-target:hover {
+  border-color: #ffffff !important;
+}
+
+.target-card-figma.locked-target {
+  opacity: 0.8 !important;
+}
+
+/* Image Banner */
+.target-card-image-wrap {
+  position: relative !important;
+  width: 100% !important;
+  height: clamp(160px, 20vh, 210px) !important;
+  overflow: hidden !important;
+  background: #000000 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15) !important;
+}
+
+.target-card-img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+  transition: transform 0.4s ease !important;
+}
+
+.target-card-figma:hover .target-card-img {
+  transform: scale(1.03) !important;
+}
+
+.target-badge {
+  position: absolute !important;
+  top: 10px !important;
+  left: 10px !important;
+  font-family: 'Tektur', monospace, sans-serif !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 1px !important;
+  padding: 4px 10px !important;
+  border-radius: 2px !important;
+  text-transform: uppercase !important;
+}
+
+.target-badge.active {
+  background: rgba(0, 0, 0, 0.85) !important;
+  color: #00ff88 !important;
+  border: 1px solid #00ff88 !important;
+}
+
+.target-badge.locked {
+  background: rgba(0, 0, 0, 0.85) !important;
+  color: rgba(255, 255, 255, 0.5) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+}
+
+/* Card Body */
+.target-card-body {
+  padding: clamp(16px, 2vw, 24px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 !important;
+  box-sizing: border-box !important;
+}
+
+.target-card-code {
+  font-family: 'Tektur', monospace, sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: rgba(255, 255, 255, 0.55) !important;
+  letter-spacing: 1.5px !important;
+  margin-bottom: 6px !important;
+}
+
+.target-card-name {
+  font-family: 'Tektur', monospace, sans-serif !important;
+  font-size: clamp(18px, 1.8vw, 22px) !important;
+  font-weight: 700 !important;
+  color: #ffffff !important;
+  letter-spacing: 1px !important;
+  margin: 0 0 10px 0 !important;
+  line-height: 1.25 !important;
+}
+
+.target-card-desc {
+  font-size: clamp(12px, 1.1vw, 13px) !important;
+  color: rgba(255, 255, 255, 0.75) !important;
+  line-height: 1.5 !important;
+  margin: 0 0 18px 0 !important;
+  flex: 1 !important;
+}
+
+/* Specs Grid */
+.target-specs-grid {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  padding: 10px 12px !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 3px !important;
+  margin-bottom: 20px !important;
+}
+
+.target-spec-item {
+  font-size: 11px !important;
+  color: rgba(255, 255, 255, 0.9) !important;
+  display: flex !important;
+  justify-content: space-between !important;
+  letter-spacing: 0.5px !important;
+}
+
+.target-spec-item .spec-lbl {
+  color: rgba(255, 255, 255, 0.5) !important;
+  font-weight: 500 !important;
+}
+
+/* Action Buttons */
+.target-action-btn {
+  width: 100% !important;
+  padding: 12px 18px !important;
+  font-family: 'Tektur', monospace, sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: 1.5px !important;
+  border-radius: 3px !important;
+  cursor: pointer !important;
+  text-transform: uppercase !important;
+  box-sizing: border-box !important;
+  transition: all 0.2s ease !important;
+}
+
+.target-action-btn.primary {
+  background: #ffffff !important;
+  color: #000000 !important;
+  border: 1px solid #ffffff !important;
+}
+
+.target-action-btn.primary:hover {
+  background: rgba(255, 255, 255, 0.85) !important;
+  transform: translateY(-1px) !important;
+}
+
+.target-action-btn.locked {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: rgba(255, 255, 255, 0.4) !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  cursor: not-allowed !important;
+}
+
+.target-back-btn {
+  background: transparent !important;
+  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+  color: #ffffff !important;
+  font-family: 'Tektur', monospace, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: 1px !important;
+  padding: 10px 28px !important;
+  border-radius: 3px !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+}
+
+.target-back-btn:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: #ffffff !important;
+}
+
+/* Educational Banner in Objective Screen */
+.obj-educational-banner {
+  margin: 12px 0 18px 0 !important;
+}
+
+.obj-edu-pill {
+  display: inline-block !important;
+  padding: 8px 14px !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  border-radius: 3px !important;
+  font-family: 'Tektur', monospace, sans-serif !important;
+  font-size: 11px !important;
+  color: rgba(255, 255, 255, 0.85) !important;
+  letter-spacing: 0.8px !important;
+  line-height: 1.4 !important;
+}
+
+.obj-edu-pill strong {
+  color: #ffffff !important;
+}
+
+/* Research Paper NASA Citations Grid (Figma Document Sheet) */
+.paper-citations-grid {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 16px !important;
+  margin-top: 14px !important;
+}
+
+.paper-citation-card {
+  padding: 14px 16px !important;
+  background: rgba(0, 0, 0, 0.04) !important;
+  border: 1px solid rgba(0, 0, 0, 0.18) !important;
+  border-radius: 4px !important;
+}
+
+.citation-head {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin-bottom: 6px !important;
+}
+
+.citation-badge {
+  font-family: 'Tektur', monospace, sans-serif !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 1px !important;
+  padding: 2px 8px !important;
+  background: #1e3a8a !important;
+  color: #ffffff !important;
+  border-radius: 2px !important;
+}
+
+.citation-title {
+  font-family: 'Tektur', monospace, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: #111827 !important;
+}
+
+.citation-text {
+  font-size: 12px !important;
+  color: #374151 !important;
+  line-height: 1.5 !important;
+  margin: 0 0 8px 0 !important;
+}
+
+.citation-link-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  font-size: 11px !important;
+}
+
+.citation-link-label {
+  font-weight: 600 !important;
+  color: #4b5563 !important;
+}
+
+.citation-link-code {
+  font-family: monospace !important;
+  color: #1d4ed8 !important;
+  font-weight: 600 !important;
+}

@@ -26,6 +26,7 @@ const { runBoundaryTests } = require('./tier2_boundaries.test');
 const { runCrossFeatureTests } = require('./tier3_cross_feature.test');
 const { runMissionScenariosTests } = require('./tier4_mission_scenarios.test');
 const { runMobileControlsTests } = require('./mobile_controls.test');
+const { runPhase5TargetsEducationTests } = require('./phase5_targets_education.test');
 
 function runAllE2ETests() {
   const startTime = performance.now();
@@ -47,7 +48,8 @@ function runAllE2ETests() {
     runBoundaryTests,
     runCrossFeatureTests,
     runMissionScenariosTests,
-    runMobileControlsTests
+    runMobileControlsTests,
+    runPhase5TargetsEducationTests
   ];
 
   let totalPassed = 0;

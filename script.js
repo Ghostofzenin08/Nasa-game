@@ -623,13 +623,97 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // --- Missions Navigation ---
+  // --- Missions & Space Mission Targets Navigation ---
   const missionCard1 = document.getElementById('missionCard1');
   const missionCard2 = document.getElementById('missionCard2');
+  const btnSelectHubble = document.getElementById('btnSelectHubble');
+  const btnSelectJwst = document.getElementById('btnSelectJwst');
+  const btnSelectChandra = document.getElementById('btnSelectChandra');
+  const targetCardHubble = document.getElementById('targetCardHubble');
+  const targetCardJwst = document.getElementById('targetCardJwst');
+  const targetCardChandra = document.getElementById('targetCardChandra');
   const btnMissionsBack = document.getElementById('btnMissionsBack');
 
-  if (missionCard1) missionCard1.addEventListener('click', () => { enableAudioOnUserGesture(); showScreen('objective'); });
-  if (missionCard2) missionCard2.addEventListener('click', () => { enableAudioOnUserGesture(); showScreen('objective'); });
+  // Educational Complexity Toggle
+  const btnDiffApprentice = document.getElementById('btnDiffApprentice');
+  const btnDiffEngineer = document.getElementById('btnDiffEngineer');
+  const objDifficultyTag = document.getElementById('objDifficultyTag');
+
+  function setDifficultyLevel(level) {
+    gameState.difficultyLevel = level;
+    if (btnDiffApprentice) btnDiffApprentice.classList.toggle('active', level === 'apprentice');
+    if (btnDiffEngineer) btnDiffEngineer.classList.toggle('active', level === 'engineer');
+    if (objDifficultyTag) {
+      objDifficultyTag.textContent = (level === 'apprentice')
+        ? 'LEVEL 1 : APPRENTICE (AGE 13+)'
+        : 'LEVEL 2 : FLIGHT ENGINEER';
+    }
+    if (window.showToast) {
+      window.showToast(level === 'apprentice'
+        ? 'MODE: Apprentice (Age 13+) Activated - Guided hints & simplified aerospace terminology'
+        : 'MODE: Flight Engineer Activated - Standard flight tolerances & full telemetry', '🎓');
+    }
+  }
+
+  if (btnDiffApprentice) {
+    btnDiffApprentice.addEventListener('click', () => {
+      playClick();
+      setDifficultyLevel('apprentice');
+    });
+  }
+  if (btnDiffEngineer) {
+    btnDiffEngineer.addEventListener('click', () => {
+      playClick();
+      setDifficultyLevel('engineer');
+    });
+  }
+
+  // Target 1: Hubble Space Telescope (Primary Active Campaign)
+  function selectHubbleTarget() {
+    playClick();
+    enableAudioOnUserGesture();
+    gameState.selectedTarget = 'hubble';
+    showScreen('objective');
+  }
+  if (btnSelectHubble) btnSelectHubble.addEventListener('click', selectHubbleTarget);
+  if (targetCardHubble) targetCardHubble.addEventListener('click', (e) => {
+    if (e.target !== btnSelectHubble) selectHubbleTarget();
+  });
+  if (missionCard1) missionCard1.addEventListener('click', selectHubbleTarget);
+
+  // Target 2: James Webb Space Telescope (Phase 6 Scheduled)
+  function showJwstLockedAlert() {
+    playClick();
+    if (window.showCenterCalmAlert) {
+      window.showCenterCalmAlert(
+        'JWST MISSION STATUS: SCHEDULED FOR PHASE 6',
+        'James Webb Space Telescope (Infrared & Exoplanet Atmospheres at Sun-Earth L2) is scheduled for NASA Phase 6 deployment. Please proceed with the primary Hubble Space Telescope campaign!',
+        '🛰️'
+      );
+    } else if (window.showToast) {
+      window.showToast('JWST: Scheduled for NASA Phase 6. Proceed with Hubble!', '🛰️');
+    }
+  }
+  if (btnSelectJwst) btnSelectJwst.addEventListener('click', showJwstLockedAlert);
+  if (targetCardJwst) targetCardJwst.addEventListener('click', showJwstLockedAlert);
+  if (missionCard2) missionCard2.addEventListener('click', showJwstLockedAlert);
+
+  // Target 3: Chandra X-Ray Observatory (Phase 6 Scheduled)
+  function showChandraLockedAlert() {
+    playClick();
+    if (window.showCenterCalmAlert) {
+      window.showCenterCalmAlert(
+        'CHANDRA OBSERVATORY STATUS: SCHEDULED FOR PHASE 6',
+        'Chandra X-Ray Observatory (High-energy black holes & supernovae in HEO orbit) is scheduled for NASA Phase 6 deployment. Please proceed with the primary Hubble Space Telescope campaign!',
+        '🌌'
+      );
+    } else if (window.showToast) {
+      window.showToast('Chandra: Scheduled for NASA Phase 6. Proceed with Hubble!', '🌌');
+    }
+  }
+  if (btnSelectChandra) btnSelectChandra.addEventListener('click', showChandraLockedAlert);
+  if (targetCardChandra) targetCardChandra.addEventListener('click', showChandraLockedAlert);
+
   if (btnMissionsBack) btnMissionsBack.addEventListener('click', () => showScreen('menu'));
 
   // --- Objective Navigation ---

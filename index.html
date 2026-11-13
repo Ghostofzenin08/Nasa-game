@@ -24,10 +24,10 @@
   </script>
   <script src="assets/js/STLLoader.js"></script>
   <!-- Embedded Real NASA Hubble GLB Data (Ensures 100% original textures load even without network) -->
-  <script src="assets/js/hubbleGlbData.js?v=7.15"></script>
+  <script src="assets/js/hubbleGlbData.js?v=7.16"></script>
   <!-- Embedded ReadyPlayerMe 3D Character Avatar Data (Zero-latency instant spawn on both Firebase & Vercel) -->
-  <script src="assets/js/avatarGlbData.js?v=7.15"></script>
-  <link rel="stylesheet" href="style.css?v=7.15">
+  <script src="assets/js/avatarGlbData.js?v=7.16"></script>
+  <link rel="stylesheet" href="style.css?v=7.16">
 </head>
 <body>
 
@@ -338,40 +338,107 @@
   </section>
 
   <!-- =========================================================================
-       SCREEN: MISSIONS (Figma Node 391:2)
+       SCREEN: TARGET SELECTION & MISSIONS (Figma Node 391:2)
        ========================================================================= -->
   <section class="game-screen" id="missionsScreen" data-node-id="391:2">
     <div class="room-starfield-container" aria-hidden="true">
       <img src="assets/images/download (9) 1.png" alt="Starfield" class="room-starfield-img">
     </div>
 
-    <div class="missions-layout">
-      <h1 class="missions-title">Missions</h1>
+    <div class="target-selection-layout">
+      <div class="target-header-block">
+        <h1 class="target-title">Space Mission Targets</h1>
+        <p class="target-subtitle">NASA SYSTEMS ENGINEERING FORMULATION // CONCEPT MATURITY LEVELS (CML 1–2)</p>
 
-      <div class="missions-grid">
-        <button class="mission-card" id="missionCard1" data-mission-id="hubble-repair" aria-label="Mission 1">
-          <div class="mission-card-surface">
-            <div class="mission-card-meta">
-              <span class="m-code">HST-SM-01</span>
-              <span class="m-status">PRIMARY</span>
-            </div>
-            <h3 class="m-name">Hubble Space Telescope</h3>
-            <p class="m-desc">Assemble and repair critical precision subsystems of the HST in the GSFC Cleanroom.</p>
-          </div>
-        </button>
-        <button class="mission-card" id="missionCard2" data-mission-id="deep-space" aria-label="Mission 2">
-          <div class="mission-card-surface">
-            <div class="mission-card-meta">
-              <span class="m-code">JWST-ADV</span>
-              <span class="m-status">SIMULATION</span>
-            </div>
-            <h3 class="m-name">Deep Space Observatory</h3>
-            <p class="m-desc">Infrared cryo-instrument calibration and sunshield tensioning protocol.</p>
-          </div>
-        </button>
+        <!-- Educational Complexity Mode Selector (Age 13+ Friendly) -->
+        <div class="target-difficulty-selector" role="group" aria-label="Educational Difficulty Level">
+          <button type="button" class="target-diff-btn active" id="btnDiffApprentice" data-diff="apprentice" title="Step-by-step guidance & simplified aerospace terms for students">
+            <span class="diff-icon">🎓</span>
+            <span class="diff-text">LEVEL 1: APPRENTICE (AGE 13+)</span>
+          </button>
+          <button type="button" class="target-diff-btn" id="btnDiffEngineer" data-diff="engineer" title="Standard flight tolerance & full telemetry control">
+            <span class="diff-icon">⚙️</span>
+            <span class="diff-text">LEVEL 2: FLIGHT ENGINEER</span>
+          </button>
+        </div>
       </div>
 
-      <button class="room-back-btn" id="btnMissionsBack">Back</button>
+      <!-- 3-Column Responsive Targets Grid -->
+      <div class="target-grid-3col">
+        <!-- Target 1: Hubble Space Telescope (Active Playable Campaign) -->
+        <div class="target-card-figma active-target" id="targetCardHubble">
+          <div class="target-card-image-wrap">
+            <img src="assets/images/target_hubble.jpeg" alt="Hubble Space Telescope" class="target-card-img">
+            <span class="target-badge active">OPERATIONAL // ACTIVE CAMPAIGN</span>
+          </div>
+          <div class="target-card-body">
+            <div class="target-card-code">MISSION CODE: HST-SM-01</div>
+            <h2 class="target-card-name">Hubble Space Telescope</h2>
+            <p class="target-card-desc">
+              Assemble, test, and commission the world's most famous optical observatory. Service the rate gyros, avionics computer, solar drives, and high-gain antenna in the GSFC Cleanroom.
+            </p>
+            <div class="target-specs-grid">
+              <div class="target-spec-item"><span class="spec-lbl">Science:</span> Deep Cosmic Optical &amp; UV</div>
+              <div class="target-spec-item"><span class="spec-lbl">Target Orbit:</span> LEO 540 km // 28.5°</div>
+              <div class="target-spec-item"><span class="spec-lbl">Optics:</span> 2.4m Ritchey-Chrétien Mirror</div>
+              <div class="target-spec-item"><span class="spec-lbl">Launch Stack:</span> Space Shuttle Discovery (STS-61)</div>
+            </div>
+            <button type="button" class="target-action-btn primary" id="btnSelectHubble">
+              <span>START MISSION // ENTER CLEANROOM</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Target 2: James Webb Space Telescope (Scheduled for Phase 6) -->
+        <div class="target-card-figma locked-target" id="targetCardJwst">
+          <div class="target-card-image-wrap">
+            <img src="assets/images/target_jwst.jpeg" alt="James Webb Space Telescope" class="target-card-img">
+            <span class="target-badge locked">LOCKED // PHASE 6 DEPLOYMENT</span>
+          </div>
+          <div class="target-card-body">
+            <div class="target-card-code">MISSION CODE: JWST-L2-FORM</div>
+            <h2 class="target-card-name">James Webb Space Telescope</h2>
+            <p class="target-card-desc">
+              Infrared deep-space observatory built to explore the first luminous glow after the Big Bang and analyze atmospheres of distant exoplanets.
+            </p>
+            <div class="target-specs-grid">
+              <div class="target-spec-item"><span class="spec-lbl">Science:</span> Early Universe &amp; Exoplanet IR</div>
+              <div class="target-spec-item"><span class="spec-lbl">Target Orbit:</span> Sun-Earth L2 (1.5M km)</div>
+              <div class="target-spec-item"><span class="spec-lbl">Optics:</span> 6.5m Beryllium Gold Hexagonal</div>
+              <div class="target-spec-item"><span class="spec-lbl">Launch Stack:</span> Ariane 5 Heavy Booster</div>
+            </div>
+            <button type="button" class="target-action-btn locked" id="btnSelectJwst" title="Scheduled for Phase 6">
+              <span>LOCKED // SCHEDULED FOR PHASE 6</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Target 3: Chandra X-Ray Observatory (Scheduled for Phase 6) -->
+        <div class="target-card-figma locked-target" id="targetCardChandra">
+          <div class="target-card-image-wrap">
+            <img src="assets/images/target_chandra.jpeg" alt="Chandra X-Ray Observatory" class="target-card-img">
+            <span class="target-badge locked">LOCKED // PHASE 6 DEPLOYMENT</span>
+          </div>
+          <div class="target-card-body">
+            <div class="target-card-code">MISSION CODE: CXO-HEO-ARCH</div>
+            <h2 class="target-card-name">Chandra X-Ray Observatory</h2>
+            <p class="target-card-desc">
+              High-energy astrophysics telescope designed to detect X-ray emission from very hot regions of the universe such as exploded stars, clusters of galaxies, and matter around black holes.
+            </p>
+            <div class="target-specs-grid">
+              <div class="target-spec-item"><span class="spec-lbl">Science:</span> Black Holes &amp; High-Energy X-Ray</div>
+              <div class="target-spec-item"><span class="spec-lbl">Target Orbit:</span> Highly Elliptical (133,000 km)</div>
+              <div class="target-spec-item"><span class="spec-lbl">Optics:</span> 4 Nested Wolter-1 Grazing Shells</div>
+              <div class="target-spec-item"><span class="spec-lbl">Launch Stack:</span> Space Shuttle Columbia (STS-93)</div>
+            </div>
+            <button type="button" class="target-action-btn locked" id="btnSelectChandra" title="Scheduled for Phase 6">
+              <span>LOCKED // SCHEDULED FOR PHASE 6</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <button class="target-back-btn" id="btnMissionsBack">Back to Menu</button>
     </div>
   </section>
 
@@ -389,23 +456,28 @@
       <div class="objective-card">
         <div class="objective-card-surface">
           <div class="obj-header-row">
-            <span class="obj-level-tag">LEVEL 1 : APPRENTICE</span>
+            <span class="obj-level-tag" id="objDifficultyTag">LEVEL 1 : APPRENTICE (AGE 13+)</span>
             <span class="obj-facility-tag">NASA GSFC // CLEANROOM TESTING CHAMBER</span>
+          </div>
+
+          <!-- Educational Overview of the 4 Space Mission Segments -->
+          <div class="obj-educational-banner">
+            <div class="obj-edu-pill"><strong>NASA 4-SEGMENT LIFECYCLE:</strong> 1. Launch Vehicle ➔ 2. Spacecraft Assembly ➔ 3. GSFC Ground Control ➔ 4. Science Data Reception</div>
           </div>
 
           <!-- Unified Objective Mission Briefing -->
           <div id="objDescMain" class="obj-desc-block">
-            <h2 class="obj-mission-heading">Hubble Space Telescope Commissioning & Servicing Mission</h2>
+            <h2 class="obj-mission-heading">Hubble Space Telescope Commissioning &amp; Servicing Mission</h2>
             <p class="obj-mission-body">
-              You are assigned to the Cleanroom Facility to service and commission the Hubble Space Telescope subsystems.
-              As an apprentice engineer, your workflow is hands-on: walk up to either <strong>Desk 01 (Mechanical Department - East Wall)</strong>
-              or <strong>Desk 02 (Electronic Department - West Wall)</strong> and check in at the Computer Terminal. Check-in automatically
-              authorizes your station terminal, activates your department tasks, and connects your tool requisition frame.
+              You are assigned to the NASA Goddard Cleanroom to service the Hubble Space Telescope subsystems.
+              As a systems engineer, your workflow follows authentic NASA protocol: walk up to either <strong>Desk 01 (Mechanical - East Wall)</strong>, 
+              <strong>Desk 02 (Electronic - West Wall)</strong>, or <strong>Desk 03 (Network - South Wall)</strong> and check in at the Computer Terminal. Check-in authorizes 
+              your station terminal, activates your department tasks, and connects your tool requisition frame.
             </p>
             <div class="obj-stats-row">
-              <div class="obj-stat"><span class="obj-lbl">Target:</span> HST Avionics & Mechanical Subsystems</div>
+              <div class="obj-stat"><span class="obj-lbl">Target:</span> HST Avionics &amp; Mechanical Subsystems</div>
               <div class="obj-stat"><span class="obj-lbl">Allocated Budget:</span> $150,000.00</div>
-              <div class="obj-stat"><span class="obj-lbl">Stations:</span> Desk 01 (East), Desk 02 (West) & Desk 03 (South)</div>
+              <div class="obj-stat"><span class="obj-lbl">Stations:</span> Desk 01 (East), Desk 02 (West) &amp; Desk 03 (South)</div>
             </div>
           </div>
         </div>
@@ -1143,6 +1215,7 @@
           <button class="paper-tab" data-tab="tab-gyro">Gyro Assembly</button>
           <button class="paper-tab" data-tab="tab-sadm">Solar Drive (SADM)</button>
           <button class="paper-tab" data-tab="tab-tools">Instrument Guide</button>
+          <button class="paper-tab" data-tab="tab-nasa-citations">NASA References</button>
         </nav>
 
         <!-- Document Pages Container -->
@@ -1235,6 +1308,70 @@
                 <div class="paper-tool-name">Thermal Damper Clip</div>
                 <div class="paper-tool-spec">CRYO-RATED VISCOELASTIC DAMPER</div>
                 <p class="paper-tool-p">Absorbs high-frequency thermal snap resonance during day/night orbital transitions.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Page 5: NASA Official References & Systems Citations -->
+          <div class="paper-page" id="tab-nasa-citations">
+            <h1 class="paper-doc-heading">NASA Space Apps Challenge 2026: Systems Engineering Citations</h1>
+            <div class="paper-meta-badge">AUTHORITY: NASA GSFC &amp; JPL MISSION FORMULATION SPECIFICATIONS (CML 1–4)</div>
+            <div class="paper-citations-grid">
+              <div class="paper-citation-card">
+                <div class="citation-head">
+                  <span class="citation-badge">NASA GMAT R2026a</span>
+                  <span class="citation-title">General Mission Analysis Tool (Trajectory Engine)</span>
+                </div>
+                <p class="citation-text">
+                  Open-source NASA enterprise software for orbital propagation, launch-window analysis, and maneuver planning.
+                  Hubble Flight Trajectory: LEO 540 km altitude, 28.47° inclination, 95.42 min period, orbital velocity 7.59 km/s.
+                </p>
+                <div class="citation-link-row">
+                  <span class="citation-link-label">Trajectory Model:</span>
+                  <span class="citation-link-code">NASA GSFC / GMAT R2026a Enterprise Ephemeris</span>
+                </div>
+              </div>
+
+              <div class="paper-citation-card">
+                <div class="citation-head">
+                  <span class="citation-badge">JPL CML 1–4</span>
+                  <span class="citation-title">NASA Jet Propulsion Laboratory Concept Maturity Levels</span>
+                </div>
+                <p class="citation-text">
+                  Authoritative JPL framework for progressive mission concept maturity: CML 1 (Mission Concept), CML 2 (Initial Feasibility), CML 3 (Trade Studies comparing mass, power, and bandwidth), and CML 4 (Point Design &amp; CAD model specifications).
+                </p>
+                <div class="citation-link-row">
+                  <span class="citation-link-label">Methodology:</span>
+                  <span class="citation-link-code">NASA Space Apps Challenge Mission Formulation Standard</span>
+                </div>
+              </div>
+
+              <div class="paper-citation-card">
+                <div class="citation-head">
+                  <span class="citation-badge">GSFC MDL</span>
+                  <span class="citation-title">NASA Goddard Mission Design Lab</span>
+                </div>
+                <p class="citation-text">
+                  Collaborative cleanroom environment where scientists and engineers evaluate payload instruments, budgets ($150,000 baseline cap), and risk trade-offs before flight fabrication.
+                </p>
+                <div class="citation-link-row">
+                  <span class="citation-link-label">Facility Standard:</span>
+                  <span class="citation-link-code">NASA GSFC Building 29 High Bay Cleanroom</span>
+                </div>
+              </div>
+
+              <div class="paper-citation-card">
+                <div class="citation-head">
+                  <span class="citation-badge">CubeSat 101</span>
+                  <span class="citation-title">Basic Concepts and Processes for Spacecraft Developers</span>
+                </div>
+                <p class="citation-text">
+                  NASA foundational standard for Concept of Operations (ConOps), Class-100 cleanroom assembly protocols, and pre-flight qualification testing.
+                </p>
+                <div class="citation-link-row">
+                  <span class="citation-link-label">Standard:</span>
+                  <span class="citation-link-code">NASA CSLI Spacecraft Mission Guide</span>
+                </div>
               </div>
             </div>
           </div>
@@ -1539,6 +1676,7 @@
           <button class="paper-tab" data-tab="tab-elec-sade">Solar Drive (SADE)</button>
           <button class="paper-tab" data-tab="tab-elec-bcc">Battery Charge Control</button>
           <button class="paper-tab" data-tab="tab-elec-tools">Instrument Guide</button>
+          <button class="paper-tab" data-tab="tab-elec-citations">NASA References</button>
         </nav>
 
         <!-- Document Pages Container -->
@@ -1656,6 +1794,41 @@
               <div class="paper-scope-card">
                 <div class="scope-card-header"><span class="scope-tag">[KEY 5]</span><span class="scope-title">Ceramic Screwdriver</span></div>
                 <p class="scope-desc">Non-inductive, non-magnetic zirconia ceramic blade trimmer driver. Prevents electromagnetic coupling while tuning high-frequency potentiometers.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Page 7: NASA Official References (Elec) -->
+          <div class="paper-page" id="tab-elec-citations">
+            <h1 class="paper-doc-heading">NASA Space Apps Challenge 2026: Avionics Systems Engineering Citations</h1>
+            <div class="paper-meta-badge">STANDARDS: NASA-STD-8739.4 // GSFC CLASS-100 ESD &amp; CML STANDARDS</div>
+            <div class="paper-citations-grid">
+              <div class="paper-citation-card">
+                <div class="citation-head">
+                  <span class="citation-badge">NASA GMAT R2026a</span>
+                  <span class="citation-title">Goddard Space Flight Center Avionics Telemetry Specs</span>
+                </div>
+                <p class="citation-text">
+                  DF-224 flight computer memory registers track 32-bit floating-point ephemeris coordinates propagated by GMAT's physical gravity and solar radiation pressure integration models.
+                </p>
+                <div class="citation-link-row">
+                  <span class="citation-link-label">Specification:</span>
+                  <span class="citation-link-code">NASA GMAT Ephemeris Data Matrix R2026a</span>
+                </div>
+              </div>
+
+              <div class="paper-citation-card">
+                <div class="citation-head">
+                  <span class="citation-badge">JPL CML 1–4</span>
+                  <span class="citation-title">Avionics Architecture Trade Studies (CML-3)</span>
+                </div>
+                <p class="citation-text">
+                  Evaluates power draw (2,200W baseline), cryogenic thermal dissipators, and radiation-hardened memory chips against payload scientific sensitivity objectives.
+                </p>
+                <div class="citation-link-row">
+                  <span class="citation-link-label">Formulation:</span>
+                  <span class="citation-link-code">NASA Space Apps 2026 Space Mission Design Reference</span>
+                </div>
               </div>
             </div>
           </div>
@@ -1883,6 +2056,7 @@
           <button class="paper-tab" data-tab="tab-net-tdrss">TDRSS Constellation Link</button>
           <button class="paper-tab" data-tab="tab-net-waveguide">Waveguide Couplers</button>
           <button class="paper-tab" data-tab="tab-net-tools">Instrument Guide</button>
+          <button class="paper-tab" data-tab="tab-net-citations">NASA References</button>
         </nav>
 
         <!-- Document Pages Container -->
@@ -2000,6 +2174,41 @@
               <div class="paper-scope-card">
                 <div class="scope-card-header"><span class="scope-tag">[KEY 5]</span><span class="scope-title">Fusion Splice Protection Modules</span></div>
                 <p class="scope-desc">Heat-shrinkable fluoropolymer tubing with internal stainless steel reinforcement strength member.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Page 7: NASA Official References (Network) -->
+          <div class="paper-page" id="tab-net-citations">
+            <h1 class="paper-doc-heading">NASA Space Apps Challenge 2026: RF &amp; Telecommunications Citations</h1>
+            <div class="paper-meta-badge">STANDARDS: NASA SPACE NETWORK &amp; TDRSS CONSTELLATION PROTOCOLS</div>
+            <div class="paper-citations-grid">
+              <div class="paper-citation-card">
+                <div class="citation-head">
+                  <span class="citation-badge">NASA Mission Viz 3D</span>
+                  <span class="citation-title">Space Communications &amp; Navigation (SCaN) Architecture</span>
+                </div>
+                <p class="citation-text">
+                  Models multi-point RF line-of-sight between Low Earth Orbit satellites and geostationary tracking relays, providing continuous 360-degree science telemetry links.
+                </p>
+                <div class="citation-link-row">
+                  <span class="citation-link-label">Simulation Standard:</span>
+                  <span class="citation-link-code">NASA Space Apps 2026 Web-Based Orbital Viz</span>
+                </div>
+              </div>
+
+              <div class="paper-citation-card">
+                <div class="citation-head">
+                  <span class="citation-badge">CubeSat 101</span>
+                  <span class="citation-title">Ground Station Link Budget Equations</span>
+                </div>
+                <p class="citation-text">
+                  Enforces minimum +3 dB signal-to-noise link margin on S-band command uplink and 1.0 Mbps Ku-band digital science payload downlink.
+                </p>
+                <div class="citation-link-row">
+                  <span class="citation-link-label">Reference:</span>
+                  <span class="citation-link-code">NASA CSLI Space Mission Communications Standard</span>
+                </div>
               </div>
             </div>
           </div>
@@ -2745,20 +2954,20 @@
   </div>
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  <script src="multiplayerManager.js?v=7.15"></script>
-  <script src="voiceManager.js?v=7.15"></script>
-  <script src="facility3d.js?v=7.15"></script>
-  <script src="workbench3d.js?v=7.15"></script>
-  <script src="sadm3d.js?v=7.15"></script>
-  <script src="electronicsWorkbench3d.js?v=7.15"></script>
-  <script src="networkWorkbench3d.js?v=7.15"></script>
-  <script src="assembly3d.js?v=7.15"></script>
-  <script src="authManager.js?v=7.15"></script>
-  <script src="lobby3d.js?v=7.15"></script>
-  <script src="decisionManager.js?v=7.15"></script>
-  <script src="rocketSimulationEngine.js?v=7.15"></script>
-  <script src="launchSimulation.js?v=7.15"></script>
-  <script src="mobileControls.js?v=7.15"></script>
-  <script src="script.js?v=7.15"></script>
+  <script src="multiplayerManager.js?v=7.16"></script>
+  <script src="voiceManager.js?v=7.16"></script>
+  <script src="facility3d.js?v=7.16"></script>
+  <script src="workbench3d.js?v=7.16"></script>
+  <script src="sadm3d.js?v=7.16"></script>
+  <script src="electronicsWorkbench3d.js?v=7.16"></script>
+  <script src="networkWorkbench3d.js?v=7.16"></script>
+  <script src="assembly3d.js?v=7.16"></script>
+  <script src="authManager.js?v=7.16"></script>
+  <script src="lobby3d.js?v=7.16"></script>
+  <script src="decisionManager.js?v=7.16"></script>
+  <script src="rocketSimulationEngine.js?v=7.16"></script>
+  <script src="launchSimulation.js?v=7.16"></script>
+  <script src="mobileControls.js?v=7.16"></script>
+  <script src="script.js?v=7.16"></script>
 </body>
 </html>

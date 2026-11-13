@@ -1002,26 +1002,36 @@ class Assembly3D {
         btnLaunch.disabled = false;
         btnLaunch.classList.remove('disabled');
         btnLaunch.classList.add('ready');
+        btnLaunch.textContent = 'READY FOR LAUNCH';
+        btnLaunch.title = 'All 6 subsystems certified! Pre-flight verification complete.';
         if (window.showToast) {
           window.showToast('🚀 ALL 6 SUBSYSTEMS CERTIFIED! STS-61 MISSION READY FOR LAUNCH!', '✨');
         }
       } else {
         btnLaunch.disabled = true;
         btnLaunch.classList.remove('ready');
+        btnLaunch.textContent = 'Launch';
       }
     }
     return allReady;
   }
 
   triggerMissionLaunch() {
-    if (typeof window.triggerLaunchSequence === 'function') {
+    // Phase 5 Gate: Assembly verified up to Launch Button Enabled; holds simulation for Phase 6 instruction
+    if (window.allowDirectLaunchSimulation && typeof window.triggerLaunchSequence === 'function') {
       window.triggerLaunchSequence();
-    } else if (window.showCenterCalmAlert) {
+      return;
+    }
+
+    if (window.showCenterCalmAlert) {
       window.showCenterCalmAlert(
-        'STS-61 MISSION CERTIFIED! 🚀',
-        'Hubble Space Telescope is 100% flight-ready! All subsystems verified within mass, power, communication, and budget constraints.',
+        'STS-61 PRE-FLIGHT VERIFIED! 🚀',
+        'Hubble Space Telescope is 100% flight-certified! All 6 subsystems (RSU Gyros, SADM Solar Wings, DF-224 Avionics, FGS Sensors, HGA Antenna, Fiber Bus) verified within NASA mass, power, and budget limits. Spacecraft locked in Shuttle Discovery bay — ready for Phase 6 launch countdown directive!',
         '✨'
       );
+    }
+    if (window.showToast) {
+      window.showToast('STS-61 PRE-FLIGHT COMPLETE: All 6 subsystems ready for launch! (Holding for Phase 6)', '🚀');
     }
   }
 

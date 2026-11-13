@@ -13,3 +13,6 @@ node_modules/
 scratch/
 
 .agents/
+
+# NASA Large Tool Archives
+gmat-win-R2026a/
