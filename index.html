@@ -24,10 +24,10 @@
   </script>
   <script src="assets/js/STLLoader.js"></script>
   <!-- Embedded Real NASA Hubble GLB Data (Ensures 100% original textures load even without network) -->
-  <script src="assets/js/hubbleGlbData.js?v=7.17"></script>
+  <script src="assets/js/hubbleGlbData.js?v=7.18"></script>
   <!-- Embedded ReadyPlayerMe 3D Character Avatar Data (Zero-latency instant spawn on both Firebase & Vercel) -->
-  <script src="assets/js/avatarGlbData.js?v=7.17"></script>
-  <link rel="stylesheet" href="style.css?v=7.17">
+  <script src="assets/js/avatarGlbData.js?v=7.18"></script>
+  <link rel="stylesheet" href="style.css?v=7.18">
 </head>
 <body>
 
@@ -419,49 +419,42 @@
 
 
   <!-- =========================================================================
-       SCREEN: OBJECTIVE (Figma Node 391:60)
+       SCREEN: OBJECTIVE (Figma Node 391:60 "obj-03")
        ========================================================================= -->
   <section class="game-screen" id="objectiveScreen" data-node-id="391:60">
     <div class="room-starfield-container" aria-hidden="true">
       <img src="assets/images/download (9) 1.png" alt="Starfield" class="room-starfield-img">
     </div>
 
-    <div class="objective-layout">
-      <h1 class="objective-title">Objective</h1>
+    <div class="objective-layout figma-node-391-60">
+      <!-- Title: Objective (Node 391:61) -->
+      <h1 class="objective-title figma-title-391" data-node-id="391:61">Objective</h1>
 
-      <div class="objective-card">
-        <div class="objective-card-surface">
-          <div class="obj-header-row">
-            <span class="obj-level-tag" id="objDifficultyTag">LEVEL 1 : APPRENTICE (AGE 13+)</span>
-            <span class="obj-facility-tag">NASA GSFC // CLEANROOM TESTING CHAMBER</span>
-          </div>
+      <!-- Mission Target Name (Node 504:110) -->
+      <h2 class="objective-target-name figma-target-504" data-node-id="504:110">Hubble Space Telescope</h2>
 
-          <!-- Educational Overview of the 4 Space Mission Segments -->
-          <div class="obj-educational-banner">
-            <div class="obj-edu-pill"><strong>NASA 4-SEGMENT LIFECYCLE:</strong> 1. Launch Vehicle ➔ 2. Spacecraft Assembly ➔ 3. GSFC Ground Control ➔ 4. Science Data Reception</div>
-          </div>
-
-          <!-- Unified Objective Mission Briefing -->
-          <div id="objDescMain" class="obj-desc-block">
-            <h2 class="obj-mission-heading">Hubble Space Telescope Commissioning &amp; Servicing Mission</h2>
-            <p class="obj-mission-body">
-              You are assigned to the NASA Goddard Cleanroom to service the Hubble Space Telescope subsystems.
-              As a systems engineer, your workflow follows authentic NASA protocol: walk up to either <strong>Desk 01 (Mechanical - East Wall)</strong>, 
-              <strong>Desk 02 (Electronic - West Wall)</strong>, or <strong>Desk 03 (Network - South Wall)</strong> and check in at the Computer Terminal. Check-in authorizes 
-              your station terminal, activates your department tasks, and connects your tool requisition frame.
-            </p>
-            <div class="obj-stats-row">
-              <div class="obj-stat"><span class="obj-lbl">Target:</span> HST Avionics &amp; Mechanical Subsystems</div>
-              <div class="obj-stat"><span class="obj-lbl">Allocated Budget:</span> $150,000.00</div>
-              <div class="obj-stat"><span class="obj-lbl">Stations:</span> Desk 01 (East), Desk 02 (West) &amp; Desk 03 (South)</div>
-            </div>
-          </div>
+      <!-- Educational NASA 4-Segment Lifecycle Banner -->
+      <div class="obj-educational-banner">
+        <div class="obj-edu-pill">
+          <strong>NASA 4-SEGMENT LIFECYCLE:</strong> 1. Launch Vehicle ➔ 2. Spacecraft Assembly ➔ 3. GSFC Ground Control ➔ 4. Science Data Reception
         </div>
       </div>
 
-      <div class="objective-footer-actions">
-        <button class="obj-action-btn" id="btnObjectivePrev">Previous</button>
-        <button class="obj-action-btn" id="btnObjectiveStart">Start</button>
+      <!-- Main Briefing Content (Node 504:112) -->
+      <div class="objective-content figma-briefing-504" data-node-id="504:112">
+        <p class="objective-lead">
+          You are assigned to the NASA Hubble Facility to service the Hubble Space Telescope subsystems. As a systems engineer, your workflow follows authentic NASA protocol: walk up to either <strong>Desk 01 (Mechanical)</strong>, <strong>Desk 02 (Electronic )</strong> or <strong>Desk 03 (Network)</strong> with your Friends and check in at the Computer Terminal. Check-in authorizes your station terminal, activates your department tasks, and connects your tool requisition frame.
+        </p>
+        <ul class="objective-specs-list">
+          <li><strong>Target:</strong> Repair &amp; examine the working and Grasp the experience</li>
+          <li><strong>Allocated Budget:</strong> $150,000.00</li>
+        </ul>
+      </div>
+
+      <!-- Footer Action Buttons (Node 391:62 & Node 391:63) -->
+      <div class="objective-footer-actions figma-actions-391">
+        <button type="button" class="obj-action-btn figma-btn-prev" id="btnObjectivePrev" data-node-id="391:62">Previous</button>
+        <button type="button" class="obj-action-btn figma-btn-start" id="btnObjectiveStart" data-node-id="391:63">Start</button>
       </div>
     </div>
   </section>
@@ -2930,20 +2923,20 @@
   </div>
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  <script src="multiplayerManager.js?v=7.17"></script>
-  <script src="voiceManager.js?v=7.17"></script>
-  <script src="facility3d.js?v=7.17"></script>
-  <script src="workbench3d.js?v=7.17"></script>
-  <script src="sadm3d.js?v=7.17"></script>
-  <script src="electronicsWorkbench3d.js?v=7.17"></script>
-  <script src="networkWorkbench3d.js?v=7.17"></script>
-  <script src="assembly3d.js?v=7.17"></script>
-  <script src="authManager.js?v=7.17"></script>
-  <script src="lobby3d.js?v=7.17"></script>
-  <script src="decisionManager.js?v=7.17"></script>
-  <script src="rocketSimulationEngine.js?v=7.17"></script>
-  <script src="launchSimulation.js?v=7.17"></script>
-  <script src="mobileControls.js?v=7.17"></script>
-  <script src="script.js?v=7.17"></script>
+  <script src="multiplayerManager.js?v=7.18"></script>
+  <script src="voiceManager.js?v=7.18"></script>
+  <script src="facility3d.js?v=7.18"></script>
+  <script src="workbench3d.js?v=7.18"></script>
+  <script src="sadm3d.js?v=7.18"></script>
+  <script src="electronicsWorkbench3d.js?v=7.18"></script>
+  <script src="networkWorkbench3d.js?v=7.18"></script>
+  <script src="assembly3d.js?v=7.18"></script>
+  <script src="authManager.js?v=7.18"></script>
+  <script src="lobby3d.js?v=7.18"></script>
+  <script src="decisionManager.js?v=7.18"></script>
+  <script src="rocketSimulationEngine.js?v=7.18"></script>
+  <script src="launchSimulation.js?v=7.18"></script>
+  <script src="mobileControls.js?v=7.18"></script>
+  <script src="script.js?v=7.18"></script>
 </body>
 </html>
