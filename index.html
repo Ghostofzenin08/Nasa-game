@@ -24,10 +24,10 @@
   </script>
   <script src="assets/js/STLLoader.js"></script>
   <!-- Embedded Real NASA Hubble GLB Data (Ensures 100% original textures load even without network) -->
-  <script src="assets/js/hubbleGlbData.js?v=7.19"></script>
+  <script src="assets/js/hubbleGlbData.js?v=7.20"></script>
   <!-- Embedded ReadyPlayerMe 3D Character Avatar Data (Zero-latency instant spawn on both Firebase & Vercel) -->
-  <script src="assets/js/avatarGlbData.js?v=7.19"></script>
-  <link rel="stylesheet" href="style.css?v=7.19">
+  <script src="assets/js/avatarGlbData.js?v=7.20"></script>
+  <link rel="stylesheet" href="style.css?v=7.20">
 </head>
 <body>
 
@@ -295,7 +295,17 @@
 
           <!-- Mission Operations & Directives Utility Bar -->
           <div class="figma-aux-section">
-            <div class="figma-aux-buttons-row">
+            <div class="settings-difficulty-row" style="margin-bottom: 12px; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                <button type="button" class="target-diff-btn active" id="btnDiffApprentice" data-diff="apprentice" title="Step-by-step guidance and simplified aerospace terms for students">
+                  <span class="diff-icon">🎓</span>
+                  <span class="diff-text">LEVEL 1: APPRENTICE (AGE 13+)</span>
+                </button>
+                <button type="button" class="target-diff-btn" id="btnDiffEngineer" data-diff="engineer" title="Standard flight tolerance and full telemetry control">
+                  <span class="diff-icon">⚙️</span>
+                  <span class="diff-text">LEVEL 2: FLIGHT ENGINEER</span>
+                </button>
+              </div>
+              <div class="figma-aux-buttons-row">
               <button type="button" id="btnSettingsRestartMission" class="figma-aux-btn restart-mission-btn" title="Reset mission data">
                 <span>RESTART MISSION</span>
               </button>
@@ -351,17 +361,7 @@
       <div class="target-header-block">
         <h1 class="target-title figma-title-504" data-node-id="504:61">Select the Observatory</h1>
 
-        <!-- Educational Complexity Mode Selector (Age 13+ Friendly) -->
-        <div class="target-difficulty-selector" role="group" aria-label="Educational Difficulty Level">
-          <button type="button" class="target-diff-btn active" id="btnDiffApprentice" data-diff="apprentice" title="Step-by-step guidance and simplified aerospace terms for students">
-            <span class="diff-icon">🎓</span>
-            <span class="diff-text">LEVEL 1: APPRENTICE (AGE 13+)</span>
-          </button>
-          <button type="button" class="target-diff-btn" id="btnDiffEngineer" data-diff="engineer" title="Standard flight tolerance and full telemetry control">
-            <span class="diff-icon">⚙️</span>
-            <span class="diff-text">LEVEL 2: FLIGHT ENGINEER</span>
-          </button>
-        </div>
+        
       </div>
 
       <!-- 3-Column Responsive Observatory Targets Grid (Figma Node 504:60) -->
@@ -2916,20 +2916,20 @@
   </div>
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  <script src="multiplayerManager.js?v=7.19"></script>
-  <script src="voiceManager.js?v=7.19"></script>
-  <script src="facility3d.js?v=7.19"></script>
-  <script src="workbench3d.js?v=7.19"></script>
-  <script src="sadm3d.js?v=7.19"></script>
-  <script src="electronicsWorkbench3d.js?v=7.19"></script>
-  <script src="networkWorkbench3d.js?v=7.19"></script>
-  <script src="assembly3d.js?v=7.19"></script>
-  <script src="authManager.js?v=7.19"></script>
-  <script src="lobby3d.js?v=7.19"></script>
-  <script src="decisionManager.js?v=7.19"></script>
-  <script src="rocketSimulationEngine.js?v=7.19"></script>
-  <script src="launchSimulation.js?v=7.19"></script>
-  <script src="mobileControls.js?v=7.19"></script>
-  <script src="script.js?v=7.19"></script>
+  <script src="multiplayerManager.js?v=7.20"></script>
+  <script src="voiceManager.js?v=7.20"></script>
+  <script src="facility3d.js?v=7.20"></script>
+  <script src="workbench3d.js?v=7.20"></script>
+  <script src="sadm3d.js?v=7.20"></script>
+  <script src="electronicsWorkbench3d.js?v=7.20"></script>
+  <script src="networkWorkbench3d.js?v=7.20"></script>
+  <script src="assembly3d.js?v=7.20"></script>
+  <script src="authManager.js?v=7.20"></script>
+  <script src="lobby3d.js?v=7.20"></script>
+  <script src="decisionManager.js?v=7.20"></script>
+  <script src="rocketSimulationEngine.js?v=7.20"></script>
+  <script src="launchSimulation.js?v=7.20"></script>
+  <script src="mobileControls.js?v=7.20"></script>
+  <script src="script.js?v=7.20"></script>
 </body>
 </html>
