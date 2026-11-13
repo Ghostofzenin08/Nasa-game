@@ -1120,28 +1120,7 @@ html, body {
   line-height: normal !important;
 }
 
-/* Educational Banner in Objective Screen */
-.obj-educational-banner {
-  margin: 4px 0 clamp(16px, 2.5vh, 28px) 0 !important;
-  text-align: center !important;
-}
 
-.obj-edu-pill {
-  display: inline-block !important;
-  padding: 6px 16px !important;
-  background: rgba(2, 1, 10, 0.8) !important;
-  border: 1px solid rgba(255, 255, 255, 0.22) !important;
-  border-radius: 4px !important;
-  font-family: 'Tektur', monospace, sans-serif !important;
-  font-size: clamp(10px, 1.1vw, 12px) !important;
-  color: rgba(255, 255, 255, 0.85) !important;
-  letter-spacing: 0.8px !important;
-  line-height: 1.4 !important;
-}
-
-.obj-edu-pill strong {
-  color: #ffffff !important;
-}
 
 /* Main Briefing Content (Figma Node 504:112) */
 .figma-briefing-504,
@@ -11624,27 +11603,7 @@ html, body {
   outline-offset: 4px !important;
 }
 
-/* Educational Banner in Objective Screen */
-.obj-educational-banner {
-  margin: 12px 0 18px 0 !important;
-}
 
-.obj-edu-pill {
-  display: inline-block !important;
-  padding: 8px 14px !important;
-  background: rgba(255, 255, 255, 0.05) !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
-  border-radius: 3px !important;
-  font-family: 'Tektur', monospace, sans-serif !important;
-  font-size: 11px !important;
-  color: rgba(255, 255, 255, 0.85) !important;
-  letter-spacing: 0.8px !important;
-  line-height: 1.4 !important;
-}
-
-.obj-edu-pill strong {
-  color: #ffffff !important;
-}
 
 /* Research Paper NASA Citations Grid (Figma Document Sheet) */
 .paper-citations-grid {

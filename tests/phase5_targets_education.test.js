@@ -68,9 +68,12 @@ function runPhase5TargetsEducationTests() {
     assert.ok(indexHtml.includes('CubeSat 101'), 'NASA CubeSat 101 citation must be present');
   });
 
-  test('P5.5: Objective screen displays authentic NASA 4-Segment Lifecycle briefing', () => {
-    assert.ok(indexHtml.includes('NASA 4-SEGMENT LIFECYCLE'), 'NASA 4-segment lifecycle must be featured on objective screen');
-    assert.ok(indexHtml.includes('obj-educational-banner'), 'Educational banner container must exist');
+  test('P5.5: Objective screen displays authentic NASA Systems Briefing matching Figma 391:60', () => {
+    assert.ok(indexHtml.includes('id="objectiveScreen"'), 'Objective screen container must exist');
+    assert.ok(indexHtml.includes('Hubble Space Telescope'), 'Hubble Space Telescope target title must be present');
+    assert.ok(indexHtml.includes('Desk 01 (Mechanical)'), 'Desk 01 Mechanical reference must exist');
+    assert.ok(indexHtml.includes('Desk 02 (Electronic )'), 'Desk 02 Electronic reference must exist');
+    assert.ok(indexHtml.includes('Desk 03 (Network)'), 'Desk 03 Network reference must exist');
   });
 
   test('P5.6: Hubble Assembly enables Launch Button and holds for Phase 6 without premature simulation', () => {
