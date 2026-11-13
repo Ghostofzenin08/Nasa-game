@@ -24,10 +24,10 @@
   </script>
   <script src="assets/js/STLLoader.js"></script>
   <!-- Embedded Real NASA Hubble GLB Data (Ensures 100% original textures load even without network) -->
-  <script src="assets/js/hubbleGlbData.js?v=7.16"></script>
+  <script src="assets/js/hubbleGlbData.js?v=7.17"></script>
   <!-- Embedded ReadyPlayerMe 3D Character Avatar Data (Zero-latency instant spawn on both Firebase & Vercel) -->
-  <script src="assets/js/avatarGlbData.js?v=7.16"></script>
-  <link rel="stylesheet" href="style.css?v=7.16">
+  <script src="assets/js/avatarGlbData.js?v=7.17"></script>
+  <link rel="stylesheet" href="style.css?v=7.17">
 </head>
 <body>
 
@@ -338,109 +338,85 @@
   </section>
 
   <!-- =========================================================================
-       SCREEN: TARGET SELECTION & MISSIONS (Figma Node 391:2)
+       SCREEN: TARGET SELECTION & MISSIONS (Figma Node 504:60 "OBSERVATOY")
        ========================================================================= -->
-  <section class="game-screen" id="missionsScreen" data-node-id="391:2">
+  <section class="game-screen" id="missionsScreen" data-node-id="504:60">
+    <!-- Starfield Background matching Figma 504:63 -->
     <div class="room-starfield-container" aria-hidden="true">
       <img src="assets/images/download (9) 1.png" alt="Starfield" class="room-starfield-img">
     </div>
 
-    <div class="target-selection-layout">
+    <div class="target-selection-layout figma-node-504-60">
+      <!-- Top Title: Select the Observatory (Node 504:61) -->
       <div class="target-header-block">
-        <h1 class="target-title">Space Mission Targets</h1>
-        <p class="target-subtitle">NASA SYSTEMS ENGINEERING FORMULATION // CONCEPT MATURITY LEVELS (CML 1–2)</p>
+        <h1 class="target-title figma-title-504" data-node-id="504:61">Select the Observatory</h1>
 
         <!-- Educational Complexity Mode Selector (Age 13+ Friendly) -->
         <div class="target-difficulty-selector" role="group" aria-label="Educational Difficulty Level">
-          <button type="button" class="target-diff-btn active" id="btnDiffApprentice" data-diff="apprentice" title="Step-by-step guidance & simplified aerospace terms for students">
+          <button type="button" class="target-diff-btn active" id="btnDiffApprentice" data-diff="apprentice" title="Step-by-step guidance and simplified aerospace terms for students">
             <span class="diff-icon">🎓</span>
             <span class="diff-text">LEVEL 1: APPRENTICE (AGE 13+)</span>
           </button>
-          <button type="button" class="target-diff-btn" id="btnDiffEngineer" data-diff="engineer" title="Standard flight tolerance & full telemetry control">
+          <button type="button" class="target-diff-btn" id="btnDiffEngineer" data-diff="engineer" title="Standard flight tolerance and full telemetry control">
             <span class="diff-icon">⚙️</span>
             <span class="diff-text">LEVEL 2: FLIGHT ENGINEER</span>
           </button>
         </div>
       </div>
 
-      <!-- 3-Column Responsive Targets Grid -->
-      <div class="target-grid-3col">
+      <!-- 3-Column Responsive Observatory Targets Grid (Figma Node 504:60) -->
+      <div class="target-grid-3col figma-observatory-grid">
         <!-- Target 1: Hubble Space Telescope (Active Playable Campaign) -->
-        <div class="target-card-figma active-target" id="targetCardHubble">
-          <div class="target-card-image-wrap">
+        <div class="target-card-figma active-target" id="targetCardHubble" role="button" tabindex="0" aria-label="Select Hubble Space Telescope: Exploring Deep Space Science">
+          <p class="target-card-subtitle" data-node-id="504:88">Exploring Deep Space Science</p>
+          <div class="target-card-image-wrap" data-node-id="504:83">
             <img src="assets/images/target_hubble.jpeg" alt="Hubble Space Telescope" class="target-card-img">
-            <span class="target-badge active">OPERATIONAL // ACTIVE CAMPAIGN</span>
-          </div>
-          <div class="target-card-body">
-            <div class="target-card-code">MISSION CODE: HST-SM-01</div>
-            <h2 class="target-card-name">Hubble Space Telescope</h2>
-            <p class="target-card-desc">
-              Assemble, test, and commission the world's most famous optical observatory. Service the rate gyros, avionics computer, solar drives, and high-gain antenna in the GSFC Cleanroom.
-            </p>
-            <div class="target-specs-grid">
-              <div class="target-spec-item"><span class="spec-lbl">Science:</span> Deep Cosmic Optical &amp; UV</div>
-              <div class="target-spec-item"><span class="spec-lbl">Target Orbit:</span> LEO 540 km // 28.5°</div>
-              <div class="target-spec-item"><span class="spec-lbl">Optics:</span> 2.4m Ritchey-Chrétien Mirror</div>
-              <div class="target-spec-item"><span class="spec-lbl">Launch Stack:</span> Space Shuttle Discovery (STS-61)</div>
+            <div class="target-hover-overlay">
+              <span class="target-action-label">ENTER CLEANROOM</span>
             </div>
-            <button type="button" class="target-action-btn primary" id="btnSelectHubble">
-              <span>START MISSION // ENTER CLEANROOM</span>
-            </button>
           </div>
+          <h2 class="target-card-name" data-node-id="504:86">Hubble Space Telescope</h2>
+          <button type="button" class="target-action-btn primary sr-only-action" id="btnSelectHubble" tabindex="-1">
+            <span>START MISSION</span>
+          </button>
         </div>
 
         <!-- Target 2: James Webb Space Telescope (Scheduled for Phase 6) -->
-        <div class="target-card-figma locked-target" id="targetCardJwst">
-          <div class="target-card-image-wrap">
+        <div class="target-card-figma locked-target" id="targetCardJwst" role="button" tabindex="0" aria-label="James Webb Space Telescope: Exploring Exoplanets (Locked for Phase 6)">
+          <p class="target-card-subtitle" data-node-id="504:99">Exploring Exoplanets</p>
+          <div class="target-card-image-wrap" data-node-id="504:84">
             <img src="assets/images/target_jwst.jpeg" alt="James Webb Space Telescope" class="target-card-img">
-            <span class="target-badge locked">LOCKED // PHASE 6 DEPLOYMENT</span>
-          </div>
-          <div class="target-card-body">
-            <div class="target-card-code">MISSION CODE: JWST-L2-FORM</div>
-            <h2 class="target-card-name">James Webb Space Telescope</h2>
-            <p class="target-card-desc">
-              Infrared deep-space observatory built to explore the first luminous glow after the Big Bang and analyze atmospheres of distant exoplanets.
-            </p>
-            <div class="target-specs-grid">
-              <div class="target-spec-item"><span class="spec-lbl">Science:</span> Early Universe &amp; Exoplanet IR</div>
-              <div class="target-spec-item"><span class="spec-lbl">Target Orbit:</span> Sun-Earth L2 (1.5M km)</div>
-              <div class="target-spec-item"><span class="spec-lbl">Optics:</span> 6.5m Beryllium Gold Hexagonal</div>
-              <div class="target-spec-item"><span class="spec-lbl">Launch Stack:</span> Ariane 5 Heavy Booster</div>
+            <div class="target-hover-overlay">
+              <span class="target-action-label">PHASE 6 DEPLOYMENT</span>
             </div>
-            <button type="button" class="target-action-btn locked" id="btnSelectJwst" title="Scheduled for Phase 6">
-              <span>LOCKED // SCHEDULED FOR PHASE 6</span>
-            </button>
           </div>
+          <h2 class="target-card-name" data-node-id="504:98">James Web Telescope</h2>
+          <button type="button" class="target-action-btn locked sr-only-action" id="btnSelectJwst" tabindex="-1">
+            <span>LOCKED</span>
+          </button>
         </div>
 
         <!-- Target 3: Chandra X-Ray Observatory (Scheduled for Phase 6) -->
-        <div class="target-card-figma locked-target" id="targetCardChandra">
-          <div class="target-card-image-wrap">
+        <div class="target-card-figma locked-target" id="targetCardChandra" role="button" tabindex="0" aria-label="Chandra X-ray Observatory: Exploring high-energy X-rays (Locked for Phase 6)">
+          <p class="target-card-subtitle" data-node-id="504:103">Exploring high-energy X-rays</p>
+          <div class="target-card-image-wrap" data-node-id="504:85">
             <img src="assets/images/target_chandra.jpeg" alt="Chandra X-Ray Observatory" class="target-card-img">
-            <span class="target-badge locked">LOCKED // PHASE 6 DEPLOYMENT</span>
-          </div>
-          <div class="target-card-body">
-            <div class="target-card-code">MISSION CODE: CXO-HEO-ARCH</div>
-            <h2 class="target-card-name">Chandra X-Ray Observatory</h2>
-            <p class="target-card-desc">
-              High-energy astrophysics telescope designed to detect X-ray emission from very hot regions of the universe such as exploded stars, clusters of galaxies, and matter around black holes.
-            </p>
-            <div class="target-specs-grid">
-              <div class="target-spec-item"><span class="spec-lbl">Science:</span> Black Holes &amp; High-Energy X-Ray</div>
-              <div class="target-spec-item"><span class="spec-lbl">Target Orbit:</span> Highly Elliptical (133,000 km)</div>
-              <div class="target-spec-item"><span class="spec-lbl">Optics:</span> 4 Nested Wolter-1 Grazing Shells</div>
-              <div class="target-spec-item"><span class="spec-lbl">Launch Stack:</span> Space Shuttle Columbia (STS-93)</div>
+            <div class="target-hover-overlay">
+              <span class="target-action-label">PHASE 6 DEPLOYMENT</span>
             </div>
-            <button type="button" class="target-action-btn locked" id="btnSelectChandra" title="Scheduled for Phase 6">
-              <span>LOCKED // SCHEDULED FOR PHASE 6</span>
-            </button>
           </div>
+          <h2 class="target-card-name" data-node-id="504:102">Chandra X-ray Observatory</h2>
+          <button type="button" class="target-action-btn locked sr-only-action" id="btnSelectChandra" tabindex="-1">
+            <span>LOCKED</span>
+          </button>
         </div>
       </div>
 
-      <button class="target-back-btn" id="btnMissionsBack">Back to Menu</button>
+      <!-- Back Action Button (Node 504:62) -->
+      <button class="target-back-btn figma-back-504" id="btnMissionsBack" data-node-id="504:62">Back</button>
     </div>
   </section>
+
 
   <!-- =========================================================================
        SCREEN: OBJECTIVE (Figma Node 391:60)
@@ -2954,20 +2930,20 @@
   </div>
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  <script src="multiplayerManager.js?v=7.16"></script>
-  <script src="voiceManager.js?v=7.16"></script>
-  <script src="facility3d.js?v=7.16"></script>
-  <script src="workbench3d.js?v=7.16"></script>
-  <script src="sadm3d.js?v=7.16"></script>
-  <script src="electronicsWorkbench3d.js?v=7.16"></script>
-  <script src="networkWorkbench3d.js?v=7.16"></script>
-  <script src="assembly3d.js?v=7.16"></script>
-  <script src="authManager.js?v=7.16"></script>
-  <script src="lobby3d.js?v=7.16"></script>
-  <script src="decisionManager.js?v=7.16"></script>
-  <script src="rocketSimulationEngine.js?v=7.16"></script>
-  <script src="launchSimulation.js?v=7.16"></script>
-  <script src="mobileControls.js?v=7.16"></script>
-  <script src="script.js?v=7.16"></script>
+  <script src="multiplayerManager.js?v=7.17"></script>
+  <script src="voiceManager.js?v=7.17"></script>
+  <script src="facility3d.js?v=7.17"></script>
+  <script src="workbench3d.js?v=7.17"></script>
+  <script src="sadm3d.js?v=7.17"></script>
+  <script src="electronicsWorkbench3d.js?v=7.17"></script>
+  <script src="networkWorkbench3d.js?v=7.17"></script>
+  <script src="assembly3d.js?v=7.17"></script>
+  <script src="authManager.js?v=7.17"></script>
+  <script src="lobby3d.js?v=7.17"></script>
+  <script src="decisionManager.js?v=7.17"></script>
+  <script src="rocketSimulationEngine.js?v=7.17"></script>
+  <script src="launchSimulation.js?v=7.17"></script>
+  <script src="mobileControls.js?v=7.17"></script>
+  <script src="script.js?v=7.17"></script>
 </body>
 </html>

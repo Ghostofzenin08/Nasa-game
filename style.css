@@ -11248,73 +11248,75 @@ html, body {
 }
 
 /* =========================================================================
-   PHASE 5: TARGET SELECTION SCREEN & NASA CITATIONS (FIGMA OBSIDIAN THEME)
+   PHASE 5: TARGET SELECTION / OBSERVATORY SCREEN (FIGMA NODE 504:60)
    ========================================================================= */
 
+.figma-node-504-60,
 .target-selection-layout {
   position: relative !important;
   z-index: 10 !important;
   width: 100% !important;
-  max-width: 1400px !important;
+  max-width: 1440px !important;
   min-height: 100vh !important;
   margin: 0 auto !important;
-  padding: clamp(24px, 4vh, 48px) clamp(16px, 3vw, 36px) !important;
+  padding: clamp(24px, 4vh, 48px) clamp(20px, 3.5vw, 48px) !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
-  justify-content: flex-start !important;
+  justify-content: space-between !important;
   box-sizing: border-box !important;
   font-family: 'Tektur', monospace, sans-serif !important;
+  user-select: none !important;
 }
 
+/* Header Area (Node 504:61) */
 .target-header-block {
   text-align: center !important;
-  margin-bottom: clamp(20px, 3.5vh, 36px) !important;
+  margin-top: clamp(10px, 2.5vh, 28px) !important;
+  margin-bottom: clamp(16px, 3vh, 32px) !important;
   width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 16px !important;
 }
 
+.figma-title-504,
 .target-title {
   font-family: 'Tektur', monospace, sans-serif !important;
-  font-size: clamp(28px, 4vw, 44px) !important;
-  font-weight: 700 !important;
+  font-size: clamp(28px, 2.8vw, 38px) !important;
+  font-weight: 400 !important;
   color: #ffffff !important;
-  letter-spacing: 2px !important;
-  margin: 0 0 8px 0 !important;
-  text-transform: uppercase !important;
-}
-
-.target-subtitle {
-  font-family: 'Tektur', monospace, sans-serif !important;
-  font-size: clamp(11px, 1.3vw, 14px) !important;
-  color: rgba(255, 255, 255, 0.65) !important;
   letter-spacing: 1.5px !important;
-  margin: 0 0 20px 0 !important;
-  text-transform: uppercase !important;
+  margin: 0 !important;
+  text-align: center !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7) !important;
 }
 
 /* Educational Difficulty Selector (Age 13+ Friendly) */
 .target-difficulty-selector {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 12px !important;
-  padding: 6px 10px !important;
+  gap: 10px !important;
+  padding: 5px 8px !important;
   background: rgba(2, 1, 10, 0.85) !important;
-  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
   border-radius: 4px !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6) !important;
 }
 
 .target-diff-btn {
   display: inline-flex !important;
   align-items: center !important;
   gap: 8px !important;
-  padding: 8px 18px !important;
+  padding: 6px 16px !important;
   background: transparent !important;
   border: 1px solid transparent !important;
   border-radius: 3px !important;
   cursor: pointer !important;
   font-family: 'Tektur', monospace, sans-serif !important;
-  font-size: clamp(11px, 1.2vw, 13px) !important;
-  font-weight: 600 !important;
+  font-size: clamp(10px, 1.1vw, 12px) !important;
+  font-weight: 500 !important;
   color: rgba(255, 255, 255, 0.6) !important;
   letter-spacing: 1px !important;
   transition: all 0.2s ease !important;
@@ -11328,63 +11330,71 @@ html, body {
 .target-diff-btn.active {
   color: #ffffff !important;
   background: rgba(255, 255, 255, 0.16) !important;
-  border-color: rgba(255, 255, 255, 0.6) !important;
+  border-color: rgba(255, 255, 255, 0.5) !important;
+  font-weight: 600 !important;
 }
 
-/* 3-Column Targets Grid */
+/* 3-Column Observatory Targets Grid (Figma Node 504:60) */
+.figma-observatory-grid,
 .target-grid-3col {
   display: grid !important;
-  grid-template-columns: repeat(3, 1fr) !important;
-  gap: clamp(16px, 2.5vw, 32px) !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: clamp(20px, 3.2vw, 44px) !important;
   width: 100% !important;
-  align-items: stretch !important;
-  margin-bottom: clamp(24px, 4vh, 40px) !important;
+  max-width: 1320px !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  margin: auto 0 !important;
+  padding: 10px 0 !important;
 }
 
 @media (max-width: 1024px) {
+  .figma-observatory-grid,
   .target-grid-3col {
     grid-template-columns: 1fr !important;
-    max-width: 600px !important;
+    max-width: 440px !important;
+    gap: 36px !important;
   }
 }
 
-/* Target Card (Authoritative Figma Obsidian Theme: 1px crisp outline, no messy blue glow) */
+/* Observatory Target Card (Figma Nodes 504:83, 504:84, 504:85) */
 .target-card-figma {
-  background: #02010A !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
-  border-radius: 4px !important;
+  background: transparent !important;
+  border: none !important;
   display: flex !important;
   flex-direction: column !important;
-  overflow: hidden !important;
-  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease !important;
+  align-items: center !important;
+  text-align: center !important;
+  cursor: pointer !important;
+  transition: transform 0.25s ease, opacity 0.25s ease !important;
   box-sizing: border-box !important;
+  outline: none !important;
 }
 
-.target-card-figma:hover {
-  border-color: rgba(255, 255, 255, 0.5) !important;
-  transform: translateY(-3px) !important;
+/* Subtitle on Top (Nodes 504:88, 504:99, 504:103) */
+.target-card-subtitle {
+  font-family: 'Tektur', monospace, sans-serif !important;
+  font-size: clamp(15px, 1.4vw, 20px) !important;
+  font-weight: 400 !important;
+  color: #ffffff !important;
+  letter-spacing: 0.5px !important;
+  margin: 0 0 16px 0 !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+  line-height: 1.2 !important;
 }
 
-.target-card-figma.active-target {
-  border-color: rgba(255, 255, 255, 0.45) !important;
-}
-
-.target-card-figma.active-target:hover {
-  border-color: #ffffff !important;
-}
-
-.target-card-figma.locked-target {
-  opacity: 0.8 !important;
-}
-
-/* Image Banner */
+/* Middle Image Wrap with 1px border #e3e3e3 */
 .target-card-image-wrap {
   position: relative !important;
   width: 100% !important;
-  height: clamp(160px, 20vh, 210px) !important;
+  aspect-ratio: 360 / 265 !important;
+  max-height: 290px !important;
+  border: 1px solid #e3e3e3 !important;
+  background: #02010A !important;
   overflow: hidden !important;
-  background: #000000 !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.15) !important;
+  box-sizing: border-box !important;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease !important;
 }
 
 .target-card-img {
@@ -11395,146 +11405,123 @@ html, body {
   transition: transform 0.4s ease !important;
 }
 
-.target-card-figma:hover .target-card-img {
-  transform: scale(1.03) !important;
+/* Hover Overlay for Active Target */
+.target-hover-overlay {
+  position: absolute !important;
+  inset: 0 !important;
+  background: rgba(2, 1, 10, 0.45) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  opacity: 0 !important;
+  transition: opacity 0.25s ease !important;
 }
 
-.target-badge {
-  position: absolute !important;
-  top: 10px !important;
-  left: 10px !important;
+.target-action-label {
   font-family: 'Tektur', monospace, sans-serif !important;
-  font-size: 10px !important;
-  font-weight: 700 !important;
-  letter-spacing: 1px !important;
-  padding: 4px 10px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: 1.5px !important;
+  color: #ffffff !important;
+  padding: 6px 14px !important;
+  background: rgba(2, 1, 10, 0.9) !important;
+  border: 1px solid #ffffff !important;
   border-radius: 2px !important;
   text-transform: uppercase !important;
 }
 
-.target-badge.active {
-  background: rgba(0, 0, 0, 0.85) !important;
-  color: #00ff88 !important;
-  border: 1px solid #00ff88 !important;
-}
-
-.target-badge.locked {
-  background: rgba(0, 0, 0, 0.85) !important;
-  color: rgba(255, 255, 255, 0.5) !important;
-  border: 1px solid rgba(255, 255, 255, 0.3) !important;
-}
-
-/* Card Body */
-.target-card-body {
-  padding: clamp(16px, 2vw, 24px) !important;
-  display: flex !important;
-  flex-direction: column !important;
-  flex: 1 !important;
-  box-sizing: border-box !important;
-}
-
-.target-card-code {
-  font-family: 'Tektur', monospace, sans-serif !important;
-  font-size: 11px !important;
-  font-weight: 600 !important;
-  color: rgba(255, 255, 255, 0.55) !important;
-  letter-spacing: 1.5px !important;
-  margin-bottom: 6px !important;
-}
-
+/* Title on Bottom (Nodes 504:86, 504:98, 504:102) */
 .target-card-name {
   font-family: 'Tektur', monospace, sans-serif !important;
-  font-size: clamp(18px, 1.8vw, 22px) !important;
-  font-weight: 700 !important;
+  font-size: clamp(22px, 2.3vw, 32px) !important;
+  font-weight: 400 !important;
   color: #ffffff !important;
-  letter-spacing: 1px !important;
-  margin: 0 0 10px 0 !important;
+  letter-spacing: 0.5px !important;
+  margin: 18px 0 0 0 !important;
+  text-align: center !important;
+  white-space: nowrap !important;
   line-height: 1.25 !important;
 }
 
-.target-card-desc {
-  font-size: clamp(12px, 1.1vw, 13px) !important;
-  color: rgba(255, 255, 255, 0.75) !important;
-  line-height: 1.5 !important;
-  margin: 0 0 18px 0 !important;
-  flex: 1 !important;
+/* Active Target States */
+.target-card-figma.active-target:hover {
+  transform: translateY(-4px) !important;
 }
 
-/* Specs Grid */
-.target-specs-grid {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 6px !important;
-  padding: 10px 12px !important;
-  background: rgba(255, 255, 255, 0.03) !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  border-radius: 3px !important;
-  margin-bottom: 20px !important;
+.target-card-figma.active-target:hover .target-card-image-wrap {
+  border-color: #ffffff !important;
+  box-shadow: 0 8px 24px rgba(255, 255, 255, 0.12) !important;
 }
 
-.target-spec-item {
-  font-size: 11px !important;
-  color: rgba(255, 255, 255, 0.9) !important;
-  display: flex !important;
-  justify-content: space-between !important;
-  letter-spacing: 0.5px !important;
+.target-card-figma.active-target:hover .target-card-img {
+  transform: scale(1.03) !important;
 }
 
-.target-spec-item .spec-lbl {
-  color: rgba(255, 255, 255, 0.5) !important;
-  font-weight: 500 !important;
+.target-card-figma.active-target:hover .target-hover-overlay {
+  opacity: 1 !important;
 }
 
-/* Action Buttons */
-.target-action-btn {
-  width: 100% !important;
-  padding: 12px 18px !important;
-  font-family: 'Tektur', monospace, sans-serif !important;
-  font-size: 12px !important;
-  font-weight: 700 !important;
-  letter-spacing: 1.5px !important;
-  border-radius: 3px !important;
+.target-card-figma.active-target:focus-visible {
+  outline: 2px solid #ffffff !important;
+  outline-offset: 4px !important;
+}
+
+/* Locked Targets (Figma 55% Opacity) */
+.target-card-figma.locked-target {
+  opacity: 0.55 !important;
   cursor: pointer !important;
-  text-transform: uppercase !important;
-  box-sizing: border-box !important;
-  transition: all 0.2s ease !important;
 }
 
-.target-action-btn.primary {
-  background: #ffffff !important;
-  color: #000000 !important;
-  border: 1px solid #ffffff !important;
+.target-card-figma.locked-target:hover {
+  opacity: 0.75 !important;
+  transform: translateY(-2px) !important;
 }
 
-.target-action-btn.primary:hover {
-  background: rgba(255, 255, 255, 0.85) !important;
-  transform: translateY(-1px) !important;
+.target-card-figma.locked-target:hover .target-hover-overlay {
+  opacity: 1 !important;
 }
 
-.target-action-btn.locked {
-  background: rgba(255, 255, 255, 0.05) !important;
-  color: rgba(255, 255, 255, 0.4) !important;
-  border: 1px solid rgba(255, 255, 255, 0.15) !important;
-  cursor: not-allowed !important;
+/* Accessible Screen Reader Action Button */
+.sr-only-action {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
 }
 
+/* Back Button (Figma Node 504:62) */
+.figma-back-504,
 .target-back-btn {
   background: transparent !important;
-  border: 1px solid rgba(255, 255, 255, 0.25) !important;
-  color: #ffffff !important;
-  font-family: 'Tektur', monospace, sans-serif !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  letter-spacing: 1px !important;
-  padding: 10px 28px !important;
-  border-radius: 3px !important;
+  border: none !important;
+  outline: none !important;
   cursor: pointer !important;
-  transition: all 0.2s ease !important;
+  font-family: 'Tektur', monospace, sans-serif !important;
+  font-size: clamp(24px, 2.5vw, 35px) !important;
+  font-weight: 600 !important;
+  color: #ffffff !important;
+  letter-spacing: 1px !important;
+  margin-top: clamp(24px, 4vh, 48px) !important;
+  margin-bottom: clamp(10px, 2vh, 24px) !important;
+  text-align: center !important;
+  transition: opacity 0.2s ease, transform 0.2s ease !important;
 }
 
+.figma-back-504:hover,
 .target-back-btn:hover {
-  background: rgba(255, 255, 255, 0.1) !important;
-  border-color: #ffffff !important;
+  opacity: 0.7 !important;
+  transform: translateY(-2px) !important;
+}
+
+.figma-back-504:focus-visible,
+.target-back-btn:focus-visible {
+  outline: 2px solid #ffffff !important;
+  outline-offset: 4px !important;
 }
 
 /* Educational Banner in Objective Screen */
