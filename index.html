@@ -24,10 +24,10 @@
   </script>
   <script src="assets/js/STLLoader.js"></script>
   <!-- Embedded Real NASA Hubble GLB Data (Ensures 100% original textures load even without network) -->
-  <script src="assets/js/hubbleGlbData.js?v=7.24"></script>
+  <script src="assets/js/hubbleGlbData.js?v=7.25"></script>
   <!-- Embedded ReadyPlayerMe 3D Character Avatar Data (Zero-latency instant spawn on both Firebase & Vercel) -->
-  <script src="assets/js/avatarGlbData.js?v=7.24"></script>
-  <link rel="stylesheet" href="style.css?v=7.24">
+  <script src="assets/js/avatarGlbData.js?v=7.25"></script>
+  <link rel="stylesheet" href="style.css?v=7.25">
 </head>
 <body>
 
@@ -463,6 +463,11 @@
 
     <!-- HUD Overlay -->
     <div class="fps-hud">
+      <!-- Lobby Multiplayer Waiting for Players Status Pill (Node 505 / Phase 5 Specification) -->
+      <div class="lobby-waiting-status-banner hidden" id="lobbyWaitingStatusBanner">
+        <span class="status-radar-ping"></span>
+        <span id="lobbyWaitingStatusText">WAITING FOR PLAYERS [1/4]</span>
+      </div>
       <!-- Top Sci-Fi Cyan Framing Banner -->
       <div class="fps-frame-top-accent">
         <div class="accent-bar-left"></div>
@@ -1011,6 +1016,11 @@
           <span id="previewDept">DEPT: FACILITY</span>
           <span id="previewClearance">STATUS: AUTHORIZED</span>
         </div>
+      </div>
+
+      <!-- Multiplayer Waiting Status Notice -->
+      <div id="modalWaitingPlayersNotice" class="modal-waiting-players-notice hidden">
+        WAITING FOR PLAYERS [1/4]
       </div>
 
       <!-- Action Button: Equip -->
@@ -2870,20 +2880,20 @@
   </div>
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  <script src="multiplayerManager.js?v=7.24"></script>
-  <script src="voiceManager.js?v=7.24"></script>
-  <script src="facility3d.js?v=7.24"></script>
-  <script src="workbench3d.js?v=7.24"></script>
-  <script src="sadm3d.js?v=7.24"></script>
-  <script src="electronicsWorkbench3d.js?v=7.24"></script>
-  <script src="networkWorkbench3d.js?v=7.24"></script>
-  <script src="assembly3d.js?v=7.24"></script>
-  <script src="authManager.js?v=7.24"></script>
-  <script src="lobby3d.js?v=7.24"></script>
-  <script src="decisionManager.js?v=7.24"></script>
-  <script src="rocketSimulationEngine.js?v=7.24"></script>
-  <script src="launchSimulation.js?v=7.24"></script>
-  <script src="mobileControls.js?v=7.24"></script>
-  <script src="script.js?v=7.24"></script>
+  <script src="multiplayerManager.js?v=7.25"></script>
+  <script src="voiceManager.js?v=7.25"></script>
+  <script src="facility3d.js?v=7.25"></script>
+  <script src="workbench3d.js?v=7.25"></script>
+  <script src="sadm3d.js?v=7.25"></script>
+  <script src="electronicsWorkbench3d.js?v=7.25"></script>
+  <script src="networkWorkbench3d.js?v=7.25"></script>
+  <script src="assembly3d.js?v=7.25"></script>
+  <script src="authManager.js?v=7.25"></script>
+  <script src="lobby3d.js?v=7.25"></script>
+  <script src="decisionManager.js?v=7.25"></script>
+  <script src="rocketSimulationEngine.js?v=7.25"></script>
+  <script src="launchSimulation.js?v=7.25"></script>
+  <script src="mobileControls.js?v=7.25"></script>
+  <script src="script.js?v=7.25"></script>
 </body>
 </html>

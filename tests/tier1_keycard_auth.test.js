@@ -466,6 +466,89 @@ function runKeycardAuthTests() {
     assert.strictEqual(htmlContent.includes('?v=5.6'), false, 'All legacy ?v=5.6 references must be upgraded to ?v=5.7+');
   });
 
+  // =========================================================================
+  // 14. MULTIPLAYER LOBBY GATE & 3RD PERSON CAMERA VERIFICATION
+  // =========================================================================
+
+  test('M2.14: Multiplayer Equip Gate disables Equip button and displays waiting readouts until all players arrive', () => {
+    const env = setupTestEnv();
+    env.window.gameState.isMultiplayer = true;
+    env.window.gameState.maxPlayers = 4;
+    env.window.multiplayerManager.isInRoom = true;
+    env.window.multiplayerManager.currentRoom = {
+      roomId: 'TEST-ROOM',
+      maxPlayers: 4,
+      playersCount: 1,
+      players: [{ socketId: 's1', name: 'Astronaut_01' }]
+    };
+
+    env.window.openLobbyRegistrationModal();
+
+    const authBtn = env.document.getElementById('btnAuthorizeIssueKeycard');
+    assert.ok(authBtn.disabled, 'Equip button must be disabled when players < maxPlayers');
+    assert.ok(authBtn.textContent.includes('WAITING FOR PLAYERS [1/4]'), 'Equip button text must indicate waiting count');
+
+    const banner = env.document.getElementById('lobbyWaitingStatusBanner');
+    assert.strictEqual(banner.classList.contains('hidden'), false, 'Lobby waiting banner must be visible');
+    const bannerText = env.document.getElementById('lobbyWaitingStatusText');
+    assert.strictEqual(bannerText.textContent, 'WAITING FOR PLAYERS [1/4]');
+
+    const modalNotice = env.document.getElementById('modalWaitingPlayersNotice');
+    assert.strictEqual(modalNotice.classList.contains('hidden'), false);
+    assert.ok(modalNotice.textContent.includes('WAITING FOR PLAYERS [1/4]'));
+
+    // Attempting to authorize while gated must be blocked
+    const result = env.window.authorizeAndIssueKeycard();
+    assert.strictEqual(result, null, 'Keycard issuance must be blocked when crew has not arrived');
+  });
+
+  test('M2.15: When all multiplayer players arrive, Equip button unlocks and allows keycard issuance', () => {
+    const env = setupTestEnv();
+    env.window.gameState.isMultiplayer = true;
+    env.window.gameState.maxPlayers = 4;
+    env.window.multiplayerManager.isInRoom = true;
+    env.window.multiplayerManager.currentRoom = {
+      roomId: 'TEST-ROOM',
+      maxPlayers: 4,
+      playersCount: 4,
+      players: [
+        { socketId: 's1', name: 'Astronaut_01' },
+        { socketId: 's2', name: 'Astronaut_02' },
+        { socketId: 's3', name: 'Astronaut_03' },
+        { socketId: 's4', name: 'Astronaut_04' }
+      ]
+    };
+
+    env.window.openLobbyRegistrationModal();
+
+    const authBtn = env.document.getElementById('btnAuthorizeIssueKeycard');
+    assert.strictEqual(authBtn.disabled, false, 'Equip button must be enabled once all players arrive');
+    assert.strictEqual(authBtn.textContent.trim(), 'Equip');
+
+    const bannerText = env.document.getElementById('lobbyWaitingStatusText');
+    assert.ok(bannerText.textContent.includes('ALL CREW ARRIVED [4/4]'));
+
+    const result = env.window.authorizeAndIssueKeycard();
+    assert.ok(result, 'Keycard issuance must succeed once all players arrive');
+    assert.strictEqual(env.window.gameState.hasKeycard, true);
+  });
+
+  test('M2.16: LobbyFPSRoom defaults to third_person camera in multiplayer mode', () => {
+    const env = createTestEnvironment();
+    loadScript('lobby3d.js', env);
+
+    env.window.gameState = { isMultiplayer: true };
+    const room = new env.window.LobbyFPSRoom();
+    assert.strictEqual(room.cameraMode, 'third_person', 'Lobby camera must default to third_person in multiplayer');
+
+    room.toggleCameraMode();
+    assert.strictEqual(room.cameraMode, 'first_person');
+
+    room.toggleCameraMode();
+    assert.strictEqual(room.cameraMode, 'third_person');
+    room.destroy();
+  });
+
   return suiteResults;
 }
 
