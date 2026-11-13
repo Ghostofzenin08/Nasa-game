@@ -24,10 +24,10 @@
   </script>
   <script src="assets/js/STLLoader.js"></script>
   <!-- Embedded Real NASA Hubble GLB Data (Ensures 100% original textures load even without network) -->
-  <script src="assets/js/hubbleGlbData.js?v=7.21"></script>
+  <script src="assets/js/hubbleGlbData.js?v=7.22"></script>
   <!-- Embedded ReadyPlayerMe 3D Character Avatar Data (Zero-latency instant spawn on both Firebase & Vercel) -->
-  <script src="assets/js/avatarGlbData.js?v=7.21"></script>
-  <link rel="stylesheet" href="style.css?v=7.21">
+  <script src="assets/js/avatarGlbData.js?v=7.22"></script>
+  <link rel="stylesheet" href="style.css?v=7.22">
 </head>
 <body>
 
@@ -527,7 +527,7 @@
       </div>
 
       <!-- Connected Players & Voice Activity Row (Right below Top Bar) -->
-      <div class="hud-connected-players-bar" id="hudConnectedPlayersBar">
+      <div class="hud-connected-players-bar" id="hudConnectedPlayersBar" style="display: none !important;">
         <div class="connected-player-slots" id="connectedPlayerSlots">
           <span class="player-slot active" id="slotPlayer1" title="Engineer 1"><span class="slot-avatar">👤</span></span>
           <span class="player-slot" id="slotPlayer2" title="Engineer 2"><span class="slot-avatar">👤</span></span>
@@ -676,7 +676,7 @@
       </div>
 
       <!-- Facility Controller Voiceover & Audio Transmission HUD (Bottom/Center) -->
-      <div class="facility-comms-overlay" id="facilityCommsOverlay">
+      <div class="facility-comms-overlay hidden" id="facilityCommsOverlay" style="display: none !important;">
         <div class="comms-panel">
           <div class="comms-header">
             <div class="comms-signal">
@@ -2916,20 +2916,20 @@
   </div>
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  <script src="multiplayerManager.js?v=7.21"></script>
-  <script src="voiceManager.js?v=7.21"></script>
-  <script src="facility3d.js?v=7.21"></script>
-  <script src="workbench3d.js?v=7.21"></script>
-  <script src="sadm3d.js?v=7.21"></script>
-  <script src="electronicsWorkbench3d.js?v=7.21"></script>
-  <script src="networkWorkbench3d.js?v=7.21"></script>
-  <script src="assembly3d.js?v=7.21"></script>
-  <script src="authManager.js?v=7.21"></script>
-  <script src="lobby3d.js?v=7.21"></script>
-  <script src="decisionManager.js?v=7.21"></script>
-  <script src="rocketSimulationEngine.js?v=7.21"></script>
-  <script src="launchSimulation.js?v=7.21"></script>
-  <script src="mobileControls.js?v=7.21"></script>
-  <script src="script.js?v=7.21"></script>
+  <script src="multiplayerManager.js?v=7.22"></script>
+  <script src="voiceManager.js?v=7.22"></script>
+  <script src="facility3d.js?v=7.22"></script>
+  <script src="workbench3d.js?v=7.22"></script>
+  <script src="sadm3d.js?v=7.22"></script>
+  <script src="electronicsWorkbench3d.js?v=7.22"></script>
+  <script src="networkWorkbench3d.js?v=7.22"></script>
+  <script src="assembly3d.js?v=7.22"></script>
+  <script src="authManager.js?v=7.22"></script>
+  <script src="lobby3d.js?v=7.22"></script>
+  <script src="decisionManager.js?v=7.22"></script>
+  <script src="rocketSimulationEngine.js?v=7.22"></script>
+  <script src="launchSimulation.js?v=7.22"></script>
+  <script src="mobileControls.js?v=7.22"></script>
+  <script src="script.js?v=7.22"></script>
 </body>
 </html>

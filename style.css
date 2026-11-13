@@ -1510,6 +1510,7 @@ html, body {
 
 /* Facility Controller Voiceover & Comms Overlay */
 .facility-comms-overlay {
+  display: none !important;
   position: absolute;
   bottom: 56px;
   left: 50%;
@@ -6208,6 +6209,7 @@ html, body {
 
 /* Connected Players & Voice Activity Row */
 .hud-connected-players-bar {
+  display: none !important;
   position: absolute;
   top: 72px;
   right: 28px;

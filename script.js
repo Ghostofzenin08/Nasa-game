@@ -1577,11 +1577,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnCommsSkip = document.getElementById('btnCommsSkip');
 
   function initFacilityCommsSequence() {
-    if (!commsOverlay || gameState.commsDone) return;
-    commsStep = 0;
-    commsActive = true;
-    commsOverlay.classList.remove('hidden');
-    displayCommsStep(0);
+    gameState.commsDone = true;
+    commsActive = false;
+    if (commsOverlay) commsOverlay.classList.add('hidden');
+    return;
   }
 
   function displayCommsStep(index) {
