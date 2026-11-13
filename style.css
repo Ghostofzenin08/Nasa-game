@@ -11671,3 +11671,166 @@ html, body {
   color: #1d4ed8 !important;
   font-weight: 600 !important;
 }
+
+/* =========================================================================
+   KEYCARD ACCESS MODAL (FIGMA NODE 505:114)
+   ========================================================================= */
+.modal-keycard-figma-505 {
+  width: min(92vw, 830px) !important;
+  height: min(85vh, 497px) !important;
+  background: #000000 !important;
+  border: 1px solid #e3e3e3 !important;
+  border-radius: 2px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  position: relative !important;
+  padding: 40px 24px !important;
+  box-sizing: border-box !important;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.95) !important;
+}
+
+.modal-close-btn-figma {
+  position: absolute !important;
+  top: 14px !important;
+  right: 18px !important;
+  background: transparent !important;
+  border: none !important;
+  color: #ffffff !important;
+  font-size: 28px !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  opacity: 0.7 !important;
+  transition: opacity 0.2s ease, transform 0.2s ease !important;
+}
+
+.modal-close-btn-figma:hover {
+  opacity: 1 !important;
+  transform: scale(1.1) !important;
+}
+
+/* Keycard PVC Card Surface */
+.keycard-card-surface {
+  width: min(92%, 520px) !important;
+  aspect-ratio: 520 / 270 !important;
+  max-height: 275px !important;
+  background: #091380 !important;
+  border: 1px solid rgba(227, 227, 227, 0.45) !important;
+  border-radius: 12px !important;
+  position: relative !important;
+  overflow: hidden !important;
+  padding: clamp(20px, 3vh, 28px) clamp(24px, 3.5vw, 36px) !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+  user-select: none !important;
+}
+
+.keycard-content-left {
+  position: relative !important;
+  z-index: 2 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100% !important;
+}
+
+.keycard-title-line {
+  font-family: 'Tektur', monospace, sans-serif !important;
+  font-size: clamp(20px, 2.3vw, 28px) !important;
+  font-weight: 700 !important;
+  color: #ffffff !important;
+  letter-spacing: 0.5px !important;
+  line-height: 1.25 !important;
+}
+
+.keycard-sub-line {
+  font-family: 'Tektur', monospace, sans-serif !important;
+  font-size: clamp(20px, 2.3vw, 28px) !important;
+  font-weight: 700 !important;
+  color: #ffffff !important;
+  letter-spacing: 0.5px !important;
+  margin-top: 4px !important;
+  line-height: 1.25 !important;
+}
+
+.keycard-rfid-icon {
+  margin-top: auto !important;
+  padding-top: 14px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  color: rgba(255, 255, 255, 0.7) !important;
+}
+
+.rfid-dot {
+  font-size: 14px !important;
+  line-height: 1 !important;
+}
+
+.rfid-waves-svg {
+  width: 22px !important;
+  height: 22px !important;
+  stroke: rgba(255, 255, 255, 0.7) !important;
+}
+
+/* NASA Insignia Watermark on Right */
+.keycard-nasa-watermark {
+  position: absolute !important;
+  right: -15px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: clamp(220px, 28vw, 300px) !important;
+  height: clamp(220px, 28vw, 300px) !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+  opacity: 0.85 !important;
+}
+
+.nasa-meatball-svg {
+  width: 100% !important;
+  height: 100% !important;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5)) !important;
+}
+
+/* Action Button: Equip */
+.btn-equip-keycard-figma {
+  margin-top: clamp(24px, 3.5vh, 36px) !important;
+  width: 150px !important;
+  height: 48px !important;
+  background: #2b2b2b !important;
+  border: 1px solid #e3e3e3 !important;
+  border-radius: 2px !important;
+  color: #ffffff !important;
+  font-family: 'Tektur', monospace, sans-serif !important;
+  font-size: 20px !important;
+  font-weight: 400 !important;
+  letter-spacing: 1px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+  box-sizing: border-box !important;
+}
+
+.btn-equip-keycard-figma:hover {
+  background: #3d3d3d !important;
+  border-color: #ffffff !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 4px 14px rgba(255, 255, 255, 0.1) !important;
+}
+
+.btn-equip-keycard-figma:active {
+  transform: scale(0.96) !important;
+}
+
+.keycard-card-img-figma {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+  display: block !important;
+  border-radius: 8px !important;
+}

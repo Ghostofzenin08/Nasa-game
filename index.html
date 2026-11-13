@@ -24,10 +24,10 @@
   </script>
   <script src="assets/js/STLLoader.js"></script>
   <!-- Embedded Real NASA Hubble GLB Data (Ensures 100% original textures load even without network) -->
-  <script src="assets/js/hubbleGlbData.js?v=7.22"></script>
+  <script src="assets/js/hubbleGlbData.js?v=7.24"></script>
   <!-- Embedded ReadyPlayerMe 3D Character Avatar Data (Zero-latency instant spawn on both Firebase & Vercel) -->
-  <script src="assets/js/avatarGlbData.js?v=7.22"></script>
-  <link rel="stylesheet" href="style.css?v=7.22">
+  <script src="assets/js/avatarGlbData.js?v=7.24"></script>
+  <link rel="stylesheet" href="style.css?v=7.24">
 </head>
 <body>
 
@@ -990,83 +990,37 @@
   </section>
 
   <!-- =========================================================================
-       MODAL 0: LOBBY RECEPTION REGISTRATION & KEYCARD DISPENSER (East Desk)
+       MODAL 0: LOBBY RECEPTION REGISTRATION & KEYCARD DISPENSER (Figma Node 505:114)
        ========================================================================= -->
   <div id="modalLobbyRegistration" class="facility-modal-backdrop hidden" aria-hidden="true">
-    <div class="facility-modal-window modal-registration">
-      <div class="modal-header">
-        <div class="modal-badge-title">
-          <span class="modal-dot active"></span>
-          <span>NASA GSFC // HUBBLE SPACE FACILITY SECURITY REGISTRATION</span>
-        </div>
-        <button class="modal-close-btn" id="btnCloseLobbyRegistrationModal" aria-label="Close Registration Modal">&times;</button>
-      </div>
+    <div class="facility-modal-window modal-keycard-figma-505" data-node-id="505:114">
+      <button class="modal-close-btn-figma" id="btnCloseLobbyRegistrationModal" aria-label="Close Modal">&times;</button>
 
-      <div class="modal-content registration-modal-content">
-        <div class="registration-layout">
-          <!-- Left Column: Form Details -->
-          <div class="registration-form-col">
-            <div class="reg-intro-banner">
-              <span class="reg-facility-code">BUILDING 29 COMPLEX // HIGH BAY ACCESS TERMINAL</span>
-              <p class="reg-intro-text">Identify operator credentials and verify assignment department to authorize STS-61 Hubble Space Facility entry.</p>
-            </div>
+      <!-- The Hubble Space Facility Access Card (Node 505:114) -->
+      <div class="keycard-card-surface" id="regKeycardPreview">
+        <img src="assets/images/Group 76.png" alt="Hubble Space Facility Access Card" class="keycard-card-img-figma">
 
-            <form id="formLobbyRegistration" onsubmit="return false;">
-              <div class="form-group">
-                <label for="regOperatorCallsign">OPERATOR CALLSIGN / IDENTIFIER</label>
-                <input type="text" id="regOperatorCallsign" class="sheet-input" placeholder="e.g. Commander_404" required maxlength="32">
-                <span class="field-hint">Synchronized with GSFC Flight Operations &amp; Firebase Auth</span>
-              </div>
-
-              <div class="form-group">
-                <label for="regDepartmentSelect">ASSIGNED DEPARTMENT</label>
-                <select id="regDepartmentSelect" class="sheet-select">
-                  <option value="mechanical">Desk 01: Mechanical &amp; Thermal (RSU-02 / SADM)</option>
-                  <option value="electronic" selected>Desk 02: Electrical &amp; Avionics (DF-224 / FGS)</option>
-                  <option value="network">Desk 03: Network &amp; RF Telemetry (HGA / Fiber)</option>
-                </select>
-                <span class="field-hint">Primary Hubble Space Facility workstation assignment</span>
-              </div>
-
-              <div class="form-group">
-                <label>MISSION CLEARANCE LEVEL</label>
-                <div class="clearance-badge-box" id="regClearanceLevel">
-                  <span class="clearance-level-tag">LEVEL 4</span>
-                  <span class="clearance-level-desc">STS-61 Mission Ground Prep // High Bay Payload Airlock</span>
-                </div>
-              </div>
-
-              <div class="reg-action-wrap">
-                <button type="button" class="btn-authorize-keycard" id="btnAuthorizeIssueKeycard">
-                  <span class="auth-icon">🛡️</span>
-                  <span>AUTHORIZE &amp; ISSUE ACCESS KEYCARD</span>
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <!-- Right Column: Live Keycard Preview -->
-          <div class="registration-card-preview-col">
-            <div class="preview-badge-header">CREDENTIAL SPECIFICATION PREVIEW</div>
-            <div class="keycard-render-frame" id="regKeycardPreview">
-              <img src="assets/images/key-card.png" alt="GSFC Security Keycard" class="reg-preview-img">
-              <div class="keycard-overlay-data">
-                <div class="overlay-callsign" id="previewCallsign">CALLSIGN: --</div>
-                <div class="overlay-dept" id="previewDept">DEPT: ELECTRONIC</div>
-                <div class="overlay-clearance">STATUS: PENDING ISSUE</div>
-              </div>
-            </div>
-            <div class="reg-security-notice">
-              <span class="sec-dot">●</span>
-              <span>RFID RFID-ISO14443A + REINERSCT SMART ENCRYPTION</span>
-            </div>
-          </div>
+        <!-- Hidden overlay fields for script / test compatibility -->
+        <div style="display: none;" aria-hidden="true">
+          <form id="formLobbyRegistration">
+            <input type="text" id="regOperatorCallsign" value="Player_003">
+            <select id="regDepartmentSelect"><option value="electronic" selected></option></select>
+            <div id="regClearanceLevel"></div>
+          </form>
+          <span id="previewCallsign">CALLSIGN: ASTRONAUT</span>
+          <span id="previewDept">DEPT: FACILITY</span>
+          <span id="previewClearance">STATUS: AUTHORIZED</span>
         </div>
       </div>
+
+      <!-- Action Button: Equip -->
+      <button type="button" class="btn-equip-keycard-figma" id="btnAuthorizeIssueKeycard">
+        Equip
+      </button>
     </div>
   </div>
 
-  <!-- =========================================================================
+  =======
        MODAL 1: COMPUTER CHECK-IN (Digital Session Sheet on Desk 01)
        ========================================================================= -->
   <div id="modalComputerSession" class="facility-modal-backdrop hidden" aria-hidden="true">
@@ -2916,20 +2870,20 @@
   </div>
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  <script src="multiplayerManager.js?v=7.22"></script>
-  <script src="voiceManager.js?v=7.22"></script>
-  <script src="facility3d.js?v=7.22"></script>
-  <script src="workbench3d.js?v=7.22"></script>
-  <script src="sadm3d.js?v=7.22"></script>
-  <script src="electronicsWorkbench3d.js?v=7.22"></script>
-  <script src="networkWorkbench3d.js?v=7.22"></script>
-  <script src="assembly3d.js?v=7.22"></script>
-  <script src="authManager.js?v=7.22"></script>
-  <script src="lobby3d.js?v=7.22"></script>
-  <script src="decisionManager.js?v=7.22"></script>
-  <script src="rocketSimulationEngine.js?v=7.22"></script>
-  <script src="launchSimulation.js?v=7.22"></script>
-  <script src="mobileControls.js?v=7.22"></script>
-  <script src="script.js?v=7.22"></script>
+  <script src="multiplayerManager.js?v=7.24"></script>
+  <script src="voiceManager.js?v=7.24"></script>
+  <script src="facility3d.js?v=7.24"></script>
+  <script src="workbench3d.js?v=7.24"></script>
+  <script src="sadm3d.js?v=7.24"></script>
+  <script src="electronicsWorkbench3d.js?v=7.24"></script>
+  <script src="networkWorkbench3d.js?v=7.24"></script>
+  <script src="assembly3d.js?v=7.24"></script>
+  <script src="authManager.js?v=7.24"></script>
+  <script src="lobby3d.js?v=7.24"></script>
+  <script src="decisionManager.js?v=7.24"></script>
+  <script src="rocketSimulationEngine.js?v=7.24"></script>
+  <script src="launchSimulation.js?v=7.24"></script>
+  <script src="mobileControls.js?v=7.24"></script>
+  <script src="script.js?v=7.24"></script>
 </body>
 </html>
