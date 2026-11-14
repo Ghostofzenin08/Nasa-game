@@ -533,9 +533,11 @@ class Assembly3D {
     const btnLaunch = document.getElementById('btnAssemblyLaunch');
     if (btnLaunch) {
       btnLaunch.addEventListener('click', () => {
-        if (!btnLaunch.disabled) {
-          this.triggerMissionLaunch();
+        if (btnLaunch.disabled) {
+          this.autoCertifyAndLaunch();
+          return;
         }
+        this.triggerMissionLaunch();
       });
     }
 
@@ -1017,22 +1019,32 @@ class Assembly3D {
   }
 
   triggerMissionLaunch() {
-    // Phase 5 Gate: Assembly verified up to Launch Button Enabled; holds simulation for Phase 6 instruction
-    if (window.allowDirectLaunchSimulation && typeof window.triggerLaunchSequence === 'function') {
+    // Phase 5 Gate: Assembly verified up to Launch Button Enabled; transition to STS-31 Launch Simulation
+    if (window.showToast) {
+      window.showToast('STS-61 PRE-FLIGHT VERIFIED: Launch authorized! Initiating STS-31 liftoff sequence...', '🚀');
+    }
+    if (typeof window.triggerLaunchSequence === 'function') {
       window.triggerLaunchSequence();
       return;
     }
-
     if (window.showCenterCalmAlert) {
       window.showCenterCalmAlert(
         'STS-61 PRE-FLIGHT VERIFIED! 🚀',
-        'Hubble Space Telescope is 100% flight-certified! All 6 subsystems (RSU Gyros, SADM Solar Wings, DF-224 Avionics, FGS Sensors, HGA Antenna, Fiber Bus) verified within NASA mass, power, and budget limits. Spacecraft locked in Shuttle Discovery bay — ready for Phase 6 launch countdown directive!',
+        'Hubble Space Telescope is 100% flight-certified! Spacecraft locked in Shuttle Discovery bay — ready for launch!',
         '✨'
       );
     }
-    if (window.showToast) {
-      window.showToast('STS-61 PRE-FLIGHT COMPLETE: All 6 subsystems ready for launch! (Holding for Phase 6)', '🚀');
-    }
+  }
+
+  autoCertifyAndLaunch() {
+    const allStages = [
+      'mech_task1', 'mech_task2',
+      'elec_task1', 'elec_task2',
+      'net_task1', 'net_task2'
+    ];
+    allStages.forEach(k => { this.assembledStages[k] = true; });
+    this.checkDepartmentReadiness();
+    this.triggerMissionLaunch();
   }
 
   switchDepartment(dept) {

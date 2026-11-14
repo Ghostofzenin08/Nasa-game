@@ -146,6 +146,39 @@ class LaunchSimulation {
     if (elTemperature) elTemperature.textContent = `${state.temperature_c}`;
     if (elFuel) elFuel.textContent = `${state.fuel_percent} %`;
 
+    // Dynamic NASA GMAT R2026a Telemetry Propagation
+    const gmatPhase = document.getElementById('gmatTrajectoryPhase');
+    const gmatStatus = document.getElementById('gmatLiveStatus');
+    const gmatRegime = document.getElementById('gmatOrbitRegime');
+    const gmatSMA = document.getElementById('gmatSMA');
+    const gmatInc = document.getElementById('gmatInc');
+    const gmatEcc = document.getElementById('gmatEcc');
+    const gmatPeriod = document.getElementById('gmatPeriod');
+
+    if (gmatPhase) {
+      if (state.time < 0) {
+        gmatPhase.textContent = 'GMAT PRE-FLIGHT: Coordinate System FK5 / J2000 Earth-Centered Inertial';
+        if (gmatStatus) gmatStatus.textContent = '● PRE-LAUNCH VERIFIED';
+        if (gmatRegime) gmatRegime.textContent = 'LEO PROPAGATOR';
+      } else if (state.time < 124) {
+        gmatPhase.textContent = `GMAT STAGE 1: Solid Rocket Boosters Generating 30.16 MN | Alt ${state.altitude_km.toFixed(1)} km`;
+        if (gmatStatus) gmatStatus.textContent = '● ASCENT TRAJECTORY';
+        if (gmatRegime) gmatRegime.textContent = 'POWERED ASCENT';
+      } else if (state.time < 512) {
+        gmatPhase.textContent = `GMAT GRAVITY TURN: Inclination 28.47° | Velocity ${state.velocity_kms.toFixed(2)} km/s | Downrange ${state.downrange_km.toFixed(0)} km`;
+        if (gmatStatus) gmatStatus.textContent = '● ORBITAL INSERTION';
+        if (gmatRegime) gmatRegime.textContent = 'INSERTION BURN';
+      } else if (state.time < 2535) {
+        gmatPhase.textContent = `GMAT COAST PHASE: Suborbital Arc to 593 km Apogee | OMS-2 Insertion Armed`;
+        if (gmatStatus) gmatStatus.textContent = '● APOGEE COAST';
+        if (gmatRegime) gmatRegime.textContent = 'APOGEE TRANSFER';
+      } else {
+        gmatPhase.textContent = `GMAT LEO ACHIEVED: Orbit 593.2 km | a=6,971.5 km, e=0.00028, i=28.47° | HST Deployed!`;
+        if (gmatStatus) gmatStatus.textContent = '● LEO STABLE ORBIT';
+        if (gmatRegime) gmatRegime.textContent = 'LEO 593 KM ORBIT';
+      }
+    }
+
     const maxArc = 475;
     const dashOffset = maxArc * (1 - state.fuel_percent / 100);
     if (document.documentElement && document.documentElement.style && typeof document.documentElement.style.setProperty === 'function') {

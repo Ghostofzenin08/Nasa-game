@@ -6497,33 +6497,44 @@ html, body {
   right: 32px;
   top: 50%;
   transform: translateY(-50%);
-  width: 140px;
-  height: 38px;
-  background: #d9d9d9;
+  width: 170px;
+  height: 40px;
+  background: #38bdf8;
   color: #010006;
   font-family: 'Tektur', sans-serif;
-  font-size: 18px;
-  font-weight: 700;
-  border: none;
+  font-size: 14px;
+  font-weight: 800;
+  border: 1px solid #38bdf8;
   border-radius: 8px;
-  cursor: not-allowed;
-  opacity: 0.25;
-  transition: all 0.3s ease;
-  letter-spacing: 0.5px;
+  cursor: pointer;
+  opacity: 0.88;
+  transition: all 0.25s ease;
+  letter-spacing: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.assembly-figma-launch-btn:hover {
+  opacity: 1;
+  background: #7dd3fc;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.6);
+  transform: translateY(-50%) scale(1.03);
 }
 
 .assembly-figma-launch-btn.ready {
   opacity: 1;
   background: #22c55e;
+  border-color: #22c55e;
   color: #010006;
   cursor: pointer;
-  box-shadow: 0 0 20px rgba(34, 197, 94, 0.6);
+  box-shadow: 0 0 24px rgba(34, 197, 94, 0.7);
   animation: pulseFigmaLaunch 2s infinite ease-in-out;
 }
 
 .assembly-figma-launch-btn.ready:hover {
   background: #4ade80;
-  transform: translateY(-50%) scale(1.04);
+  transform: translateY(-50%) scale(1.05);
 }
 
 @keyframes pulseFigmaLaunch {
@@ -9775,15 +9786,31 @@ html, body {
 
 /* Debriefing Audit Section in #endingScreen */
 .ending-audit-box {
-  background: rgba(9, 14, 23, 0.88);
+  background: rgba(9, 14, 23, 0.92);
   border: 1px solid rgba(56, 189, 248, 0.45);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.8), inset 0 0 20px rgba(56, 189, 248, 0.08);
-  border-radius: 8px;
-  padding: 18px 22px;
-  margin-top: 14px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.85), inset 0 0 25px rgba(56, 189, 248, 0.1);
+  border-radius: 12px;
+  padding: 20px 24px;
+  margin-top: 16px;
   text-align: left;
-  max-height: 260px;
+  max-height: 480px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #38bdf8 rgba(15, 23, 42, 0.6);
+}
+
+.ending-audit-box::-webkit-scrollbar {
+  width: 6px;
+}
+
+.ending-audit-box::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.6);
+  border-radius: 3px;
+}
+
+.ending-audit-box::-webkit-scrollbar-thumb {
+  background: #38bdf8;
+  border-radius: 3px;
 }
 
 .audit-box-header {
@@ -9879,6 +9906,234 @@ html, body {
   color: #94a3b8;
   line-height: 1.45;
   margin: 0;
+}
+
+/* ==========================================================================
+   NASA GMAT R2026a SIMULATION TELEMETRY CARD & ORBITAL INSERTION HUD
+   ========================================================================== */
+.gmat-telemetry-card {
+  position: absolute;
+  left: 32px;
+  bottom: 28px;
+  width: clamp(280px, 24vw, 360px);
+  background: rgba(3, 7, 18, 0.88);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75), inset 0 0 20px rgba(56, 189, 248, 0.08);
+  border-radius: 12px;
+  padding: 14px 18px;
+  z-index: 10;
+  pointer-events: none;
+  font-family: var(--font-family-base, sans-serif);
+}
+
+.gmat-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.gmat-badge-cluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gmat-logo-badge {
+  font-family: 'Tektur', monospace;
+  font-size: 10px;
+  font-weight: 800;
+  background: #0284c7;
+  color: #ffffff;
+  padding: 2px 7px;
+  border-radius: 4px;
+  letter-spacing: 1px;
+}
+
+.gmat-regime-pill {
+  font-family: 'Tektur', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  background: rgba(56, 189, 248, 0.15);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.gmat-live-status {
+  font-family: 'Tektur', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: #10b981;
+  letter-spacing: 0.5px;
+}
+
+.gmat-card-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 1.5px;
+  margin-bottom: 8px;
+}
+
+.gmat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+  margin-bottom: 10px;
+}
+
+.gmat-stat-lbl {
+  display: block;
+  font-family: 'Tektur', monospace;
+  font-size: 9px;
+  color: #94a3b8;
+  letter-spacing: 0.5px;
+}
+
+.gmat-stat-val {
+  font-family: 'Tektur', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #38bdf8;
+}
+
+.gmat-phase-banner {
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-family: 'Tektur', monospace;
+  font-size: 10px;
+  color: #f1f5f9;
+  line-height: 1.35;
+}
+
+/* ==========================================================================
+   NASA HISTORICAL MISSION MATCHER & GMAT FLIGHT CERTIFICATE (ENDING SCREEN)
+   ========================================================================== */
+.ending-mission-matcher-card {
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin-top: 14px;
+  text-align: left;
+}
+
+.matcher-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.matcher-tag {
+  font-family: 'Tektur', monospace;
+  font-size: 10px;
+  font-weight: 800;
+  color: #38bdf8;
+  letter-spacing: 1px;
+}
+
+.matcher-pct-badge {
+  font-family: 'Tektur', monospace;
+  font-size: 10px;
+  font-weight: 800;
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid #10b981;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.matcher-mission-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 4px 0;
+  letter-spacing: 0.5px;
+}
+
+.matcher-desc {
+  font-size: 12px;
+  color: #cbd5e1;
+  line-height: 1.45;
+  margin: 0 0 10px 0;
+}
+
+.matcher-specs-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.spec-pill {
+  font-family: 'Tektur', monospace;
+  font-size: 10px;
+  background: rgba(2, 6, 23, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 4px 10px;
+  border-radius: 4px;
+  color: #94a3b8;
+}
+
+.spec-pill strong {
+  color: #38bdf8;
+}
+
+.ending-gmat-certificate {
+  background: rgba(6, 78, 59, 0.28);
+  border: 1px solid rgba(16, 185, 129, 0.6);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+  border-radius: 8px;
+  padding: 12px 18px;
+  margin-top: 12px;
+  text-align: left;
+}
+
+.cert-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.cert-seal {
+  font-family: 'Tektur', monospace;
+  font-size: 11px;
+  font-weight: 800;
+  color: #10b981;
+  letter-spacing: 1px;
+}
+
+.cert-epoch {
+  font-family: 'Tektur', monospace;
+  font-size: 10px;
+  color: #6ee7b7;
+}
+
+.cert-text {
+  font-size: 11px;
+  color: #d1fae5;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.btn-ending-cta.highlight {
+  background: #22c55e;
+  color: #010006;
+  border: 1px solid #22c55e;
+  font-weight: 800;
+}
+
+.btn-ending-cta.highlight:hover {
+  background: #4ade80;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(34, 197, 94, 0.4);
 }
 
 

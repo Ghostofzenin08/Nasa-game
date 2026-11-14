@@ -7575,13 +7575,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  const btnEndingReplay = document.getElementById('btnEndingReplay');
-  if (btnEndingReplay) {
-    btnEndingReplay.addEventListener('click', () => {
-      playClick();
-      triggerLaunchSequence();
-    });
-  }
+  ['btnEndingReplay', 'btnEndingReplayBottom'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) {
+      btn.addEventListener('click', () => {
+        playClick();
+        triggerLaunchSequence();
+      });
+    }
+  });
 
   ['btnEndingMenu', 'btnEndingBackToMenu'].forEach(id => {
     const btn = document.getElementById(id);

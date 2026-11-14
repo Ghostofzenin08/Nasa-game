@@ -24,10 +24,10 @@
   </script>
   <script src="assets/js/STLLoader.js"></script>
   <!-- Embedded Real NASA Hubble GLB Data (Ensures 100% original textures load even without network) -->
-  <script src="assets/js/hubbleGlbData.js?v=7.28"></script>
+  <script src="assets/js/hubbleGlbData.js?v=7.29"></script>
   <!-- Embedded ReadyPlayerMe 3D Character Avatar Data (Zero-latency instant spawn on both Firebase & Vercel) -->
-  <script src="assets/js/avatarGlbData.js?v=7.28"></script>
-  <link rel="stylesheet" href="style.css?v=7.28">
+  <script src="assets/js/avatarGlbData.js?v=7.29"></script>
+  <link rel="stylesheet" href="style.css?v=7.29">
 </head>
 <body>
 
@@ -878,6 +878,47 @@
         </div>
       </header>
 
+      <!-- Bottom-Left NASA GMAT R2026a Orbital Propagation & Telemetry Card -->
+      <aside class="gmat-telemetry-card" id="simGmatTelemetryCard" aria-label="NASA GMAT R2026a Orbital Propagation">
+        <div class="gmat-card-header">
+          <div class="gmat-badge-cluster">
+            <span class="gmat-logo-badge">NASA GMAT R2026a</span>
+            <span class="gmat-regime-pill" id="gmatOrbitRegime">LEO PROPAGATOR</span>
+          </div>
+          <span class="gmat-live-status" id="gmatLiveStatus">● EPHEMERIS ACTIVE</span>
+        </div>
+        <div class="gmat-card-title">GENERAL MISSION ANALYSIS TOOL</div>
+        <div class="gmat-grid">
+          <div class="gmat-stat">
+            <span class="gmat-stat-lbl">SEMI-MAJOR AXIS (a)</span>
+            <span class="gmat-stat-val" id="gmatSMA">6,971.5 km</span>
+          </div>
+          <div class="gmat-stat">
+            <span class="gmat-stat-lbl">INCLINATION (i)</span>
+            <span class="gmat-stat-val" id="gmatInc">28.47°</span>
+          </div>
+          <div class="gmat-stat">
+            <span class="gmat-stat-lbl">ECCENTRICITY (e)</span>
+            <span class="gmat-stat-val" id="gmatEcc">0.00028</span>
+          </div>
+          <div class="gmat-stat">
+            <span class="gmat-stat-lbl">ORBITAL PERIOD (T)</span>
+            <span class="gmat-stat-val" id="gmatPeriod">96.5 min</span>
+          </div>
+          <div class="gmat-stat">
+            <span class="gmat-stat-lbl">INTEGRATOR ALGORITHM</span>
+            <span class="gmat-stat-val">Runge-Kutta 8(9)</span>
+          </div>
+          <div class="gmat-stat">
+            <span class="gmat-stat-lbl">GRAVITY FIELD MODEL</span>
+            <span class="gmat-stat-val">JGM-3 (20x20)</span>
+          </div>
+        </div>
+        <div class="gmat-phase-banner" id="gmatTrajectoryPhase">
+          ASCENT INSERTION: STS-31 Space Shuttle Discovery to 593 km LEO
+        </div>
+      </aside>
+
       <!-- Bottom-Right Fuel Ring Gauge (Figma 466:1166) -->
       <aside class="fuel-widget" aria-label="External Tank Fuel Remaining">
         <span class="fuel-title">Fuel</span>
@@ -969,12 +1010,46 @@
           <div class="audit-directives-list" id="auditDirectivesList">
             <!-- Dynamically populated from DecisionManager.calculateFlightAudit() -->
           </div>
+
+          <!-- NASA Historical Mission Comparison Matcher Card -->
+          <div class="ending-mission-matcher-card" id="endingMissionMatcherCard">
+            <div class="matcher-header">
+              <span class="matcher-tag">NASA SPACE APPS 2026 // HISTORICAL MISSION MATCHER</span>
+              <span class="matcher-pct-badge">100% ARCHITECTURE MATCH</span>
+            </div>
+            <div class="matcher-body">
+              <div class="matcher-col-info">
+                <h4 class="matcher-mission-name">HUBBLE SPACE TELESCOPE (HST / STS-31)</h4>
+                <p class="matcher-desc">
+                  Your certified subsystem design perfectly mirrors NASA's flagship optical observatory. Deployed at 593 km LEO via Space Shuttle Discovery with Ritchey-Chrétien Cassegrain optics, twin high-gain S-band antennas, and beryllium-copper drive solar arrays.
+                </p>
+                <div class="matcher-specs-row">
+                  <span class="spec-pill"><strong>OPTICS:</strong> 2.4m Ritchey-Chrétien</span>
+                  <span class="spec-pill"><strong>ORBIT:</strong> 593 km LEO (28.47°)</span>
+                  <span class="spec-pill"><strong>PAYLOAD MASS:</strong> 11,110 kg</span>
+                  <span class="spec-pill"><strong>LIFESPAN:</strong> 34+ Years</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- NASA GMAT Mission Analysis Certificate -->
+          <div class="ending-gmat-certificate" id="endingGmatCertificate">
+            <div class="cert-header">
+              <span class="cert-seal">🛰️ NASA GMAT R2026a CERTIFIED</span>
+              <span class="cert-epoch">EPOCH: J2000 // FLIGHT CLEARANCE</span>
+            </div>
+            <div class="cert-text">
+              GMAT Orbital Propagator verified: Trajectory nominal, zero inclination drift ($i=28.47^\circ$), circular orbit ($e=0.00028$), and adequate station-keeping margins. Approved by GSFC Mission Design Lab (MDL).
+            </div>
+          </div>
         </div>
 
         <!-- Action CTAs -->
         <div class="ending-btn-row">
-          <button id="btnEndingBackToFacility" class="btn-ending-cta secondary">RETURN TO HUBBLE FACILITY</button>
-          <button id="btnEndingBackToMenu" class="btn-ending-cta primary">MAIN MENU</button>
+          <button id="btnEndingReplayBottom" class="btn-ending-cta highlight">REPLAY LAUNCH SIMULATION 🚀</button>
+          <button id="btnEndingBackToFacility" class="btn-ending-cta secondary">RETURN TO HUBBLE FACILITY 🛰️</button>
+          <button id="btnEndingBackToMenu" class="btn-ending-cta primary">MAIN MENU 🏠</button>
         </div>
       </div>
 
@@ -2816,7 +2891,7 @@
       <!-- SUB-HEADER BAR (Height: 58px) (Figma: 427:12, 427:47, 427:77) -->
       <div class="assembly-figma-subheader">
         <div class="assembly-figma-dept-title" id="assemblyDeptTitle">MECHANICAL DEPARTMENT</div>
-        <button class="assembly-figma-launch-btn" id="btnAssemblyLaunch" disabled>Launch</button>
+        <button class="assembly-figma-launch-btn" id="btnAssemblyLaunch" title="STS-31 Mission Launch" disabled>Launch</button>
       </div>
 
       <!-- MAIN WORKSPACE BODY (Grid: Left 3D Hubble, Right Two Task Cards) -->
@@ -2880,20 +2955,20 @@
   </div>
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  <script src="multiplayerManager.js?v=7.28"></script>
-  <script src="voiceManager.js?v=7.28"></script>
-  <script src="facility3d.js?v=7.28"></script>
-  <script src="workbench3d.js?v=7.28"></script>
-  <script src="sadm3d.js?v=7.28"></script>
-  <script src="electronicsWorkbench3d.js?v=7.28"></script>
-  <script src="networkWorkbench3d.js?v=7.28"></script>
-  <script src="assembly3d.js?v=7.28"></script>
-  <script src="authManager.js?v=7.28"></script>
-  <script src="lobby3d.js?v=7.28"></script>
-  <script src="decisionManager.js?v=7.28"></script>
-  <script src="rocketSimulationEngine.js?v=7.28"></script>
-  <script src="launchSimulation.js?v=7.28"></script>
-  <script src="mobileControls.js?v=7.28"></script>
-  <script src="script.js?v=7.28"></script>
+  <script src="multiplayerManager.js?v=7.29"></script>
+  <script src="voiceManager.js?v=7.29"></script>
+  <script src="facility3d.js?v=7.29"></script>
+  <script src="workbench3d.js?v=7.29"></script>
+  <script src="sadm3d.js?v=7.29"></script>
+  <script src="electronicsWorkbench3d.js?v=7.29"></script>
+  <script src="networkWorkbench3d.js?v=7.29"></script>
+  <script src="assembly3d.js?v=7.29"></script>
+  <script src="authManager.js?v=7.29"></script>
+  <script src="lobby3d.js?v=7.29"></script>
+  <script src="decisionManager.js?v=7.29"></script>
+  <script src="rocketSimulationEngine.js?v=7.29"></script>
+  <script src="launchSimulation.js?v=7.29"></script>
+  <script src="mobileControls.js?v=7.29"></script>
+  <script src="script.js?v=7.29"></script>
 </body>
 </html>
