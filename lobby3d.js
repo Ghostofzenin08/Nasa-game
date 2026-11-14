@@ -1484,16 +1484,33 @@ class LobbyFPSRoom {
         const horizDist = this.cameraDistance * Math.cos(pitchClamped);
         const vertDist = this.cameraDistance * Math.sin(pitchClamped);
 
-        let camX = this.player.pos.x + Math.sin(this.player.yaw) * horizDist;
-        let camZ = this.player.pos.z + Math.cos(this.player.yaw) * horizDist;
-        let camY = Math.max(0.45, this.cameraHeightOffset - vertDist);
+        const idealCamOffsetX = Math.sin(this.player.yaw) * horizDist;
+        const idealCamOffsetZ = Math.cos(this.player.yaw) * horizDist;
 
-        // Clamp camera position inside room boundaries (X in [-5.5, 5.5], Z in [7.4, 16.6])
-        camX = Math.max(-5.5, Math.min(5.5, camX));
-        camZ = Math.max(7.4, Math.min(16.6, camZ));
+        // Smooth camera ray collision zoom against room bounds [-5.5, 5.5] and [7.4, 16.6]
+        let t = 1.0;
+        if (idealCamOffsetX > 0.001) {
+          t = Math.min(t, (5.5 - this.player.pos.x) / idealCamOffsetX);
+        } else if (idealCamOffsetX < -0.001) {
+          t = Math.min(t, (-5.5 - this.player.pos.x) / idealCamOffsetX);
+        }
+        if (idealCamOffsetZ > 0.001) {
+          t = Math.min(t, (16.6 - this.player.pos.z) / idealCamOffsetZ);
+        } else if (idealCamOffsetZ < -0.001) {
+          t = Math.min(t, (7.4 - this.player.pos.z) / idealCamOffsetZ);
+        }
+        const minCamDist = 0.6;
+        t = Math.max(minCamDist / Math.max(0.1, horizDist), Math.min(1.0, t));
+
+        const camX = this.player.pos.x + idealCamOffsetX * t;
+        const camZ = this.player.pos.z + idealCamOffsetZ * t;
+        const camY = Math.max(0.45, this.cameraHeightOffset - vertDist * t);
 
         this.camera.position.set(camX, camY, camZ);
-        this.camera.lookAt(this.player.pos.x, 1.45, this.player.pos.z);
+        // Look forward in player orientation, keeping focus forward without flipping into back walls
+        const fwdX = -Math.sin(this.player.yaw);
+        const fwdZ = -Math.cos(this.player.yaw);
+        this.camera.lookAt(this.player.pos.x + fwdX * 4.0, 1.45, this.player.pos.z + fwdZ * 4.0);
         if (this.localAvatar) this.localAvatar.visible = true;
       } else {
         this.camera.position.set(this.player.pos.x, this.player.height, this.player.pos.z);

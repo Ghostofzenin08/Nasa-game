@@ -517,6 +517,17 @@ document.addEventListener('DOMContentLoaded', () => {
           document.activeElement.blur();
         }
         if (!gameState.hasEnteredFacility) {
+          // Clean up any stale cleanroom facility room instance before mounting Lobby
+          if (facilityRoomInstance) {
+            try { facilityRoomInstance.destroy(); } catch (e) {}
+            facilityRoomInstance = null;
+            window.facilityRoomInstance = null;
+          }
+          const container = document.getElementById('facility3dCanvasContainer');
+          if (container && !window.lobbyRoomInstance) {
+            container.innerHTML = '';
+          }
+
           // --- Phase 3: Player Spawns in Lobby Area First ---
           const LobbyClass = window.LobbyFPSRoom || (typeof LobbyFPSRoom !== 'undefined' ? LobbyFPSRoom : null);
           const isMpLobby = !!(gameState.isMultiplayer || (window.multiplayerManager && window.multiplayerManager.isInRoom));
@@ -2551,7 +2562,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (facilityRoomInstance) {
       if (facilityRoomInstance.player) {
         facilityRoomInstance.player.pos.x = 4.5;
-        facilityRoomInstance.player.pos.z = 6.8;
+        facilityRoomInstance.player.pos.z = 4.8;
         facilityRoomInstance.player.yaw = 0;
       }
       facilityRoomInstance.start();
@@ -5852,6 +5863,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const taskEl = document.getElementById('hudCenterTaskText');
     if (!taskEl) return;
 
+    // In Reception Lobby: show lobby orientation tasks before entering cleanroom
+    if (!gameState.hasEnteredFacility) {
+      if (typeof isLobbyWaitingBlocked === 'function' && isLobbyWaitingBlocked()) {
+        taskEl.textContent = '[LOBBY] Awaiting Crew Arrival at Reception Desk';
+      } else if (!gameState.hasKeycard) {
+        taskEl.textContent = '[LOBBY] Approach Registration Desk to Claim Role & Keycard';
+      } else {
+        taskEl.textContent = '[LOBBY] All Crew Ready — Proceed through North Gateway to Cleanroom Air Shower';
+      }
+      return;
+    }
+
     let activeText = 'Take Control of Hubble Space Facility';
     const dept = gameState.activeDept || 'electronic';
 
@@ -6884,21 +6907,26 @@ document.addEventListener('DOMContentLoaded', () => {
         try { window.lobbyRoomInstance.destroy(); } catch (e) {}
         window.lobbyRoomInstance = null;
       }
+      if (facilityRoomInstance) {
+        try { facilityRoomInstance.destroy(); } catch (e) {}
+        facilityRoomInstance = null;
+        window.facilityRoomInstance = null;
+      }
+      const container = document.getElementById('facility3dCanvasContainer');
+      if (container) container.innerHTML = '';
 
       showScreen('facility');
-      const FacClass = window.FacilityFPSRoom || (typeof FacilityFPSRoom !== 'undefined' ? FacilityFPSRoom : null);
-      if (!facilityRoomInstance && FacClass) {
-        facilityRoomInstance = new FacClass('facility3dCanvasContainer');
-        window.facilityRoomInstance = facilityRoomInstance;
-      }
-      if (facilityRoomInstance) {
-        if (typeof facilityRoomInstance.clearRemotePlayers === 'function') {
-          facilityRoomInstance.clearRemotePlayers();
+      const activeRoom = window.lobbyRoomInstance || facilityRoomInstance;
+      if (activeRoom) {
+        if (typeof activeRoom.clearRemotePlayers === 'function') {
+          activeRoom.clearRemotePlayers();
         }
         if (room.players) {
           room.players.forEach((p) => {
             if (p.socketId !== window.multiplayerManager.socket?.id) {
-              facilityRoomInstance.addRemotePlayer(p.socketId, p);
+              if (typeof activeRoom.addRemotePlayer === 'function') {
+                activeRoom.addRemotePlayer(p.socketId, p);
+              }
             }
           });
         }
@@ -6970,21 +6998,26 @@ document.addEventListener('DOMContentLoaded', () => {
         try { window.lobbyRoomInstance.destroy(); } catch (e) {}
         window.lobbyRoomInstance = null;
       }
+      if (facilityRoomInstance) {
+        try { facilityRoomInstance.destroy(); } catch (e) {}
+        facilityRoomInstance = null;
+        window.facilityRoomInstance = null;
+      }
+      const container = document.getElementById('facility3dCanvasContainer');
+      if (container) container.innerHTML = '';
 
       showScreen('facility');
-      const FacClass = window.FacilityFPSRoom || (typeof FacilityFPSRoom !== 'undefined' ? FacilityFPSRoom : null);
-      if (!facilityRoomInstance && FacClass) {
-        facilityRoomInstance = new FacClass('facility3dCanvasContainer');
-        window.facilityRoomInstance = facilityRoomInstance;
-      }
-      if (facilityRoomInstance) {
-        if (typeof facilityRoomInstance.clearRemotePlayers === 'function') {
-          facilityRoomInstance.clearRemotePlayers();
+      const activeRoom = window.lobbyRoomInstance || facilityRoomInstance;
+      if (activeRoom) {
+        if (typeof activeRoom.clearRemotePlayers === 'function') {
+          activeRoom.clearRemotePlayers();
         }
         if (room.players) {
           room.players.forEach((p) => {
             if (p.socketId !== window.multiplayerManager.socket?.id) {
-              facilityRoomInstance.addRemotePlayer(p.socketId, p);
+              if (typeof activeRoom.addRemotePlayer === 'function') {
+                activeRoom.addRemotePlayer(p.socketId, p);
+              }
             }
           });
         }
