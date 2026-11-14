@@ -9,6 +9,8 @@ Horizon-X is an interactive, multi-role 3D engineering simulation and educationa
 ## Documentation
 All technical specifications, phase instructions, engineering standards, and reference PDFs are organized in the `docs/` directory:
 - Master Index: `docs/README.md`
+- Official NASA Resources: `docs/Resorses.md`
+- Implemented Resources & Verification: `docs/Implemented_Resorses.md`
 - NASA Resources and Citations: `docs/NASA_RESOURCES.md`
 - System Specifications: `docs/nasa_space_design_game.pdf`
 - Technical References: `docs/nasa_resources.pdf`

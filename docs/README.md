@@ -19,6 +19,8 @@ Horizon-X is a multi-department 3D aerospace engineering simulation and educatio
 - `docs/phases/Phase_05_Telescope_Targets_Instructions.md`: Phase 05 Space Mission Targets (HST, JWST, Chandra), Cleanroom GSE Platform overhaul, and Educational Complexity Modes.
 
 ### 2.3 Technical References
+- `docs/Resorses.md`: Complete specification of official NASA Space Apps Challenge reference materials, tools, datasets, and frameworks.
+- `docs/Implemented_Resorses.md`: Concrete implementation evidence and source code mapping for every NASA resource in Horizon-X.
 - `docs/NASA_RESOURCES.md`: Official NASA data sources, tools, and technical citations:
   - NASA GMAT R2026a (General Mission Analysis Tool)
   - NASA Systems Engineering Handbook (NASA SP-2016-6105 Rev 2)
