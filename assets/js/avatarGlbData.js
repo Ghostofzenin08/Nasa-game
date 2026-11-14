@@ -116,6 +116,13 @@ window.AvatarSystem = {
   loadModelForPreset(preset, loader, onParsed, onError) {
     const parseBase64Data = (dataUri) => {
       try {
+        if (!dataUri) return null;
+        if (typeof window !== 'undefined') {
+          if (!window.__CACHED_AVATAR_BUFFERS) window.__CACHED_AVATAR_BUFFERS = {};
+          if (window.__CACHED_AVATAR_BUFFERS[dataUri]) {
+            return window.__CACHED_AVATAR_BUFFERS[dataUri].slice(0);
+          }
+        }
         const base64Index = dataUri.indexOf('base64,');
         if (base64Index === -1) return null;
         const b64 = dataUri.substring(base64Index + 7);
@@ -123,7 +130,10 @@ window.AvatarSystem = {
         const len = binStr.length;
         const bytes = new Uint8Array(len);
         for (let i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
-        return bytes.buffer;
+        if (typeof window !== 'undefined') {
+          window.__CACHED_AVATAR_BUFFERS[dataUri] = bytes.buffer;
+        }
+        return bytes.buffer.slice(0);
       } catch (e) {
         return null;
       }

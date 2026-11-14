@@ -1250,34 +1250,74 @@ class LobbyFPSRoom {
     window.addEventListener('keyup', this.boundKeyUp);
     window.addEventListener('resize', this.boundResize);
 
+    // Pointer Lock change listener to hide/show click prompt
+    this.boundPointerLockChange = () => {
+      const lockPrompt = document.getElementById('hudLockPrompt');
+      const canvas = this.renderer?.domElement;
+      if (typeof document !== 'undefined' && document.pointerLockElement === canvas) {
+        this.isLocked = true;
+        if (lockPrompt) lockPrompt.style.opacity = '0';
+      } else {
+        this.isLocked = false;
+        if (lockPrompt && !this.isMouseDown) lockPrompt.style.opacity = '1';
+      }
+    };
+    document.addEventListener('pointerlockchange', this.boundPointerLockChange);
+
+    // Mouse Drag & 360 Look support (works both with pointer lock AND drag-to-look)
+    this.isMouseDown = false;
+    this.lastMouseX = 0;
+    this.lastMouseY = 0;
+
     if (this.renderer?.domElement) {
-      this.boundMouseMove = (e) => this.onMouseMove(e);
-      this.renderer.domElement.addEventListener('mousemove', this.boundMouseMove);
-      this.renderer.domElement.addEventListener('click', () => {
-        if (this.renderer.domElement.requestPointerLock) {
-          this.renderer.domElement.requestPointerLock();
+      const canvas = this.renderer.domElement;
+
+      this.boundCanvasClick = () => {
+        const anyModalOpen = document.querySelector('.facility-modal-backdrop:not(.hidden)');
+        if (!anyModalOpen && canvas.requestPointerLock) {
+          try { canvas.requestPointerLock(); } catch (e) {}
         }
-      });
+      };
+      canvas.addEventListener('click', this.boundCanvasClick);
+
+      this.boundMouseDown = (e) => {
+        const anyModalOpen = document.querySelector('.facility-modal-backdrop:not(.hidden)');
+        if (anyModalOpen) return;
+        this.isMouseDown = true;
+        this.lastMouseX = e.clientX;
+        this.lastMouseY = e.clientY;
+        const lockPrompt = document.getElementById('hudLockPrompt');
+        if (lockPrompt) lockPrompt.style.opacity = '0';
+      };
+      canvas.addEventListener('mousedown', this.boundMouseDown);
+
+      this.boundMouseUp = () => {
+        this.isMouseDown = false;
+        if (typeof document !== 'undefined' && document.pointerLockElement !== canvas) {
+          const lockPrompt = document.getElementById('hudLockPrompt');
+          if (lockPrompt) lockPrompt.style.opacity = '1';
+        }
+      };
+      window.addEventListener('mouseup', this.boundMouseUp);
+
+      this.boundMouseMove = (e) => this.onMouseMove(e);
+      window.addEventListener('mousemove', this.boundMouseMove);
     }
   }
 
   onKeyDown(e) {
     const code = e.code;
-    if (code === 'KeyV' || e.key === 'v' || e.key === 'V') {
+    const key = (e.key || '').toLowerCase();
+    if (code === 'KeyV' || key === 'v') {
       this.toggleCameraMode();
     }
-    if (code === 'KeyW' || code === 'ArrowUp') this.keys.forward = true;
-    if (code === 'KeyS' || code === 'ArrowDown') this.keys.backward = true;
-    if (code === 'KeyA') this.keys.left = true;
-    if (code === 'KeyD') this.keys.right = true;
-    if (code === 'KeyQ' || code === 'ArrowLeft') this.keys.turnLeft = true;
-    if (code === 'KeyE' || code === 'ArrowRight') {
-      // Check if interaction key pressed
-      if (code === 'KeyE') {
-        this.handleInteractKey();
-      } else {
-        this.keys.turnRight = true;
-      }
+    if (code === 'KeyW' || key === 'w' || code === 'ArrowUp' || key === 'arrowup') this.keys.forward = true;
+    if (code === 'KeyS' || key === 's' || code === 'ArrowDown' || key === 'arrowdown') this.keys.backward = true;
+    if (code === 'KeyA' || key === 'a' || code === 'ArrowLeft' || key === 'arrowleft') this.keys.left = true;
+    if (code === 'KeyD' || key === 'd' || code === 'ArrowRight' || key === 'arrowright') this.keys.right = true;
+    if (code === 'KeyQ' || key === 'q') this.keys.turnLeft = true;
+    if (code === 'KeyE' || key === 'e') {
+      this.handleInteractKey();
     }
     if (e.shiftKey || code === 'ShiftLeft' || code === 'ShiftRight') {
       this.keys.sprint = true;
@@ -1286,22 +1326,32 @@ class LobbyFPSRoom {
 
   onKeyUp(e) {
     const code = e.code;
-    if (code === 'KeyW' || code === 'ArrowUp') this.keys.forward = false;
-    if (code === 'KeyS' || code === 'ArrowDown') this.keys.backward = false;
-    if (code === 'KeyA') this.keys.left = false;
-    if (code === 'KeyD') this.keys.right = false;
-    if (code === 'KeyQ' || code === 'ArrowLeft') this.keys.turnLeft = false;
-    if (code === 'ArrowRight') this.keys.turnRight = false;
+    const key = (e.key || '').toLowerCase();
+    if (code === 'KeyW' || key === 'w' || code === 'ArrowUp' || key === 'arrowup') this.keys.forward = false;
+    if (code === 'KeyS' || key === 's' || code === 'ArrowDown' || key === 'arrowdown') this.keys.backward = false;
+    if (code === 'KeyA' || key === 'a' || code === 'ArrowLeft' || key === 'arrowleft') this.keys.left = false;
+    if (code === 'KeyD' || key === 'd' || code === 'ArrowRight' || key === 'arrowright') this.keys.right = false;
+    if (code === 'KeyQ' || key === 'q') this.keys.turnLeft = false;
     if (!e.shiftKey && (code === 'ShiftLeft' || code === 'ShiftRight')) {
       this.keys.sprint = false;
     }
   }
 
   onMouseMove(e) {
-    if (typeof document !== 'undefined' && document.pointerLockElement === this.renderer?.domElement) {
-      const sensitivity = 0.0022;
-      this.player.yaw -= e.movementX * sensitivity;
-      this.player.pitch = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, this.player.pitch - e.movementY * sensitivity));
+    const baseSens = 0.0022;
+    const maxPitch = Math.PI / 2.5;
+    const canvas = this.renderer?.domElement;
+
+    if (typeof document !== 'undefined' && document.pointerLockElement === canvas) {
+      this.player.yaw -= e.movementX * baseSens;
+      this.player.pitch = Math.max(-maxPitch, Math.min(maxPitch, this.player.pitch - e.movementY * baseSens));
+    } else if (this.isMouseDown) {
+      const dx = e.clientX - this.lastMouseX;
+      const dy = e.clientY - this.lastMouseY;
+      this.lastMouseX = e.clientX;
+      this.lastMouseY = e.clientY;
+      this.player.yaw -= dx * baseSens;
+      this.player.pitch = Math.max(-maxPitch, Math.min(maxPitch, this.player.pitch - dy * baseSens));
     }
   }
 
@@ -1598,6 +1648,33 @@ class LobbyFPSRoom {
     this.isRunning = true;
     this.isPaused = false;
     this.lastTime = getTimestamp();
+
+    // Auto-detect & spawn connected peer astronauts in multiplayer room
+    if (typeof window !== 'undefined' && window.multiplayerManager && window.multiplayerManager.isInRoom && window.multiplayerManager.currentRoom) {
+      const room = window.multiplayerManager.currentRoom;
+      if (room.players && Array.isArray(room.players)) {
+        room.players.forEach((p) => {
+          if (p.socketId && p.socketId !== window.multiplayerManager.socket?.id) {
+            if (!this.remotePlayers.has(p.socketId)) {
+              this.addRemotePlayer(p.socketId, p);
+            }
+          }
+        });
+      }
+      // Broadcast initial spawn position immediately so peers see our avatar at once
+      window.multiplayerManager.sendMovement({
+        name: window.multiplayerManager.localPlayerName || 'Astronaut',
+        x: this.player.pos.x,
+        y: this.player.pos.y || 0,
+        z: this.player.pos.z,
+        yaw: this.player.yaw,
+        pitch: this.player.pitch,
+        isMoving: false,
+        inLobby: true,
+        avatarId: (window.gameState && window.gameState.localAvatarId) || 'boy_1'
+      });
+    }
+
     this.render();
   }
 
@@ -1634,16 +1711,38 @@ class LobbyFPSRoom {
       this.removeRemotePlayer(socketId);
     }
 
+    const spawnX = typeof pData.x === 'number' ? pData.x : 1.8;
+    const spawnZ = typeof pData.z === 'number' ? pData.z : 12.0;
+    const spawnYaw = typeof pData.yaw === 'number' ? pData.yaw : 0;
+
+    let initialMesh = null;
+    let initialNameplate = null;
+    try {
+      const res = this.createWorkerAvatarMesh(pData.name || 'Remote Astronaut');
+      if (res && res.avatarGroup) {
+        initialMesh = res.avatarGroup;
+        initialNameplate = res.nameplate;
+        initialMesh.position.set(spawnX, 0, spawnZ);
+        initialMesh.rotation.y = spawnYaw + Math.PI;
+        if (this.scene) {
+          this.scene.add(initialMesh);
+        }
+      }
+    } catch (e) {
+      console.warn('[3D LOBBY] Procedural peer spawn fallback:', e);
+    }
+
+    const THREE = this.getThree();
     const rData = {
       name: pData.name || 'Remote Astronaut',
       socketId: socketId,
       disposed: false,
-      mesh: null,
-      nameplate: null,
+      mesh: initialMesh,
+      nameplate: initialNameplate,
       bones: null,
       initialBoneRot: null,
-      targetPos: (typeof THREE !== 'undefined' && THREE.Vector3) ? new THREE.Vector3(pData.x || 1.8, 0, pData.z || 12.0) : { x: pData.x || 1.8, y: 0, z: pData.z || 12.0 },
-      targetYaw: pData.yaw || 0,
+      targetPos: (THREE && THREE.Vector3) ? new THREE.Vector3(spawnX, 0, spawnZ) : { x: spawnX, y: 0, z: spawnZ },
+      targetYaw: spawnYaw,
       targetPitch: pData.pitch || 0,
       walkCycle: 0,
       isMoving: false
@@ -1804,6 +1903,13 @@ class LobbyFPSRoom {
 
     const parseBase64Data = (dataUri) => {
       try {
+        if (!dataUri) return null;
+        if (typeof window !== 'undefined') {
+          if (!window.__CACHED_AVATAR_BUFFERS) window.__CACHED_AVATAR_BUFFERS = {};
+          if (window.__CACHED_AVATAR_BUFFERS[dataUri]) {
+            return window.__CACHED_AVATAR_BUFFERS[dataUri].slice(0);
+          }
+        }
         const base64Index = dataUri.indexOf('base64,');
         if (base64Index === -1) return null;
         const b64 = dataUri.substring(base64Index + 7);
@@ -1811,7 +1917,10 @@ class LobbyFPSRoom {
         const len = binStr.length;
         const bytes = new Uint8Array(len);
         for (let i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
-        return bytes.buffer;
+        if (typeof window !== 'undefined') {
+          window.__CACHED_AVATAR_BUFFERS[dataUri] = bytes.buffer;
+        }
+        return bytes.buffer.slice(0);
       } catch (e) {
         return null;
       }
@@ -1851,9 +1960,13 @@ class LobbyFPSRoom {
         }
       });
 
+      if (this.scene && rData.mesh && rData.mesh !== model) {
+        this.scene.remove(rData.mesh);
+      }
       model.add(nameMesh);
-      model.position.set(pData.x || 1.8, 0, pData.z || 12.0);
-      model.rotation.y = (pData.yaw || 0) + Math.PI;
+      const curPos = rData.targetPos || { x: pData.x || 1.8, y: 0, z: pData.z || 12.0 };
+      model.position.set(curPos.x, 0, curPos.z);
+      model.rotation.y = (rData.targetYaw || pData.yaw || 0) + Math.PI;
 
       if (this.scene) {
         this.scene.add(model);
@@ -1883,8 +1996,244 @@ class LobbyFPSRoom {
     loader.load('3D-assets/nancy-wheeler/source/64de1345c603b299c004f2d6.glb', onParsed);
   }
 
-    // --- 3D Local Player Avatar Implementation for Third Person View ---
+  // =========================================================================
+  // Instant Procedural Worker Avatar for Frame-1 Zero-Delay Multiplayer Rendering
+  // =========================================================================
+  createWorkerAvatarMesh(playerName) {
+    const THREE = this.getThree();
+    if (!THREE) return null;
+
+    const avatarGroup = new THREE.Group();
+
+    // 1. Shaders & Materials
+    const darkSuitMat = new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      roughness: 0.65,
+      metalness: 0.15
+    });
+
+    const highVisVestMat = new THREE.MeshStandardMaterial({
+      color: 0xf97316,
+      roughness: 0.45,
+      metalness: 0.1,
+      emissive: 0xea580c,
+      emissiveIntensity: 0.2
+    });
+
+    const reflectiveStripeMat = new THREE.MeshStandardMaterial({
+      color: 0xf8fafc,
+      roughness: 0.2,
+      metalness: 0.85,
+      emissive: 0x94a3b8,
+      emissiveIntensity: 0.35
+    });
+
+    const hardHatMat = new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      roughness: 0.3,
+      metalness: 0.2
+    });
+
+    const skinMat = new THREE.MeshStandardMaterial({
+      color: 0xd4a373,
+      roughness: 0.7
+    });
+
+    const eyeShieldMat = new THREE.MeshStandardMaterial({
+      color: 0x0284c7,
+      roughness: 0.1,
+      metalness: 0.9,
+      transparent: true,
+      opacity: 0.85
+    });
+
+    const bootMat = new THREE.MeshStandardMaterial({
+      color: 0x3e2723,
+      roughness: 0.85,
+      metalness: 0.1
+    });
+
+    const badgeMat = new THREE.MeshBasicMaterial({
+      color: 0x0284c7
+    });
+
+    // --- Torso & Inner Work Shirt ---
+    const torsoGeo = new THREE.BoxGeometry(0.42, 0.58, 0.26);
+    const torsoMesh = new THREE.Mesh(torsoGeo, darkSuitMat);
+    torsoMesh.position.set(0, 1.15, 0);
+    torsoMesh.castShadow = true;
+    avatarGroup.add(torsoMesh);
+
+    // --- High-Vis Safety Vest ---
+    const vestGeo = new THREE.BoxGeometry(0.44, 0.50, 0.28);
+    const vestMesh = new THREE.Mesh(vestGeo, highVisVestMat);
+    vestMesh.position.set(0, 1.18, 0);
+    avatarGroup.add(vestMesh);
+
+    // Retro-reflective horizontal stripes (Chest & Waist)
+    const stripeChestGeo = new THREE.BoxGeometry(0.448, 0.045, 0.288);
+    const stripeChestMesh = new THREE.Mesh(stripeChestGeo, reflectiveStripeMat);
+    stripeChestMesh.position.set(0, 1.26, 0);
+    avatarGroup.add(stripeChestMesh);
+
+    const stripeWaistGeo = new THREE.BoxGeometry(0.448, 0.045, 0.288);
+    const stripeWaistMesh = new THREE.Mesh(stripeWaistGeo, reflectiveStripeMat);
+    stripeWaistMesh.position.set(0, 1.04, 0);
+    avatarGroup.add(stripeWaistMesh);
+
+    // Retro-reflective vertical shoulder straps
+    [-0.12, 0.12].forEach((sx) => {
+      const strapGeo = new THREE.BoxGeometry(0.055, 0.49, 0.288);
+      const strapMesh = new THREE.Mesh(strapGeo, reflectiveStripeMat);
+      strapMesh.position.set(sx, 1.18, 0);
+      avatarGroup.add(strapMesh);
+    });
+
+    // NASA Security ID Badge on left chest
+    const badgeGeo = new THREE.PlaneGeometry(0.08, 0.10);
+    const badgeMesh = new THREE.Mesh(badgeGeo, badgeMat);
+    badgeMesh.position.set(-0.12, 1.28, 0.146);
+    avatarGroup.add(badgeMesh);
+
+    // --- Head, Neck & Protective Hard Hat ---
+    const neckGeo = new THREE.CylinderGeometry(0.08, 0.09, 0.10, 12);
+    const neckMesh = new THREE.Mesh(neckGeo, skinMat);
+    neckMesh.position.set(0, 1.50, 0);
+    avatarGroup.add(neckMesh);
+
+    const headGeo = new THREE.SphereGeometry(0.16, 16, 16);
+    const headMesh = new THREE.Mesh(headGeo, skinMat);
+    headMesh.position.set(0, 1.60, 0);
+    avatarGroup.add(headMesh);
+
+    // Hard Hat Crown (Dome)
+    const hatGeo = new THREE.SphereGeometry(0.20, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.52);
+    const hatMesh = new THREE.Mesh(hatGeo, hardHatMat);
+    hatMesh.position.set(0, 1.62, 0);
+    avatarGroup.add(hatMesh);
+
+    // Hard Hat Brim
+    const brimGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.025, 24);
+    const brimMesh = new THREE.Mesh(brimGeo, hardHatMat);
+    brimMesh.position.set(0, 1.62, 0);
+    avatarGroup.add(brimMesh);
+
+    // Hard Hat Reinforced Center Ridge
+    const crestGeo = new THREE.BoxGeometry(0.045, 0.045, 0.36);
+    const crestMesh = new THREE.Mesh(crestGeo, hardHatMat);
+    crestMesh.position.set(0, 1.72, 0);
+    avatarGroup.add(crestMesh);
+
+    // Safety Goggles / Protective Visor
+    const visorGeo = new THREE.BoxGeometry(0.24, 0.065, 0.10);
+    const visorMesh = new THREE.Mesh(visorGeo, eyeShieldMat);
+    visorMesh.position.set(0, 1.62, 0.12);
+    avatarGroup.add(visorMesh);
+
+    // --- Arms, Work Gloves & High-Vis Bands ---
+    const armGeo = new THREE.CylinderGeometry(0.065, 0.075, 0.46, 12);
+    const gloveGeo = new THREE.BoxGeometry(0.085, 0.10, 0.09);
+    const sleeveBandGeo = new THREE.CylinderGeometry(0.076, 0.076, 0.07, 12);
+
+    [-0.27, 0.27].forEach((ax) => {
+      const arm = new THREE.Mesh(armGeo, darkSuitMat);
+      arm.position.set(ax, 1.15, 0);
+      avatarGroup.add(arm);
+
+      const sBand = new THREE.Mesh(sleeveBandGeo, highVisVestMat);
+      sBand.position.set(ax, 1.22, 0);
+      avatarGroup.add(sBand);
+
+      const glove = new THREE.Mesh(gloveGeo, hardHatMat);
+      glove.position.set(ax, 0.88, 0);
+      avatarGroup.add(glove);
+    });
+
+    // --- Trousers & Industrial Work Boots ---
+    const legGeo = new THREE.CylinderGeometry(0.085, 0.09, 0.72, 12);
+    const bootGeo = new THREE.BoxGeometry(0.13, 0.12, 0.26);
+    const soleGeo = new THREE.BoxGeometry(0.14, 0.03, 0.27);
+    const soleMat = new THREE.MeshBasicMaterial({ color: 0x09090b });
+
+    [-0.13, 0.13].forEach((lx) => {
+      const leg = new THREE.Mesh(legGeo, darkSuitMat);
+      leg.position.set(lx, 0.44, 0);
+      avatarGroup.add(leg);
+
+      const boot = new THREE.Mesh(bootGeo, bootMat);
+      boot.position.set(lx, 0.07, 0.04);
+      avatarGroup.add(boot);
+
+      const sole = new THREE.Mesh(soleGeo, soleMat);
+      sole.position.set(lx, 0.015, 0.04);
+      avatarGroup.add(sole);
+    });
+
+    // --- Floating 3D Billboard Nameplate Canvas ---
+    let nameMesh = null;
+    if (typeof document !== 'undefined') {
+      const nameCanvas = document.createElement('canvas');
+      nameCanvas.width = 512;
+      nameCanvas.height = 128;
+      const nctx = nameCanvas.getContext('2d');
+
+      nctx.fillStyle = 'rgba(10, 15, 26, 0.88)';
+      nctx.fillRect(8, 16, 512 - 16, 128 - 32);
+
+      nctx.strokeStyle = '#38bdf8';
+      nctx.lineWidth = 4;
+      nctx.strokeRect(8, 16, 512 - 16, 128 - 32);
+
+      nctx.fillStyle = '#94a3b8';
+      nctx.font = 'bold 20px "Tektur", monospace';
+      nctx.textAlign = 'center';
+      nctx.fillText('GSFC CREW MEMBER', 256, 44);
+
+      nctx.fillStyle = '#38bdf8';
+      nctx.font = 'bold 42px "Tektur", monospace';
+      nctx.fillText(playerName || 'Astronaut', 256, 92);
+
+      const nameTex = new THREE.CanvasTexture(nameCanvas);
+      const nameGeo = new THREE.PlaneGeometry(0.92, 0.23);
+      const nameMat = new THREE.MeshBasicMaterial({ map: nameTex, transparent: true });
+      nameMesh = new THREE.Mesh(nameGeo, nameMat);
+      nameMesh.position.set(0, 2.08, 0);
+      avatarGroup.add(nameMesh);
+    }
+
+    return {
+      avatarGroup,
+      nameplate: nameMesh
+    };
+  }
+
+  spawnProceduralLocalAvatar() {
+    if (this.localAvatar && this.scene) {
+      this.scene.remove(this.localAvatar);
+    }
+    const pName = (typeof window !== 'undefined' && window.multiplayerManager && window.multiplayerManager.localPlayerName) || 'You (Astronaut)';
+    const res = this.createWorkerAvatarMesh(pName);
+    if (res && res.avatarGroup) {
+      this.localAvatar = res.avatarGroup;
+      this.localAvatar.position.set(this.player.pos.x, 0, this.player.pos.z);
+      this.localAvatar.rotation.y = this.player.yaw + Math.PI;
+      this.localAvatar.visible = (this.cameraMode === 'third_person');
+      if (this.scene) {
+        this.scene.add(this.localAvatar);
+      }
+    }
+  }
+
+  // --- 3D Local Player Avatar Implementation for Third Person View ---
   initLocalAvatar(retries = 0) {
+    if (!this.localAvatar) {
+      try {
+        this.spawnProceduralLocalAvatar();
+      } catch (e) {
+        console.warn('[3D LOBBY] Early procedural local avatar error:', e);
+      }
+    }
+
     const THREE = this.getThree();
     if (!THREE) return;
     const gltfLoaderClass = (typeof window !== 'undefined' && window.THREE?.GLTFLoader) || THREE.GLTFLoader;
@@ -1969,6 +2318,13 @@ class LobbyFPSRoom {
   loadAvatarFromFallback(loader, onModelSuccess) {
     const parseBase64Data = (dataUri) => {
       try {
+        if (!dataUri) return null;
+        if (typeof window !== 'undefined') {
+          if (!window.__CACHED_AVATAR_BUFFERS) window.__CACHED_AVATAR_BUFFERS = {};
+          if (window.__CACHED_AVATAR_BUFFERS[dataUri]) {
+            return window.__CACHED_AVATAR_BUFFERS[dataUri].slice(0);
+          }
+        }
         const base64Index = dataUri.indexOf('base64,');
         if (base64Index === -1) return null;
         const b64 = dataUri.substring(base64Index + 7);
@@ -1976,7 +2332,10 @@ class LobbyFPSRoom {
         const len = binStr.length;
         const bytes = new Uint8Array(len);
         for (let i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
-        return bytes.buffer;
+        if (typeof window !== 'undefined') {
+          window.__CACHED_AVATAR_BUFFERS[dataUri] = bytes.buffer;
+        }
+        return bytes.buffer.slice(0);
       } catch (e) {
         return null;
       }
@@ -2010,10 +2369,17 @@ class LobbyFPSRoom {
       if (this.boundResize) window.removeEventListener('resize', this.boundResize);
       if (this.boundKeyDown) window.removeEventListener('keydown', this.boundKeyDown);
       if (this.boundKeyUp) window.removeEventListener('keyup', this.boundKeyUp);
+      if (this.boundMouseUp) window.removeEventListener('mouseup', this.boundMouseUp);
+      if (this.boundMouseMove) window.removeEventListener('mousemove', this.boundMouseMove);
     }
 
-    if (this.boundMouseMove && this.renderer?.domElement) {
-      this.renderer.domElement.removeEventListener('mousemove', this.boundMouseMove);
+    if (typeof document !== 'undefined' && this.boundPointerLockChange) {
+      document.removeEventListener('pointerlockchange', this.boundPointerLockChange);
+    }
+
+    if (this.renderer?.domElement) {
+      if (this.boundCanvasClick) this.renderer.domElement.removeEventListener('click', this.boundCanvasClick);
+      if (this.boundMouseDown) this.renderer.domElement.removeEventListener('mousedown', this.boundMouseDown);
     }
 
     if (this.renderer) {

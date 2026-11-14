@@ -958,6 +958,7 @@ html, body {
   border: 1px solid #ffffff;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
   transition: opacity 0.2s ease;
+  pointer-events: none;
 }
 
 .fps-prompt-title {

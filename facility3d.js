@@ -2568,6 +2568,16 @@ class FacilityFPSRoom {
           }
         });
       }
+      // Broadcast initial spawn position immediately so peers see our avatar at once
+      window.multiplayerManager.sendMovement({
+        name: window.multiplayerManager.localPlayerName || 'Astronaut',
+        x: this.player.pos.x,
+        y: this.player.pos.y,
+        z: this.player.pos.z,
+        yaw: this.player.yaw,
+        pitch: this.player.pitch,
+        isMoving: false
+      });
     }
 
     const loop = (time) => {
@@ -3557,11 +3567,16 @@ class FacilityFPSRoom {
         }
       });
 
+      if (this.scene && rData.mesh && rData.mesh !== model) {
+        this.scene.remove(rData.mesh);
+      }
       model.add(nameMesh);
-      model.position.set(pData.x || 0, 0, pData.z || 4.5);
-      model.rotation.y = (pData.yaw || 0) + Math.PI;
+      model.position.copy(rData.targetPos || new THREE.Vector3(pData.x || 0, 0, pData.z || 4.5));
+      model.rotation.y = (rData.targetYaw || 0) + Math.PI;
 
-      this.scene.add(model);
+      if (this.scene) {
+        this.scene.add(model);
+      }
       rData.mesh = model;
       rData.bones = bones;
       rData.initialBoneRot = inits;
@@ -3583,16 +3598,36 @@ class FacilityFPSRoom {
       this.removeRemotePlayer(socketId);
     }
 
+    const spawnX = typeof pData.x === 'number' ? pData.x : 0;
+    const spawnZ = typeof pData.z === 'number' ? pData.z : 4.5;
+    const spawnYaw = typeof pData.yaw === 'number' ? pData.yaw : 0;
+
+    // Immediately instantiate procedural worker avatar so peer is instantly visible on frame 1
+    let initialMesh = null;
+    let initialNameplate = null;
+    try {
+      const res = this.createWorkerAvatarMesh(pData.name || 'Remote Astronaut');
+      initialMesh = res.avatarGroup;
+      initialNameplate = res.nameplate;
+      initialMesh.position.set(spawnX, 0, spawnZ);
+      initialMesh.rotation.y = spawnYaw + Math.PI;
+      if (this.scene) {
+        this.scene.add(initialMesh);
+      }
+    } catch (e) {
+      console.warn('[3D FACILITY] Procedural peer spawn fallback:', e);
+    }
+
     const rData = {
       name: pData.name || 'Remote Astronaut',
       socketId: socketId,
       disposed: false,
-      mesh: null,
-      nameplate: null,
+      mesh: initialMesh,
+      nameplate: initialNameplate,
       bones: null,
       initialBoneRot: null,
-      targetPos: new THREE.Vector3(pData.x || 0, 0, pData.z || 4.5),
-      targetYaw: pData.yaw || 0,
+      targetPos: new THREE.Vector3(spawnX, 0, spawnZ),
+      targetYaw: spawnYaw,
       targetPitch: pData.pitch || 0,
       walkCycle: 0,
       isMoving: false
@@ -3666,6 +3701,14 @@ class FacilityFPSRoom {
 
     // --- Load Local 3D Character Avatar (ReadyPlayerMe glTF Model) ---
   loadLocalAvatarModel(retries = 0) {
+    if (!this.localAvatar) {
+      try {
+        this.spawnProceduralLocalAvatar();
+      } catch (e) {
+        console.warn('[3D FACILITY] Early procedural local avatar error:', e);
+      }
+    }
+
     const gltfLoaderClass = window.THREE?.GLTFLoader || THREE.GLTFLoader;
     const dracoLoaderClass = window.THREE?.DRACOLoader || THREE.DRACOLoader;
 
@@ -3748,6 +3791,13 @@ class FacilityFPSRoom {
     // Helper: decode base64 data to ArrayBuffer
     const parseBase64Data = (dataUri) => {
       try {
+        if (!dataUri) return null;
+        if (typeof window !== 'undefined') {
+          if (!window.__CACHED_AVATAR_BUFFERS) window.__CACHED_AVATAR_BUFFERS = {};
+          if (window.__CACHED_AVATAR_BUFFERS[dataUri]) {
+            return window.__CACHED_AVATAR_BUFFERS[dataUri].slice(0);
+          }
+        }
         const base64Index = dataUri.indexOf('base64,');
         if (base64Index === -1) return null;
         const b64 = dataUri.substring(base64Index + 7);
@@ -3757,7 +3807,10 @@ class FacilityFPSRoom {
         for (let i = 0; i < len; i++) {
           bytes[i] = binStr.charCodeAt(i);
         }
-        return bytes.buffer;
+        if (typeof window !== 'undefined') {
+          window.__CACHED_AVATAR_BUFFERS[dataUri] = bytes.buffer;
+        }
+        return bytes.buffer.slice(0);
       } catch (e) {
         console.warn('[3D FACILITY] Base64 decode failed:', e);
         return null;
