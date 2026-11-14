@@ -519,12 +519,21 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!gameState.hasEnteredFacility) {
           // --- Phase 3: Player Spawns in Lobby Area First ---
           const LobbyClass = window.LobbyFPSRoom || (typeof LobbyFPSRoom !== 'undefined' ? LobbyFPSRoom : null);
+          const isMpLobby = !!(gameState.isMultiplayer || (window.multiplayerManager && window.multiplayerManager.isInRoom));
           if (!window.lobbyRoomInstance && LobbyClass) {
-            window.lobbyRoomInstance = new LobbyClass('facility3dCanvasContainer');
+            window.lobbyRoomInstance = new LobbyClass('facility3dCanvasContainer', {
+              cameraMode: isMpLobby ? 'third_person' : 'first_person'
+            });
           }
           if (window.lobbyRoomInstance) {
+            if (isMpLobby && typeof window.lobbyRoomInstance.toggleCameraMode === 'function') {
+              window.lobbyRoomInstance.toggleCameraMode('third_person');
+            }
             window.lobbyRoomInstance.start();
             setTimeout(() => window.lobbyRoomInstance && window.lobbyRoomInstance.onWindowResize(), 60);
+          }
+          if (typeof updateLobbyWaitingState === 'function') {
+            updateLobbyWaitingState();
           }
         } else {
           // --- Player Has Crossed into Cleanroom Facility Room ---
@@ -623,13 +632,97 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // --- Missions Navigation ---
+  // --- Missions & Space Mission Targets Navigation ---
   const missionCard1 = document.getElementById('missionCard1');
   const missionCard2 = document.getElementById('missionCard2');
+  const btnSelectHubble = document.getElementById('btnSelectHubble');
+  const btnSelectJwst = document.getElementById('btnSelectJwst');
+  const btnSelectChandra = document.getElementById('btnSelectChandra');
+  const targetCardHubble = document.getElementById('targetCardHubble');
+  const targetCardJwst = document.getElementById('targetCardJwst');
+  const targetCardChandra = document.getElementById('targetCardChandra');
   const btnMissionsBack = document.getElementById('btnMissionsBack');
 
-  if (missionCard1) missionCard1.addEventListener('click', () => { enableAudioOnUserGesture(); showScreen('objective'); });
-  if (missionCard2) missionCard2.addEventListener('click', () => { enableAudioOnUserGesture(); showScreen('objective'); });
+  // Educational Complexity Toggle
+  const btnDiffApprentice = document.getElementById('btnDiffApprentice');
+  const btnDiffEngineer = document.getElementById('btnDiffEngineer');
+  const objDifficultyTag = document.getElementById('objDifficultyTag');
+
+  function setDifficultyLevel(level) {
+    gameState.difficultyLevel = level;
+    if (btnDiffApprentice) btnDiffApprentice.classList.toggle('active', level === 'apprentice');
+    if (btnDiffEngineer) btnDiffEngineer.classList.toggle('active', level === 'engineer');
+    if (objDifficultyTag) {
+      objDifficultyTag.textContent = (level === 'apprentice')
+        ? 'LEVEL 1 : APPRENTICE (AGE 13+)'
+        : 'LEVEL 2 : FLIGHT ENGINEER';
+    }
+    if (window.showToast) {
+      window.showToast(level === 'apprentice'
+        ? 'MODE: Apprentice (Age 13+) Activated - Guided hints & simplified aerospace terminology'
+        : 'MODE: Flight Engineer Activated - Standard flight tolerances & full telemetry', '🎓');
+    }
+  }
+
+  if (btnDiffApprentice) {
+    btnDiffApprentice.addEventListener('click', () => {
+      playClick();
+      setDifficultyLevel('apprentice');
+    });
+  }
+  if (btnDiffEngineer) {
+    btnDiffEngineer.addEventListener('click', () => {
+      playClick();
+      setDifficultyLevel('engineer');
+    });
+  }
+
+  // Target 1: Hubble Space Telescope (Primary Active Campaign)
+  function selectHubbleTarget() {
+    playClick();
+    enableAudioOnUserGesture();
+    gameState.selectedTarget = 'hubble';
+    showScreen('objective');
+  }
+  if (btnSelectHubble) btnSelectHubble.addEventListener('click', selectHubbleTarget);
+  if (targetCardHubble) targetCardHubble.addEventListener('click', (e) => {
+    if (e.target !== btnSelectHubble) selectHubbleTarget();
+  });
+  if (missionCard1) missionCard1.addEventListener('click', selectHubbleTarget);
+
+  // Target 2: James Webb Space Telescope (Phase 6 Scheduled)
+  function showJwstLockedAlert() {
+    playClick();
+    if (window.showCenterCalmAlert) {
+      window.showCenterCalmAlert(
+        'JWST MISSION STATUS: SCHEDULED FOR PHASE 6',
+        'James Webb Space Telescope (Infrared & Exoplanet Atmospheres at Sun-Earth L2) is scheduled for NASA Phase 6 deployment. Please proceed with the primary Hubble Space Telescope campaign!',
+        '🛰️'
+      );
+    } else if (window.showToast) {
+      window.showToast('JWST: Scheduled for NASA Phase 6. Proceed with Hubble!', '🛰️');
+    }
+  }
+  if (btnSelectJwst) btnSelectJwst.addEventListener('click', showJwstLockedAlert);
+  if (targetCardJwst) targetCardJwst.addEventListener('click', showJwstLockedAlert);
+  if (missionCard2) missionCard2.addEventListener('click', showJwstLockedAlert);
+
+  // Target 3: Chandra X-Ray Observatory (Phase 6 Scheduled)
+  function showChandraLockedAlert() {
+    playClick();
+    if (window.showCenterCalmAlert) {
+      window.showCenterCalmAlert(
+        'CHANDRA OBSERVATORY STATUS: SCHEDULED FOR PHASE 6',
+        'Chandra X-Ray Observatory (High-energy black holes & supernovae in HEO orbit) is scheduled for NASA Phase 6 deployment. Please proceed with the primary Hubble Space Telescope campaign!',
+        '🌌'
+      );
+    } else if (window.showToast) {
+      window.showToast('Chandra: Scheduled for NASA Phase 6. Proceed with Hubble!', '🌌');
+    }
+  }
+  if (btnSelectChandra) btnSelectChandra.addEventListener('click', showChandraLockedAlert);
+  if (targetCardChandra) targetCardChandra.addEventListener('click', showChandraLockedAlert);
+
   if (btnMissionsBack) btnMissionsBack.addEventListener('click', () => showScreen('menu'));
 
   // --- Objective Navigation ---
@@ -1493,11 +1586,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnCommsSkip = document.getElementById('btnCommsSkip');
 
   function initFacilityCommsSequence() {
-    if (!commsOverlay || gameState.commsDone) return;
-    commsStep = 0;
-    commsActive = true;
-    commsOverlay.classList.remove('hidden');
-    displayCommsStep(0);
+    gameState.commsDone = true;
+    commsActive = false;
+    if (commsOverlay) commsOverlay.classList.add('hidden');
+    return;
   }
 
   function displayCommsStep(index) {
@@ -1632,7 +1724,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (assembly3DInstance.switchDepartment) {
       assembly3DInstance.switchDepartment(dept);
     }
-    showToast('GSFC Cleanroom: Hubble Subsystem Assembly & Integration Bay Active!', '🛰️');
+    showToast('Hubble Space Facility: Subsystem Assembly & Integration Bay Active!', '🛰️');
   }
   window.openAssemblyModal = openAssemblyModal;
 
@@ -1775,6 +1867,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (facilityRoomInstance && typeof facilityRoomInstance.pause === 'function') {
       facilityRoomInstance.pause();
     }
+    updateLobbyWaitingState();
     modal.classList.remove('hidden');
     modal.setAttribute('aria-hidden', 'false');
     updateAssemblyDeptSelectUI();
@@ -2138,6 +2231,95 @@ document.addEventListener('DOMContentLoaded', () => {
   // PHASE 3 - MILESTONE M2: REGISTRATION DESK & KEYCARD AUTH SYSTEM
   // =========================================================================
 
+
+  // =========================================================================
+  // MULTIPLAYER LOBBY CREW GATE & WAITING STATUS READOUT (Phase 5 Spec)
+  // =========================================================================
+  function updateLobbyWaitingState() {
+    const isMp = !!(gameState.isMultiplayer || (window.multiplayerManager && window.multiplayerManager.isInRoom));
+    const btnEquip = document.getElementById('btnAuthorizeIssueKeycard');
+    const lobbyBanner = document.getElementById('lobbyWaitingStatusBanner');
+    const lobbyText = document.getElementById('lobbyWaitingStatusText');
+    const modalNotice = document.getElementById('modalWaitingPlayersNotice');
+
+    // Host-specified max players
+    const targetPlayers = (window.multiplayerManager && window.multiplayerManager.currentRoom && window.multiplayerManager.currentRoom.maxPlayers) ||
+                          gameState.maxPlayers ||
+                          4;
+
+    // Arrived players count
+    let currentPlayers = 1;
+    if (window.multiplayerManager && window.multiplayerManager.currentRoom) {
+      const room = window.multiplayerManager.currentRoom;
+      if (room.players && Array.isArray(room.players)) {
+        currentPlayers = room.players.length;
+      } else if (typeof room.playersCount === 'number') {
+        currentPlayers = room.playersCount;
+      }
+    }
+    if (window.lobbyRoomInstance && window.lobbyRoomInstance.remotePlayers) {
+      currentPlayers = Math.max(currentPlayers, 1 + window.lobbyRoomInstance.remotePlayers.size);
+    }
+
+    if (!isMp) {
+      // Singleplayer mode - immediately available
+      if (btnEquip) {
+        btnEquip.disabled = false;
+        btnEquip.classList.remove('disabled');
+        btnEquip.textContent = 'Equip';
+        btnEquip.title = 'Equip Hubble Space Facility Access Keycard';
+      }
+      if (lobbyBanner) lobbyBanner.classList.add('hidden');
+      if (modalNotice) modalNotice.classList.add('hidden');
+      return;
+    }
+
+    // Multiplayer mode
+    const isLobbyActive = !gameState.hasEnteredFacility;
+    const allArrived = currentPlayers >= targetPlayers;
+
+    if (lobbyBanner) {
+      if (isLobbyActive) {
+        lobbyBanner.classList.remove('hidden');
+        if (allArrived) {
+          lobbyBanner.classList.add('all-ready');
+          if (lobbyText) lobbyText.textContent = `ALL CREW ARRIVED [${targetPlayers}/${targetPlayers}] // READY TO EQUIP`;
+        } else {
+          lobbyBanner.classList.remove('all-ready');
+          if (lobbyText) lobbyText.textContent = `WAITING FOR PLAYERS [${currentPlayers}/${targetPlayers}]`;
+        }
+      } else {
+        lobbyBanner.classList.add('hidden');
+      }
+    }
+
+    if (modalNotice) {
+      modalNotice.classList.remove('hidden');
+      if (allArrived) {
+        modalNotice.classList.add('all-ready');
+        modalNotice.textContent = `ALL CREW ARRIVED [${targetPlayers}/${targetPlayers}] // READY TO EQUIP`;
+      } else {
+        modalNotice.classList.remove('all-ready');
+        modalNotice.textContent = `WAITING FOR PLAYERS [${currentPlayers}/${targetPlayers}]`;
+      }
+    }
+
+    if (btnEquip) {
+      if (allArrived) {
+        btnEquip.disabled = false;
+        btnEquip.classList.remove('disabled');
+        btnEquip.textContent = 'Equip';
+        btnEquip.title = 'Equip Hubble Space Facility Access Keycard';
+      } else {
+        btnEquip.disabled = true;
+        btnEquip.classList.add('disabled');
+        btnEquip.textContent = `WAITING FOR PLAYERS [${currentPlayers}/${targetPlayers}]`;
+        btnEquip.title = `Waiting for all crew members to arrive in lobby (${currentPlayers}/${targetPlayers})`;
+      }
+    }
+  }
+  window.updateLobbyWaitingState = updateLobbyWaitingState;
+
   function openLobbyRegistrationModal() {
     playClick();
     if (typeof document !== 'undefined' && document.pointerLockElement && typeof document.exitPointerLock === 'function') {
@@ -2150,6 +2332,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const modal = document.getElementById('modalLobbyRegistration');
     if (!modal) return;
+
+    if (typeof updateLobbyWaitingState === 'function') {
+      updateLobbyWaitingState();
+    }
 
     // Prefill Callsign from authManager, gameState, or localStorage
     const callsignInput = document.getElementById('regOperatorCallsign');
@@ -2220,6 +2406,30 @@ document.addEventListener('DOMContentLoaded', () => {
                        'electronic';
 
     const clearance = (customData && customData.clearance) || 'STS-61 Mission Ground Prep';
+
+    // Multiplayer Lobby Gate: Cannot equip until all players configured by host arrive
+    const isMp = !!(gameState.isMultiplayer || (window.multiplayerManager && window.multiplayerManager.isInRoom));
+    if (isMp) {
+      const targetPlayers = (window.multiplayerManager && window.multiplayerManager.currentRoom && window.multiplayerManager.currentRoom.maxPlayers) ||
+                            gameState.maxPlayers ||
+                            4;
+      let currentPlayers = 1;
+      if (window.multiplayerManager && window.multiplayerManager.currentRoom) {
+        const room = window.multiplayerManager.currentRoom;
+        if (room.players && Array.isArray(room.players)) {
+          currentPlayers = room.players.length;
+        } else if (typeof room.playersCount === 'number') {
+          currentPlayers = room.playersCount;
+        }
+      }
+      if (window.lobbyRoomInstance && window.lobbyRoomInstance.remotePlayers) {
+        currentPlayers = Math.max(currentPlayers, 1 + window.lobbyRoomInstance.remotePlayers.size);
+      }
+      if (currentPlayers < targetPlayers) {
+        showToast(`WAITING FOR PLAYERS [${currentPlayers}/${targetPlayers}] - CANNOT EQUIP YET`, '⏳');
+        return null;
+      }
+    }
 
     // 1. Update Game State
     gameState.keycardRegistered = true;
@@ -2364,7 +2574,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!gameState.commsDone && typeof initFacilityCommsSequence === 'function') {
       initFacilityCommsSequence();
     }
-    showToast('AIRLOCK CYCLE COMPLETE: Entered Cleanroom Facility Room.', '🚪');
+    showToast('AIRLOCK CYCLE COMPLETE: Entered Hubble Space Facility.', '🚪');
   }
   window.onCleanroomEntered = onCleanroomEntered;
 
@@ -5313,8 +5523,9 @@ document.addEventListener('DOMContentLoaded', () => {
   if (btnToggleCameraView) {
     btnToggleCameraView.addEventListener('click', () => {
       playClick();
-      if (facilityRoomInstance && typeof facilityRoomInstance.toggleCameraMode === 'function') {
-        facilityRoomInstance.toggleCameraMode();
+      const activeRoom = window.lobbyRoomInstance || facilityRoomInstance;
+      if (activeRoom && typeof activeRoom.toggleCameraMode === 'function') {
+        activeRoom.toggleCameraMode();
       }
     });
   }
@@ -5641,7 +5852,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const taskEl = document.getElementById('hudCenterTaskText');
     if (!taskEl) return;
 
-    let activeText = 'Take Control of Spacecraft Cleanroom';
+    let activeText = 'Take Control of Hubble Space Facility';
     const dept = gameState.activeDept || 'electronic';
 
     if (dept === 'electronic') {
@@ -6358,6 +6569,7 @@ document.addEventListener('DOMContentLoaded', () => {
         updateMultiplayerBadge(window.multiplayerManager.currentRoom);
       }
       showToast(`ENGINEER ARRIVED: ${data.name} entered cleanroom.`, '👨‍🚀');
+      if (typeof updateLobbyWaitingState === 'function') updateLobbyWaitingState();
     };
 
     window.multiplayerManager.onPlayerMoved = (data) => {
@@ -6382,6 +6594,7 @@ document.addEventListener('DOMContentLoaded', () => {
         updateMultiplayerBadge(window.multiplayerManager.currentRoom);
       }
       showToast(`ENGINEER DEPARTED: ${data.name} exited.`, '🚪');
+      if (typeof updateLobbyWaitingState === 'function') updateLobbyWaitingState();
     };
 
     
@@ -6463,6 +6676,7 @@ document.addEventListener('DOMContentLoaded', () => {
       updateConnectedPlayerSlotsUI(room);
 
       updateMultiplayerBadge(room);
+      if (typeof updateLobbyWaitingState === 'function') updateLobbyWaitingState();
     };
 
     // Real-Time Room State Synchronization Bus
@@ -6658,7 +6872,10 @@ document.addEventListener('DOMContentLoaded', () => {
       });
 
       console.log('[MULTIPLAYER] Room joined successfully:', room);
+      gameState.isMultiplayer = true;
+      gameState.maxPlayers = (room && room.maxPlayers) || 4;
       updateMultiplayerBadge(room);
+      if (typeof updateLobbyWaitingState === 'function') updateLobbyWaitingState();
       showToast(`CONNECTED: Joined cleanroom session ${room.roomId}`, '🚀');
 
       // Option 1: Team spawns together in Multiplayer Briefing Lobby!
@@ -6741,7 +6958,10 @@ document.addEventListener('DOMContentLoaded', () => {
       });
 
       console.log('[MULTIPLAYER] Created private room:', room);
+      gameState.isMultiplayer = true;
+      gameState.maxPlayers = playerCount;
       updateMultiplayerBadge(room);
+      if (typeof updateLobbyWaitingState === 'function') updateLobbyWaitingState();
       showToast(`ROOM READY: Code [${room.roomId}]${pass ? ' | Pass: ' + pass : ''}`, '✨');
 
       // Option 1: Team spawns together in Multiplayer Briefing Lobby!

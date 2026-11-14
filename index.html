@@ -24,10 +24,10 @@
   </script>
   <script src="assets/js/STLLoader.js"></script>
   <!-- Embedded Real NASA Hubble GLB Data (Ensures 100% original textures load even without network) -->
-  <script src="assets/js/hubbleGlbData.js?v=7.15"></script>
+  <script src="assets/js/hubbleGlbData.js?v=7.26"></script>
   <!-- Embedded ReadyPlayerMe 3D Character Avatar Data (Zero-latency instant spawn on both Firebase & Vercel) -->
-  <script src="assets/js/avatarGlbData.js?v=7.15"></script>
-  <link rel="stylesheet" href="style.css?v=7.15">
+  <script src="assets/js/avatarGlbData.js?v=7.26"></script>
+  <link rel="stylesheet" href="style.css?v=7.26">
 </head>
 <body>
 
@@ -295,14 +295,24 @@
 
           <!-- Mission Operations & Directives Utility Bar -->
           <div class="figma-aux-section">
-            <div class="figma-aux-buttons-row">
+            <div class="settings-difficulty-row" style="margin-bottom: 12px; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                <button type="button" class="target-diff-btn active" id="btnDiffApprentice" data-diff="apprentice" title="Step-by-step guidance and simplified aerospace terms for students">
+                  <span class="diff-icon">🎓</span>
+                  <span class="diff-text">LEVEL 1: APPRENTICE (AGE 13+)</span>
+                </button>
+                <button type="button" class="target-diff-btn" id="btnDiffEngineer" data-diff="engineer" title="Standard flight tolerance and full telemetry control">
+                  <span class="diff-icon">⚙️</span>
+                  <span class="diff-text">LEVEL 2: FLIGHT ENGINEER</span>
+                </button>
+              </div>
+              <div class="figma-aux-buttons-row">
               <button type="button" id="btnSettingsRestartMission" class="figma-aux-btn restart-mission-btn" title="Reset mission data">
                 <span>RESTART MISSION</span>
               </button>
               <button type="button" id="btnSettingsQuitMenu" class="figma-aux-btn quit-mission-btn" title="Quit to main menu">
                 <span>QUIT TO MENU</span>
               </button>
-              <button type="button" id="btnToggleControlsGuide" class="figma-aux-btn" title="Toggle Cleanroom Controls Reference">
+              <button type="button" id="btnToggleControlsGuide" class="figma-aux-btn" title="Toggle Facility Controls Reference">
                 <span>KEYBINDINGS [?]</span>
               </button>
             </div>
@@ -317,7 +327,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td>Navigate Cleanroom / Move</td></tr>
+                  <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td>Navigate Facility / Move</td></tr>
                   <tr><td><kbd>Mouse / Drag</kbd></td><td>360° Inspection &amp; Look</td></tr>
                   <tr><td><kbd>Shift</kbd></td><td>Sprint / High-Speed Walk</td></tr>
                   <tr><td><kbd>E</kbd></td><td>Interact with Terminals &amp; Workbenches</td></tr>
@@ -338,82 +348,106 @@
   </section>
 
   <!-- =========================================================================
-       SCREEN: MISSIONS (Figma Node 391:2)
+       SCREEN: TARGET SELECTION & MISSIONS (Figma Node 504:60 "OBSERVATOY")
        ========================================================================= -->
-  <section class="game-screen" id="missionsScreen" data-node-id="391:2">
+  <section class="game-screen" id="missionsScreen" data-node-id="504:60">
+    <!-- Starfield Background matching Figma 504:63 -->
     <div class="room-starfield-container" aria-hidden="true">
       <img src="assets/images/download (9) 1.png" alt="Starfield" class="room-starfield-img">
     </div>
 
-    <div class="missions-layout">
-      <h1 class="missions-title">Missions</h1>
+    <div class="target-selection-layout figma-node-504-60">
+      <!-- Top Title: Select the Observatory (Node 504:61) -->
+      <div class="target-header-block">
+        <h1 class="target-title figma-title-504" data-node-id="504:61">Select the Observatory</h1>
 
-      <div class="missions-grid">
-        <button class="mission-card" id="missionCard1" data-mission-id="hubble-repair" aria-label="Mission 1">
-          <div class="mission-card-surface">
-            <div class="mission-card-meta">
-              <span class="m-code">HST-SM-01</span>
-              <span class="m-status">PRIMARY</span>
-            </div>
-            <h3 class="m-name">Hubble Space Telescope</h3>
-            <p class="m-desc">Assemble and repair critical precision subsystems of the HST in the GSFC Cleanroom.</p>
-          </div>
-        </button>
-        <button class="mission-card" id="missionCard2" data-mission-id="deep-space" aria-label="Mission 2">
-          <div class="mission-card-surface">
-            <div class="mission-card-meta">
-              <span class="m-code">JWST-ADV</span>
-              <span class="m-status">SIMULATION</span>
-            </div>
-            <h3 class="m-name">Deep Space Observatory</h3>
-            <p class="m-desc">Infrared cryo-instrument calibration and sunshield tensioning protocol.</p>
-          </div>
-        </button>
+        
       </div>
 
-      <button class="room-back-btn" id="btnMissionsBack">Back</button>
+      <!-- 3-Column Responsive Observatory Targets Grid (Figma Node 504:60) -->
+      <div class="target-grid-3col figma-observatory-grid">
+        <!-- Target 1: Hubble Space Telescope (Active Playable Campaign) -->
+        <div class="target-card-figma active-target" id="targetCardHubble" role="button" tabindex="0" aria-label="Select Hubble Space Telescope: Exploring Deep Space Science">
+          <p class="target-card-subtitle" data-node-id="504:88">Exploring Deep Space Science</p>
+          <div class="target-card-image-wrap" data-node-id="504:83">
+            <img src="assets/images/target_hubble.jpeg" alt="Hubble Space Telescope" class="target-card-img">
+            <div class="target-hover-overlay">
+              <span class="target-action-label">ENTER FACILITY</span>
+            </div>
+          </div>
+          <h2 class="target-card-name" data-node-id="504:86">Hubble Space Telescope</h2>
+          <button type="button" class="target-action-btn primary sr-only-action" id="btnSelectHubble" tabindex="-1">
+            <span>START MISSION</span>
+          </button>
+        </div>
+
+        <!-- Target 2: James Webb Space Telescope (Scheduled for Phase 6) -->
+        <div class="target-card-figma locked-target" id="targetCardJwst" role="button" tabindex="0" aria-label="James Webb Space Telescope: Exploring Exoplanets (Locked for Phase 6)">
+          <p class="target-card-subtitle" data-node-id="504:99">Exploring Exoplanets</p>
+          <div class="target-card-image-wrap" data-node-id="504:84">
+            <img src="assets/images/target_jwst.jpeg" alt="James Webb Space Telescope" class="target-card-img">
+            <div class="target-hover-overlay">
+              <span class="target-action-label">PHASE 6 DEPLOYMENT</span>
+            </div>
+          </div>
+          <h2 class="target-card-name" data-node-id="504:98">James Web Telescope</h2>
+          <button type="button" class="target-action-btn locked sr-only-action" id="btnSelectJwst" tabindex="-1">
+            <span>LOCKED</span>
+          </button>
+        </div>
+
+        <!-- Target 3: Chandra X-Ray Observatory (Scheduled for Phase 6) -->
+        <div class="target-card-figma locked-target" id="targetCardChandra" role="button" tabindex="0" aria-label="Chandra X-ray Observatory: Exploring high-energy X-rays (Locked for Phase 6)">
+          <p class="target-card-subtitle" data-node-id="504:103">Exploring high-energy X-rays</p>
+          <div class="target-card-image-wrap" data-node-id="504:85">
+            <img src="assets/images/target_chandra.jpeg" alt="Chandra X-Ray Observatory" class="target-card-img">
+            <div class="target-hover-overlay">
+              <span class="target-action-label">PHASE 6 DEPLOYMENT</span>
+            </div>
+          </div>
+          <h2 class="target-card-name" data-node-id="504:102">Chandra X-ray Observatory</h2>
+          <button type="button" class="target-action-btn locked sr-only-action" id="btnSelectChandra" tabindex="-1">
+            <span>LOCKED</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Back Action Button (Node 504:62) -->
+      <button class="target-back-btn figma-back-504" id="btnMissionsBack" data-node-id="504:62">Back</button>
     </div>
   </section>
 
+
   <!-- =========================================================================
-       SCREEN: OBJECTIVE (Figma Node 391:60)
+       SCREEN: OBJECTIVE (Figma Node 391:60 "obj-03")
        ========================================================================= -->
   <section class="game-screen" id="objectiveScreen" data-node-id="391:60">
     <div class="room-starfield-container" aria-hidden="true">
       <img src="assets/images/download (9) 1.png" alt="Starfield" class="room-starfield-img">
     </div>
 
-    <div class="objective-layout">
-      <h1 class="objective-title">Objective</h1>
+    <div class="objective-layout figma-node-391-60">
+      <!-- Title: Objective (Node 391:61) -->
+      <h1 class="objective-title figma-title-391" data-node-id="391:61">Objective</h1>
 
-      <div class="objective-card">
-        <div class="objective-card-surface">
-          <div class="obj-header-row">
-            <span class="obj-level-tag">LEVEL 1 : APPRENTICE</span>
-            <span class="obj-facility-tag">NASA GSFC // CLEANROOM TESTING CHAMBER</span>
-          </div>
+      <!-- Mission Target Name (Node 504:110) -->
+      <h2 class="objective-target-name figma-target-504" data-node-id="504:110">Hubble Space Telescope</h2>
 
-          <!-- Unified Objective Mission Briefing -->
-          <div id="objDescMain" class="obj-desc-block">
-            <h2 class="obj-mission-heading">Hubble Space Telescope Commissioning & Servicing Mission</h2>
-            <p class="obj-mission-body">
-              You are assigned to the Cleanroom Facility to service and commission the Hubble Space Telescope subsystems.
-              As an apprentice engineer, your workflow is hands-on: walk up to either <strong>Desk 01 (Mechanical Department - East Wall)</strong>
-              or <strong>Desk 02 (Electronic Department - West Wall)</strong> and check in at the Computer Terminal. Check-in automatically
-              authorizes your station terminal, activates your department tasks, and connects your tool requisition frame.
-            </p>
-            <div class="obj-stats-row">
-              <div class="obj-stat"><span class="obj-lbl">Target:</span> HST Avionics & Mechanical Subsystems</div>
-              <div class="obj-stat"><span class="obj-lbl">Allocated Budget:</span> $150,000.00</div>
-              <div class="obj-stat"><span class="obj-lbl">Stations:</span> Desk 01 (East), Desk 02 (West) & Desk 03 (South)</div>
-            </div>
-          </div>
-        </div>
+      <!-- Main Briefing Content (Node 504:112) -->
+      <div class="objective-content figma-briefing-504" data-node-id="504:112">
+        <p class="objective-lead">
+          You are assigned to the NASA Hubble Facility to service the Hubble Space Telescope subsystems. As a systems engineer, your workflow follows authentic NASA protocol: walk up to either <strong>Desk 01 (Mechanical)</strong>, <strong>Desk 02 (Electronic )</strong> or <strong>Desk 03 (Network)</strong> with your Friends and check in at the Computer Terminal. Check-in authorizes your station terminal, activates your department tasks, and connects your tool requisition frame.
+        </p>
+        <ul class="objective-specs-list">
+          <li><strong>Target:</strong> Repair &amp; examine the working and Grasp the experience</li>
+          <li><strong>Allocated Budget:</strong> $150,000.00</li>
+        </ul>
       </div>
 
-      <div class="objective-footer-actions">
-        <button class="obj-action-btn" id="btnObjectivePrev">Previous</button>
-        <button class="obj-action-btn" id="btnObjectiveStart">Start</button>
+      <!-- Footer Action Buttons (Node 391:62 & Node 391:63) -->
+      <div class="objective-footer-actions figma-actions-391">
+        <button type="button" class="obj-action-btn figma-btn-prev" id="btnObjectivePrev" data-node-id="391:62">Previous</button>
+        <button type="button" class="obj-action-btn figma-btn-start" id="btnObjectiveStart" data-node-id="391:63">Start</button>
       </div>
     </div>
   </section>
@@ -429,6 +463,11 @@
 
     <!-- HUD Overlay -->
     <div class="fps-hud">
+      <!-- Lobby Multiplayer Waiting for Players Status Pill (Node 505 / Phase 5 Specification) -->
+      <div class="lobby-waiting-status-banner hidden" id="lobbyWaitingStatusBanner">
+        <span class="status-radar-ping"></span>
+        <span id="lobbyWaitingStatusText">WAITING FOR PLAYERS [1/4]</span>
+      </div>
       <!-- Top Sci-Fi Cyan Framing Banner -->
       <div class="fps-frame-top-accent">
         <div class="accent-bar-left"></div>
@@ -483,7 +522,7 @@
           </button>
 
           <!-- Box 6: Close / Quit Icon with Confirmation -->
-          <button id="btnFacilityQuit" class="hud-frame-btn icon-box close-box" title="Exit Cleanroom (Confirm to Leave)" aria-label="Exit Game">
+          <button id="btnFacilityQuit" class="hud-frame-btn icon-box close-box" title="Exit Hubble Space Facility (Confirm to Leave)" aria-label="Exit Game">
             <svg class="hud-frame-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -493,7 +532,7 @@
       </div>
 
       <!-- Connected Players & Voice Activity Row (Right below Top Bar) -->
-      <div class="hud-connected-players-bar" id="hudConnectedPlayersBar">
+      <div class="hud-connected-players-bar" id="hudConnectedPlayersBar" style="display: none !important;">
         <div class="connected-player-slots" id="connectedPlayerSlots">
           <span class="player-slot active" id="slotPlayer1" title="Engineer 1"><span class="slot-avatar">👤</span></span>
           <span class="player-slot" id="slotPlayer2" title="Engineer 2"><span class="slot-avatar">👤</span></span>
@@ -629,7 +668,7 @@
           <button class="frame-dept-pill" id="pillFrameNet" title="Switch to Desk 03 Network Frame">DESK 03: NET <span class="pill-count" id="pillCountNet">[0/5]</span></button>
         </div>
         <!-- Phase 3 Keycard Inventory Badge -->
-        <div class="hud-keycard-badge hidden" id="hudKeycardBadge" title="NASA GSFC Security Access Keycard (STS-61 Cleanroom Authorized)">
+        <div class="hud-keycard-badge hidden" id="hudKeycardBadge" title="NASA GSFC Security Access Keycard (STS-61 Facility Authorized)">
           <img src="assets/images/key-card.png" alt="Security Keycard" class="keycard-badge-img">
           <div class="keycard-badge-meta">
             <span class="keycard-badge-title">ACCESS KEYCARD</span>
@@ -642,7 +681,7 @@
       </div>
 
       <!-- Facility Controller Voiceover & Audio Transmission HUD (Bottom/Center) -->
-      <div class="facility-comms-overlay" id="facilityCommsOverlay">
+      <div class="facility-comms-overlay hidden" id="facilityCommsOverlay" style="display: none !important;">
         <div class="comms-panel">
           <div class="comms-header">
             <div class="comms-signal">
@@ -934,7 +973,7 @@
 
         <!-- Action CTAs -->
         <div class="ending-btn-row">
-          <button id="btnEndingBackToFacility" class="btn-ending-cta secondary">RETURN TO CLEANROOM</button>
+          <button id="btnEndingBackToFacility" class="btn-ending-cta secondary">RETURN TO HUBBLE FACILITY</button>
           <button id="btnEndingBackToMenu" class="btn-ending-cta primary">MAIN MENU</button>
         </div>
       </div>
@@ -956,83 +995,42 @@
   </section>
 
   <!-- =========================================================================
-       MODAL 0: LOBBY RECEPTION REGISTRATION & KEYCARD DISPENSER (East Desk)
+       MODAL 0: LOBBY RECEPTION REGISTRATION & KEYCARD DISPENSER (Figma Node 505:114)
        ========================================================================= -->
   <div id="modalLobbyRegistration" class="facility-modal-backdrop hidden" aria-hidden="true">
-    <div class="facility-modal-window modal-registration">
-      <div class="modal-header">
-        <div class="modal-badge-title">
-          <span class="modal-dot active"></span>
-          <span>NASA GSFC // CLEANROOM SECURITY REGISTRATION</span>
-        </div>
-        <button class="modal-close-btn" id="btnCloseLobbyRegistrationModal" aria-label="Close Registration Modal">&times;</button>
-      </div>
+    <div class="facility-modal-window modal-keycard-figma-505" data-node-id="505:114">
+      <button class="modal-close-btn-figma" id="btnCloseLobbyRegistrationModal" aria-label="Close Modal">&times;</button>
 
-      <div class="modal-content registration-modal-content">
-        <div class="registration-layout">
-          <!-- Left Column: Form Details -->
-          <div class="registration-form-col">
-            <div class="reg-intro-banner">
-              <span class="reg-facility-code">BUILDING 29 COMPLEX // HIGH BAY ACCESS TERMINAL</span>
-              <p class="reg-intro-text">Identify operator credentials and verify assignment department to authorize STS-61 cleanroom entry.</p>
-            </div>
+      <!-- The Hubble Space Facility Access Card (Node 505:114) -->
+      <div class="keycard-card-surface" id="regKeycardPreview">
+        <img src="assets/images/Group 76.png" alt="Hubble Space Facility Access Card" class="keycard-card-img-figma">
 
-            <form id="formLobbyRegistration" onsubmit="return false;">
-              <div class="form-group">
-                <label for="regOperatorCallsign">OPERATOR CALLSIGN / IDENTIFIER</label>
-                <input type="text" id="regOperatorCallsign" class="sheet-input" placeholder="e.g. Commander_404" required maxlength="32">
-                <span class="field-hint">Synchronized with GSFC Flight Operations &amp; Firebase Auth</span>
-              </div>
-
-              <div class="form-group">
-                <label for="regDepartmentSelect">ASSIGNED DEPARTMENT</label>
-                <select id="regDepartmentSelect" class="sheet-select">
-                  <option value="mechanical">Desk 01: Mechanical &amp; Thermal (RSU-02 / SADM)</option>
-                  <option value="electronic" selected>Desk 02: Electrical &amp; Avionics (DF-224 / FGS)</option>
-                  <option value="network">Desk 03: Network &amp; RF Telemetry (HGA / Fiber)</option>
-                </select>
-                <span class="field-hint">Primary cleanroom workstation assignment</span>
-              </div>
-
-              <div class="form-group">
-                <label>MISSION CLEARANCE LEVEL</label>
-                <div class="clearance-badge-box" id="regClearanceLevel">
-                  <span class="clearance-level-tag">LEVEL 4</span>
-                  <span class="clearance-level-desc">STS-61 Mission Ground Prep // High Bay Payload Airlock</span>
-                </div>
-              </div>
-
-              <div class="reg-action-wrap">
-                <button type="button" class="btn-authorize-keycard" id="btnAuthorizeIssueKeycard">
-                  <span class="auth-icon">🛡️</span>
-                  <span>AUTHORIZE &amp; ISSUE ACCESS KEYCARD</span>
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <!-- Right Column: Live Keycard Preview -->
-          <div class="registration-card-preview-col">
-            <div class="preview-badge-header">CREDENTIAL SPECIFICATION PREVIEW</div>
-            <div class="keycard-render-frame" id="regKeycardPreview">
-              <img src="assets/images/key-card.png" alt="GSFC Security Keycard" class="reg-preview-img">
-              <div class="keycard-overlay-data">
-                <div class="overlay-callsign" id="previewCallsign">CALLSIGN: --</div>
-                <div class="overlay-dept" id="previewDept">DEPT: ELECTRONIC</div>
-                <div class="overlay-clearance">STATUS: PENDING ISSUE</div>
-              </div>
-            </div>
-            <div class="reg-security-notice">
-              <span class="sec-dot">●</span>
-              <span>RFID RFID-ISO14443A + REINERSCT SMART ENCRYPTION</span>
-            </div>
-          </div>
+        <!-- Hidden overlay fields for script / test compatibility -->
+        <div style="display: none;" aria-hidden="true">
+          <form id="formLobbyRegistration">
+            <input type="text" id="regOperatorCallsign" value="Player_003">
+            <select id="regDepartmentSelect"><option value="electronic" selected></option></select>
+            <div id="regClearanceLevel"></div>
+          </form>
+          <span id="previewCallsign">CALLSIGN: ASTRONAUT</span>
+          <span id="previewDept">DEPT: FACILITY</span>
+          <span id="previewClearance">STATUS: AUTHORIZED</span>
         </div>
       </div>
+
+      <!-- Multiplayer Waiting Status Notice -->
+      <div id="modalWaitingPlayersNotice" class="modal-waiting-players-notice hidden">
+        WAITING FOR PLAYERS [1/4]
+      </div>
+
+      <!-- Action Button: Equip -->
+      <button type="button" class="btn-equip-keycard-figma" id="btnAuthorizeIssueKeycard">
+        Equip
+      </button>
     </div>
   </div>
 
-  <!-- =========================================================================
+  =======
        MODAL 1: COMPUTER CHECK-IN (Digital Session Sheet on Desk 01)
        ========================================================================= -->
   <div id="modalComputerSession" class="facility-modal-backdrop hidden" aria-hidden="true">
@@ -1143,6 +1141,7 @@
           <button class="paper-tab" data-tab="tab-gyro">Gyro Assembly</button>
           <button class="paper-tab" data-tab="tab-sadm">Solar Drive (SADM)</button>
           <button class="paper-tab" data-tab="tab-tools">Instrument Guide</button>
+          <button class="paper-tab" data-tab="tab-nasa-citations">NASA References</button>
         </nav>
 
         <!-- Document Pages Container -->
@@ -1214,7 +1213,7 @@
 
           <!-- Page 4: Instrument Guide -->
           <div class="paper-page" id="tab-tools">
-            <h1 class="paper-doc-heading">Cleanroom Engineering Tool Context & Specifications</h1>
+            <h1 class="paper-doc-heading">Hubble Space Facility Engineering Tool Context & Specifications</h1>
             <div class="paper-tools-grid">
               <div class="paper-tool-card">
                 <div class="paper-tool-name">Pistol Grip Torque Wrench (PGT)</div>
@@ -1235,6 +1234,70 @@
                 <div class="paper-tool-name">Thermal Damper Clip</div>
                 <div class="paper-tool-spec">CRYO-RATED VISCOELASTIC DAMPER</div>
                 <p class="paper-tool-p">Absorbs high-frequency thermal snap resonance during day/night orbital transitions.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Page 5: NASA Official References & Systems Citations -->
+          <div class="paper-page" id="tab-nasa-citations">
+            <h1 class="paper-doc-heading">NASA Space Apps Challenge 2026: Systems Engineering Citations</h1>
+            <div class="paper-meta-badge">AUTHORITY: NASA GSFC &amp; JPL MISSION FORMULATION SPECIFICATIONS (CML 1–4)</div>
+            <div class="paper-citations-grid">
+              <div class="paper-citation-card">
+                <div class="citation-head">
+                  <span class="citation-badge">NASA GMAT R2026a</span>
+                  <span class="citation-title">General Mission Analysis Tool (Trajectory Engine)</span>
+                </div>
+                <p class="citation-text">
+                  Open-source NASA enterprise software for orbital propagation, launch-window analysis, and maneuver planning.
+                  Hubble Flight Trajectory: LEO 540 km altitude, 28.47° inclination, 95.42 min period, orbital velocity 7.59 km/s.
+                </p>
+                <div class="citation-link-row">
+                  <span class="citation-link-label">Trajectory Model:</span>
+                  <span class="citation-link-code">NASA GSFC / GMAT R2026a Enterprise Ephemeris</span>
+                </div>
+              </div>
+
+              <div class="paper-citation-card">
+                <div class="citation-head">
+                  <span class="citation-badge">JPL CML 1–4</span>
+                  <span class="citation-title">NASA Jet Propulsion Laboratory Concept Maturity Levels</span>
+                </div>
+                <p class="citation-text">
+                  Authoritative JPL framework for progressive mission concept maturity: CML 1 (Mission Concept), CML 2 (Initial Feasibility), CML 3 (Trade Studies comparing mass, power, and bandwidth), and CML 4 (Point Design &amp; CAD model specifications).
+                </p>
+                <div class="citation-link-row">
+                  <span class="citation-link-label">Methodology:</span>
+                  <span class="citation-link-code">NASA Space Apps Challenge Mission Formulation Standard</span>
+                </div>
+              </div>
+
+              <div class="paper-citation-card">
+                <div class="citation-head">
+                  <span class="citation-badge">GSFC MDL</span>
+                  <span class="citation-title">NASA Goddard Mission Design Lab</span>
+                </div>
+                <p class="citation-text">
+                  Collaborative cleanroom environment where scientists and engineers evaluate payload instruments, budgets ($150,000 baseline cap), and risk trade-offs before flight fabrication.
+                </p>
+                <div class="citation-link-row">
+                  <span class="citation-link-label">Facility Standard:</span>
+                  <span class="citation-link-code">NASA GSFC Building 29 High Bay Cleanroom</span>
+                </div>
+              </div>
+
+              <div class="paper-citation-card">
+                <div class="citation-head">
+                  <span class="citation-badge">CubeSat 101</span>
+                  <span class="citation-title">Basic Concepts and Processes for Spacecraft Developers</span>
+                </div>
+                <p class="citation-text">
+                  NASA foundational standard for Concept of Operations (ConOps), Class-100 cleanroom assembly protocols, and pre-flight qualification testing.
+                </p>
+                <div class="citation-link-row">
+                  <span class="citation-link-label">Standard:</span>
+                  <span class="citation-link-code">NASA CSLI Spacecraft Mission Guide</span>
+                </div>
               </div>
             </div>
           </div>
@@ -1430,7 +1493,7 @@
 
             <div class="form-group">
               <label>DEPARTMENT</label>
-              <input type="text" class="sheet-input-readonly" readonly value="Electronic Department (Desk 02 // Cleanroom West)">
+              <input type="text" class="sheet-input-readonly" readonly value="Electronic Department (Desk 02 // Facility West)">
             </div>
 
             <div class="form-group">
@@ -1539,6 +1602,7 @@
           <button class="paper-tab" data-tab="tab-elec-sade">Solar Drive (SADE)</button>
           <button class="paper-tab" data-tab="tab-elec-bcc">Battery Charge Control</button>
           <button class="paper-tab" data-tab="tab-elec-tools">Instrument Guide</button>
+          <button class="paper-tab" data-tab="tab-elec-citations">NASA References</button>
         </nav>
 
         <!-- Document Pages Container -->
@@ -1659,6 +1723,41 @@
               </div>
             </div>
           </div>
+
+          <!-- Page 7: NASA Official References (Elec) -->
+          <div class="paper-page" id="tab-elec-citations">
+            <h1 class="paper-doc-heading">NASA Space Apps Challenge 2026: Avionics Systems Engineering Citations</h1>
+            <div class="paper-meta-badge">STANDARDS: NASA-STD-8739.4 // GSFC CLASS-100 ESD &amp; CML STANDARDS</div>
+            <div class="paper-citations-grid">
+              <div class="paper-citation-card">
+                <div class="citation-head">
+                  <span class="citation-badge">NASA GMAT R2026a</span>
+                  <span class="citation-title">Goddard Space Flight Center Avionics Telemetry Specs</span>
+                </div>
+                <p class="citation-text">
+                  DF-224 flight computer memory registers track 32-bit floating-point ephemeris coordinates propagated by GMAT's physical gravity and solar radiation pressure integration models.
+                </p>
+                <div class="citation-link-row">
+                  <span class="citation-link-label">Specification:</span>
+                  <span class="citation-link-code">NASA GMAT Ephemeris Data Matrix R2026a</span>
+                </div>
+              </div>
+
+              <div class="paper-citation-card">
+                <div class="citation-head">
+                  <span class="citation-badge">JPL CML 1–4</span>
+                  <span class="citation-title">Avionics Architecture Trade Studies (CML-3)</span>
+                </div>
+                <p class="citation-text">
+                  Evaluates power draw (2,200W baseline), cryogenic thermal dissipators, and radiation-hardened memory chips against payload scientific sensitivity objectives.
+                </p>
+                <div class="citation-link-row">
+                  <span class="citation-link-label">Formulation:</span>
+                  <span class="citation-link-code">NASA Space Apps 2026 Space Mission Design Reference</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1771,7 +1870,7 @@
 
             <div class="form-group">
               <label>DEPARTMENT</label>
-              <input type="text" class="sheet-input-readonly" readonly value="Network & Comm Department (Desk 03 // Cleanroom South)">
+              <input type="text" class="sheet-input-readonly" readonly value="Network & Comm Department (Desk 03 // Facility South)">
             </div>
 
             <div class="form-group">
@@ -1883,6 +1982,7 @@
           <button class="paper-tab" data-tab="tab-net-tdrss">TDRSS Constellation Link</button>
           <button class="paper-tab" data-tab="tab-net-waveguide">Waveguide Couplers</button>
           <button class="paper-tab" data-tab="tab-net-tools">Instrument Guide</button>
+          <button class="paper-tab" data-tab="tab-net-citations">NASA References</button>
         </nav>
 
         <!-- Document Pages Container -->
@@ -1940,7 +2040,7 @@
               Micrometeoroid damage has severed the primary 100-micron glass fiber trunk between the science instrument bay and the telemetry formatter.
             </p>
             <div class="paper-proc-box">
-              <h3 class="paper-proc-title">CLEANROOM SPLICING PROCEDURE:</h3>
+              <h3 class="paper-proc-title">FACILITY OPTICAL SPLICING PROCEDURE:</h3>
               <ol class="paper-step-list">
                 <li><strong>Buffer Stripping & Cleaving:</strong> Equip Fiber Stripper & Cleaver [Key 3]. Clamp the 250μm outer jacket, strip to the 125μm glass cladding, and trigger the diamond cleaver for a perpendicular 90.0° mirror face.</li>
                 <li><strong>Fusion Arc Alignment:</strong> Mount both cleaved fiber tips into the V-grooves of the Fusion Splicer. Inspect core alignment on the high-magnification screen.</li>
@@ -2000,6 +2100,41 @@
               <div class="paper-scope-card">
                 <div class="scope-card-header"><span class="scope-tag">[KEY 5]</span><span class="scope-title">Fusion Splice Protection Modules</span></div>
                 <p class="scope-desc">Heat-shrinkable fluoropolymer tubing with internal stainless steel reinforcement strength member.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Page 7: NASA Official References (Network) -->
+          <div class="paper-page" id="tab-net-citations">
+            <h1 class="paper-doc-heading">NASA Space Apps Challenge 2026: RF &amp; Telecommunications Citations</h1>
+            <div class="paper-meta-badge">STANDARDS: NASA SPACE NETWORK &amp; TDRSS CONSTELLATION PROTOCOLS</div>
+            <div class="paper-citations-grid">
+              <div class="paper-citation-card">
+                <div class="citation-head">
+                  <span class="citation-badge">NASA Mission Viz 3D</span>
+                  <span class="citation-title">Space Communications &amp; Navigation (SCaN) Architecture</span>
+                </div>
+                <p class="citation-text">
+                  Models multi-point RF line-of-sight between Low Earth Orbit satellites and geostationary tracking relays, providing continuous 360-degree science telemetry links.
+                </p>
+                <div class="citation-link-row">
+                  <span class="citation-link-label">Simulation Standard:</span>
+                  <span class="citation-link-code">NASA Space Apps 2026 Web-Based Orbital Viz</span>
+                </div>
+              </div>
+
+              <div class="paper-citation-card">
+                <div class="citation-head">
+                  <span class="citation-badge">CubeSat 101</span>
+                  <span class="citation-title">Ground Station Link Budget Equations</span>
+                </div>
+                <p class="citation-text">
+                  Enforces minimum +3 dB signal-to-noise link margin on S-band command uplink and 1.0 Mbps Ku-band digital science payload downlink.
+                </p>
+                <div class="citation-link-row">
+                  <span class="citation-link-label">Reference:</span>
+                  <span class="citation-link-code">NASA CSLI Space Mission Communications Standard</span>
+                </div>
               </div>
             </div>
           </div>
@@ -2745,20 +2880,20 @@
   </div>
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  <script src="multiplayerManager.js?v=7.15"></script>
-  <script src="voiceManager.js?v=7.15"></script>
-  <script src="facility3d.js?v=7.15"></script>
-  <script src="workbench3d.js?v=7.15"></script>
-  <script src="sadm3d.js?v=7.15"></script>
-  <script src="electronicsWorkbench3d.js?v=7.15"></script>
-  <script src="networkWorkbench3d.js?v=7.15"></script>
-  <script src="assembly3d.js?v=7.15"></script>
-  <script src="authManager.js?v=7.15"></script>
-  <script src="lobby3d.js?v=7.15"></script>
-  <script src="decisionManager.js?v=7.15"></script>
-  <script src="rocketSimulationEngine.js?v=7.15"></script>
-  <script src="launchSimulation.js?v=7.15"></script>
-  <script src="mobileControls.js?v=7.15"></script>
-  <script src="script.js?v=7.15"></script>
+  <script src="multiplayerManager.js?v=7.26"></script>
+  <script src="voiceManager.js?v=7.26"></script>
+  <script src="facility3d.js?v=7.26"></script>
+  <script src="workbench3d.js?v=7.26"></script>
+  <script src="sadm3d.js?v=7.26"></script>
+  <script src="electronicsWorkbench3d.js?v=7.26"></script>
+  <script src="networkWorkbench3d.js?v=7.26"></script>
+  <script src="assembly3d.js?v=7.26"></script>
+  <script src="authManager.js?v=7.26"></script>
+  <script src="lobby3d.js?v=7.26"></script>
+  <script src="decisionManager.js?v=7.26"></script>
+  <script src="rocketSimulationEngine.js?v=7.26"></script>
+  <script src="launchSimulation.js?v=7.26"></script>
+  <script src="mobileControls.js?v=7.26"></script>
+  <script src="script.js?v=7.26"></script>
 </body>
 </html>

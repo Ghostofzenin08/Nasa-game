@@ -96,13 +96,13 @@ class FacilityFPSRoom {
       height: 0.88
     };
 
-    // Obstacle 2: Center Integration Rig / Payload Dolly (Adjusted for realistic ~5.2m Hubble scale)
+    // Obstacle 2: Center Integration Rig / Payload Dolly (Adjusted for realistic Hubble scale)
     this.centerSlabBox = {
-      minX: -1.6,
-      maxX: 1.6,
+      minX: -1.4,
+      maxX: 1.4,
       minZ: -2.4,
       maxZ: 2.4,
-      height: 0.32
+      height: 0.96
     };
 
     // Obstacle 3: Desk No 01 (East Wall)
@@ -149,7 +149,7 @@ class FacilityFPSRoom {
       coffee_net: { x: -2.3, y: 0.93, z: 5.9, maxDist: 1.8, label: 'COFFEE CUP (NIO - NOT INTERACT OBJECT)' },
       workbench_net: { x: 1.8, y: 0.95, z: 5.9, maxDist: 3.5, label: 'ACCESS 3D NETWORK WORKBENCH' },
 
-      hubble: { x: 0.0, y: 1.25, z: 0.0, maxDist: 4.2, label: 'EXAMINE HUBBLE SPACE TELESCOPE' },
+      hubble: { x: 0.0, y: 1.46, z: 0.0, maxDist: 4.2, label: 'EXAMINE HUBBLE SPACE TELESCOPE' },
       science_screen: { x: 0.0, y: 2.2, z: -6.7, maxDist: 4.8, label: 'INSPECT HUBBLE SCIENCE CAMERA TELEMETRY [WFPC2 / COSTAR]' },
       console: { x: -4.0, y: 1.10, z: -4.5, maxDist: 3.2, label: 'ACCESS MISSION CONSOLE' }
     };
@@ -1731,111 +1731,160 @@ class FacilityFPSRoom {
     this.scene.add(rackGroup);
   }
 
-  // --- Center Low-Profile Integration Rig & Large Cleanroom Mounting Cradles ---
+  // --- Center Aerospace Ground Support Equipment (GSE) Spacecraft Integration Platform ---
   createCenterBlackSlabWithCradle() {
-    const c = this.centerSlabBox;
-    const width = c.maxX - c.minX;   // 3.2m
-    const length = c.maxZ - c.minZ;  // 4.8m
-    const height = c.height;         // 0.32m (Lowered authentic high-bay payload rig)
+    const width = 2.6;    // 2.6m wide
+    const length = 4.6;   // 4.6m long
+    const deckY = 0.62;   // 0.62m platform deck height
+    const deckThickness = 0.08;
 
-    const slabMat = new THREE.MeshStandardMaterial({
-      color: 0x0f141c,
-      roughness: 0.4,
-      metalness: 0.3
+    const gseGroup = new THREE.Group();
+    gseGroup.name = 'centerIntegrationPlatform';
+
+    // 1. Aerospace Materials (Cleanroom Space-Grade Titanium / Structural Steel)
+    const steelMat = new THREE.MeshStandardMaterial({
+      color: 0x1e2530,
+      roughness: 0.35,
+      metalness: 0.75
+    });
+    const deckMat = new THREE.MeshStandardMaterial({
+      color: 0x242d38,
+      roughness: 0.45,
+      metalness: 0.55
+    });
+    const trimMat = new THREE.MeshStandardMaterial({
+      color: 0x111827,
+      roughness: 0.5,
+      metalness: 0.4
+    });
+    const chromeMat = new THREE.MeshStandardMaterial({
+      color: 0x64748b,
+      roughness: 0.2,
+      metalness: 0.9
+    });
+    const rubberMat = new THREE.MeshStandardMaterial({
+      color: 0x0a0d14,
+      roughness: 0.92
     });
 
-    const slabGeo = new THREE.BoxGeometry(width, height, length);
-    const slabMesh = new THREE.Mesh(slabGeo, slabMat);
-    slabMesh.position.set(0, height / 2, 0);
-    slabMesh.castShadow = true;
-    slabMesh.receiveShadow = true;
-    this.scene.add(slabMesh);
-
-    // Chamfered top plate
-    const topPlateGeo = new THREE.BoxGeometry(width + 0.06, 0.04, length + 0.06);
-    const topPlate = new THREE.Mesh(topPlateGeo, slabMat);
-    topPlate.position.set(0, height + 0.02, 0);
-    topPlate.castShadow = true;
-    topPlate.receiveShadow = true;
-    this.scene.add(topPlate);
-
-    // Glowing perimeter base line (NASA Cyan LED trim)
-    const stripMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(width + 0.08, 0.02, length + 0.08),
-      new THREE.MeshStandardMaterial({ color: 0x014baa, emissive: 0x38bdf8, emissiveIntensity: 0.9 })
-    );
-    stripMesh.position.set(0, height + 0.04, 0);
-    this.scene.add(stripMesh);
-
-    // Hazard corner beacons & safety stanchions on the integration carriage
-    this.createFixtureHazardMarkings(width, height, length);
-
-    // --- THREE HEAVY-DUTY CRADLE SADDLES SIZED FOR THE MASSIVE TELESCOPE ---
-    const tableTopY = height + 0.04; // 0.36m deck level
-    this.createTableMountingCradle(0, tableTopY, -1.45); // Aft primary mirror cradle
-    this.createTableMountingCradle(0, tableTopY, 0.0);   // Center equipment section cradle
-    this.createTableMountingCradle(0, tableTopY, 1.45);  // Forward aperture tube cradle
-  }
-
-  createFixtureHazardMarkings(width, height, length) {
-    const hazardMat = new THREE.MeshStandardMaterial({
-      color: 0xf59e0b,
-      metalness: 0.5,
-      roughness: 0.4
+    // 2. Heavy-Duty Structural Spaceframe (2 Longitudinal I-Beams + 3 Cross-Members)
+    const beamGeoX = new THREE.BoxGeometry(width - 0.2, 0.14, 0.18);
+    [-1.8, 0, 1.8].forEach(zPos => {
+      const crossBeam = new THREE.Mesh(beamGeoX, steelMat);
+      crossBeam.position.set(0, deckY - 0.07, zPos);
+      crossBeam.castShadow = true;
+      crossBeam.receiveShadow = true;
+      gseGroup.add(crossBeam);
     });
-    const corners = [
-      [-width / 2 + 0.09, -length / 2 + 0.09],
-      [width / 2 - 0.09, -length / 2 + 0.09],
-      [-width / 2 + 0.09, length / 2 - 0.09],
-      [width / 2 - 0.09, length / 2 - 0.09]
+
+    const beamGeoZ = new THREE.BoxGeometry(0.18, 0.14, length - 0.2);
+    [-width / 2 + 0.25, width / 2 - 0.25].forEach(xPos => {
+      const longBeam = new THREE.Mesh(beamGeoZ, steelMat);
+      longBeam.position.set(xPos, deckY - 0.07, 0);
+      longBeam.castShadow = true;
+      longBeam.receiveShadow = true;
+      gseGroup.add(longBeam);
+    });
+
+    // 3. 6 Heavy-Duty Cleanroom Hydraulic Leveling Jack Legs with Footplates
+    const legGeo = new THREE.CylinderGeometry(0.065, 0.065, deckY - 0.08, 16);
+    const footpadGeo = new THREE.CylinderGeometry(0.14, 0.16, 0.04, 20);
+    const collarGeo = new THREE.CylinderGeometry(0.085, 0.085, 0.05, 16);
+
+    const legPositions = [
+      [-width / 2 + 0.25, -1.8], [width / 2 - 0.25, -1.8],
+      [-width / 2 + 0.25, 0.0],  [width / 2 - 0.25, 0.0],
+      [-width / 2 + 0.25, 1.8],  [width / 2 - 0.25, 1.8]
     ];
-    corners.forEach(([cx, cz]) => {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, height + 0.22, 16), hazardMat);
-      post.position.set(cx, (height + 0.22) / 2, cz);
-      post.castShadow = true;
-      this.scene.add(post);
 
-      const beacon = new THREE.PointLight(0xf59e0b, 0.35, 1.6);
-      beacon.position.set(cx, height + 0.24, cz);
-      this.scene.add(beacon);
+    legPositions.forEach(([lx, lz]) => {
+      const legY = (deckY - 0.08) / 2;
+      const leg = new THREE.Mesh(legGeo, steelMat);
+      leg.position.set(lx, legY + 0.04, lz);
+      leg.castShadow = true;
+      gseGroup.add(leg);
+
+      const foot = new THREE.Mesh(footpadGeo, chromeMat);
+      foot.position.set(lx, 0.02, lz);
+      foot.castShadow = true;
+      gseGroup.add(foot);
+
+      const collar = new THREE.Mesh(collarGeo, chromeMat);
+      collar.position.set(lx, deckY - 0.14, lz);
+      gseGroup.add(collar);
     });
+
+    // 4. Cleanroom Metrology Assembly Deck (Solid Brushed Aerospace Platform)
+    const deckGeo = new THREE.BoxGeometry(width, deckThickness, length);
+    const deckMesh = new THREE.Mesh(deckGeo, deckMat);
+    deckMesh.position.set(0, deckY + deckThickness / 2, 0);
+    deckMesh.castShadow = true;
+    deckMesh.receiveShadow = true;
+    gseGroup.add(deckMesh);
+
+    // Beveled perimeter protective edge bumper
+    const rimGeo = new THREE.BoxGeometry(width + 0.04, 0.025, length + 0.04);
+    const rimMesh = new THREE.Mesh(rimGeo, trimMat);
+    rimMesh.position.set(0, deckY + deckThickness + 0.0125, 0);
+    gseGroup.add(rimMesh);
+
+    // 5. Twin Heavy-Duty Aerospace Spacecraft Saddles (Aft & Forward Cradles)
+    const cradleTopY = 0.96; // Target telescope rest height
+    [-1.45, 0.0, 1.45].forEach((zPos, idx) => {
+      this.buildAerospaceCradleSaddle(gseGroup, zPos, deckY + deckThickness, cradleTopY, steelMat, chromeMat, rubberMat, idx === 1);
+    });
+
+    this.scene.add(gseGroup);
   }
 
-  createTableMountingCradle(x, y, z) {
-    const cradleGroup = new THREE.Group();
-    const cradleMat = new THREE.MeshStandardMaterial({ color: 0x1e2530, metalness: 0.85, roughness: 0.25 });
-    const accentMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.7, roughness: 0.3 });
-    const rubberMat = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.95 });
+  buildAerospaceCradleSaddle(parentGroup, zPos, baseY, saddleTopY, steelMat, chromeMat, rubberMat, isCenter) {
+    const cradle = new THREE.Group();
+    cradle.position.set(0, 0, zPos);
 
-    // Heavy-duty base crossbar bolted to the payload platform (widened for ~5.2m telescope)
-    const baseBar = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.06, 0.24), cradleMat);
-    baseBar.position.y = 0.03;
-    baseBar.castShadow = true;
-    baseBar.receiveShadow = true;
-    cradleGroup.add(baseBar);
+    const saddleHeight = saddleTopY - baseY; // ~0.26m
 
-    // Left & Right Vertical Risers
-    const leftPillar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 0.18), accentMat);
-    leftPillar.position.set(-0.72, 0.12, 0);
-    cradleGroup.add(leftPillar);
+    // Base Mounting Cross-Spanner
+    const spannerGeo = new THREE.BoxGeometry(1.9, 0.06, 0.26);
+    const spanner = new THREE.Mesh(spannerGeo, steelMat);
+    spanner.position.set(0, baseY + 0.03, 0);
+    spanner.castShadow = true;
+    spanner.receiveShadow = true;
+    cradle.add(spanner);
 
-    const rightPillar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 0.18), accentMat);
-    rightPillar.position.set(0.72, 0.12, 0);
-    cradleGroup.add(rightPillar);
+    // Left & Right Structural Uprights (Trunnion Towers)
+    const uprightGeo = new THREE.BoxGeometry(0.18, saddleHeight, 0.22);
+    [-0.82, 0.82].forEach(xSide => {
+      const upright = new THREE.Mesh(uprightGeo, steelMat);
+      upright.position.set(xSide, baseY + saddleHeight / 2 + 0.03, 0);
+      upright.castShadow = true;
+      upright.receiveShadow = true;
+      cradle.add(upright);
 
-    // Wide curved rubberized saddle arch (where the massive telescope barrel securely sits)
-    const saddleGeo = new THREE.BoxGeometry(1.36, 0.05, 0.22);
+      // Machined Stainless Trunnion Bearing Block
+      const bearingGeo = new THREE.BoxGeometry(0.20, 0.10, 0.24);
+      const bearing = new THREE.Mesh(bearingGeo, chromeMat);
+      bearing.position.set(xSide, saddleTopY - 0.02, 0);
+      cradle.add(bearing);
+    });
+
+    // Precision Curved Saddle Contour (Cushioned Arch)
+    const saddleGeo = new THREE.BoxGeometry(1.48, 0.06, 0.24);
     const saddle = new THREE.Mesh(saddleGeo, rubberMat);
-    saddle.position.set(0, 0.18, 0);
-    cradleGroup.add(saddle);
+    saddle.position.set(0, saddleTopY, 0);
+    saddle.castShadow = true;
+    cradle.add(saddle);
 
-    // Cleanroom laser alignment indicator LED on cradle
-    const led = new THREE.PointLight(0x10b981, 0.45, 1.2);
-    led.position.set(0.76, 0.18, 0.12);
-    cradleGroup.add(led);
+    // Subtle optical alignment laser dot on center station
+    if (isCenter) {
+      const ledGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.02, 12);
+      const ledMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+      const led = new THREE.Mesh(ledGeo, ledMat);
+      led.rotation.x = Math.PI / 2;
+      led.position.set(0.85, saddleTopY + 0.04, 0.11);
+      cradle.add(led);
+    }
 
-    cradleGroup.position.set(x, y, z);
-    this.scene.add(cradleGroup);
+    parentGroup.add(cradle);
   }
 
   // --- Real NASA .GLB Loader: STANDING SOLIDLY ON TABLE WITH 100% ORIGINAL TEXTURES ---
@@ -1881,11 +1930,11 @@ class FacilityFPSRoom {
       model.position.x = -center.x;
       model.position.z = -center.z;
 
-      // 5. CRITICAL: Rest solidly inside the lowered cradle saddles!
-      // Rig deck top is at Y = 0.36m, cradle saddle top is at Y = 0.36 + 0.18 = 0.54m.
-      // Lowest point of the telescope mesh (box.min.y) sits flush at Y = 0.54m!
-      // Telescope stands majestically at eye-level inside the cleanroom!
-      const cradleRestY = 0.54;
+      // 5. CRITICAL: Rest solidly inside the aerospace cradle saddles at working eye-height!
+      // Aerospace cradle saddle top is at Y = 0.96m.
+      // Lowest point of the telescope mesh (box.min.y) sits flush at Y = 0.96m!
+      // Center line of telescope stands at Y = ~1.46m (direct eye-level with astronaut)!
+      const cradleRestY = 0.96;
       model.position.y += (cradleRestY - box.min.y);
 
       // 6. PRESERVE 100% OF THE ORIGINAL NASA TEXTURES & MATERIALS

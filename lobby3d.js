@@ -81,9 +81,9 @@ class LobbyFPSRoom {
     };
 
     // Material Color Specifications
-    this.floorColor = (this.options && this.options.floorColor) || '#232832';
-    this.ceilingColor = (this.options && this.options.ceilingColor) || '#1F242C';
-    this.wallColor = (this.options && this.options.wallColor) || '#2D3440';
+    this.floorColor = (this.options && this.options.floorColor) || '#F1FAEE';
+    this.ceilingColor = (this.options && this.options.ceilingColor) || '#FAEDCD';
+    this.wallColor = (this.options && this.options.wallColor) || '#F8F3F0';
 
     // 2. Gateway Corridor Opening (Connecting to Cleanroom, avoiding Desk 03)
     this.gateway = {
@@ -154,8 +154,17 @@ class LobbyFPSRoom {
       turnSpeed: 2.2
     };
 
-    // Camera mode & navigation
-    this.cameraMode = this.options.cameraMode || 'first_person';
+    // Camera mode & navigation: Third Person character focus in Multiplayer by default
+    const isMultiplayer = typeof window !== 'undefined' && ((window.gameState && window.gameState.isMultiplayer) || (window.multiplayerManager && window.multiplayerManager.isInRoom));
+    this.cameraMode = this.options.cameraMode || (isMultiplayer ? 'third_person' : 'first_person');
+    this.cameraDistance = 2.4;
+    this.cameraHeightOffset = 1.95;
+    this.localAvatar = null;
+    this.avatarBones = {};
+    this.initialBoneRot = {};
+    this.walkCycle = 0;
+    this.idleCycle = 0;
+    this.baseHipsY = 0.95;
     this.keys = {
       forward: false,
       backward: false,
@@ -180,7 +189,7 @@ class LobbyFPSRoom {
         y: 1.15,
         z: 7.3,
         maxDist: 2.2,
-        label: '[E] Scan Keycard to Access Cleanroom'
+        label: '[E] Scan Keycard to Access Hubble Space Facility'
       }
     };
     this.activeInteractable = null;
@@ -267,7 +276,7 @@ class LobbyFPSRoom {
 
     // 1. Scene & Camera
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x1a1a24);
+    this.scene.background = new THREE.Color(0xF1F5F9);
 
     const width = this.container?.clientWidth || 1280;
     const height = this.container?.clientHeight || 720;
@@ -302,7 +311,10 @@ class LobbyFPSRoom {
     // 4. Build 3D Geometry (Floor, Ceiling, Walls, 11 Environmental Props)
     this.buildGeometry();
 
-    // 5. Event Listeners & Controls
+    // 5. Initialize Local Player Avatar (Third Person Character Focus)
+    this.initLocalAvatar();
+
+    // 6. Event Listeners & Controls
     this.bindEvents();
   }
 
@@ -315,26 +327,26 @@ class LobbyFPSRoom {
     const PointLight = THREE.PointLight || THREE.DirectionalLight || THREE.Object3D;
     const DirectionalLight = THREE.DirectionalLight || THREE.Object3D;
 
-    // Ambient illumination
-    this.ambientLight = new AmbientLight(0x9cb0c6, 0.35);
+    // Ambient illumination (Cleanroom bright white ambiance)
+    this.ambientLight = new AmbientLight(0xffffff, 0.72);
     this.scene.add(this.ambientLight);
 
-    // Main directional sunlight / reception wash
-    this.sunLight = new DirectionalLight(0xfff2e0, 0.28);
+    // Main directional illumination
+    this.sunLight = new DirectionalLight(0xffffff, 0.65);
     this.sunLight.position.set(3, 4, 12);
     this.scene.add(this.sunLight);
 
-    // Two White LED Hanging Light fixtures (Led-hangiing-light.jpeg)
-    this.lightPendantLeft = new PointLight(0xffecd2, 0.55, 10);
+    // Two White LED Hanging Light fixtures (Cleanroom luminaires)
+    this.lightPendantLeft = new PointLight(0xffffff, 0.85, 12);
     this.lightPendantLeft.position.set(-2.5, 3.1, 12.0);
     this.scene.add(this.lightPendantLeft);
 
-    this.lightPendantRight = new PointLight(0xffecd2, 0.55, 10);
+    this.lightPendantRight = new PointLight(0xffffff, 0.85, 12);
     this.lightPendantRight.position.set(2.5, 3.1, 12.0);
     this.scene.add(this.lightPendantRight);
 
     // Registration Desk Accent Downlight
-    this.deskLight = new PointLight(0xffe8cc, 0.55, 6);
+    this.deskLight = new PointLight(0xffffff, 0.85, 8);
     this.deskLight.position.set(4.8, 3.2, 12.0);
     this.scene.add(this.deskLight);
 
@@ -388,7 +400,7 @@ class LobbyFPSRoom {
 
     // Technical Floor Grid Helper (1.0m spacing)
     if (typeof THREE.GridHelper === 'function') {
-      const grid = new GridHelper(12, 10, 0x00D4FF, 0x3D4858);
+      const grid = new GridHelper(12, 10, 0x00A3E0, 0xC4D1E0);
       if (grid.material) {
         grid.material.opacity = 0.25;
         grid.material.transparent = true;
@@ -408,8 +420,8 @@ class LobbyFPSRoom {
     const MeshStandardMaterial = THREE.MeshStandardMaterial || THREE.Object3D;
 
     this.ceilingMaterial = new MeshStandardMaterial({
-      color: 0x1F242C,
-      roughness: 0.9,
+      color: 0xFAEDCD, // Cleanroom bright architectural ceiling
+      roughness: 0.5,
       metalness: 0.05
     });
 
@@ -471,9 +483,9 @@ class LobbyFPSRoom {
     const MeshStandardMaterial = THREE.MeshStandardMaterial || THREE.Object3D;
 
     this.wallMaterial = new MeshStandardMaterial({
-      color: 0x2D3440,
-      roughness: 0.75,
-      metalness: 0.08
+      color: 0xF8F3F0, // Cleanroom bright architectural white wall
+      roughness: 0.55,
+      metalness: 0.05
     });
 
     const H = this.room.height;
@@ -523,7 +535,7 @@ class LobbyFPSRoom {
     this.scene.add(this.northLintel);
 
     // Architectural Trim / Baseboards along floor perimeter
-    const baseboardMat = new THREE.MeshStandardMaterial({ color: 0x151920, roughness: 0.3, metalness: 0.5 });
+    const baseboardMat = new THREE.MeshStandardMaterial({ color: 0x014BAA, roughness: 0.35, metalness: 0.3 });
     const bbSouth = new THREE.Mesh(new BoxGeometry(12.0, 0.12, 0.04), baseboardMat);
     bbSouth.position.set(0, 0.06, 16.98);
     this.scene.add(bbSouth);
@@ -1251,6 +1263,9 @@ class LobbyFPSRoom {
 
   onKeyDown(e) {
     const code = e.code;
+    if (code === 'KeyV' || e.key === 'v' || e.key === 'V') {
+      this.toggleCameraMode();
+    }
     if (code === 'KeyW' || code === 'ArrowUp') this.keys.forward = true;
     if (code === 'KeyS' || code === 'ArrowDown') this.keys.backward = true;
     if (code === 'KeyA') this.keys.left = true;
@@ -1314,10 +1329,19 @@ class LobbyFPSRoom {
     }
   }
 
-  toggleCameraMode() {
-    this.cameraMode = (this.cameraMode === 'third_person') ? 'first_person' : 'third_person';
+  toggleCameraMode(forcedMode = null) {
+    if (forcedMode) {
+      this.cameraMode = forcedMode;
+    } else {
+      this.cameraMode = (this.cameraMode === 'third_person') ? 'first_person' : 'third_person';
+    }
     if (this.localAvatar) {
       this.localAvatar.visible = (this.cameraMode === 'third_person');
+    }
+    const btn = typeof document !== 'undefined' ? document.getElementById('btnToggleCameraView') : null;
+    if (btn) {
+      btn.classList.toggle('first-person', this.cameraMode === 'first_person');
+      btn.title = this.cameraMode === 'third_person' ? 'Toggle Camera Mode [V] (Current: 3rd Person)' : 'Toggle Camera Mode [V] (Current: 1st Person)';
     }
   }
 
@@ -1406,11 +1430,77 @@ class LobbyFPSRoom {
       this.onCrossCleanroomBoundary();
     }
 
-    // Sync camera position & orientation
+    // --- Local Character Avatar Position & Locomotion Animation ---
+    if (this.localAvatar) {
+      this.localAvatar.position.set(this.player.pos.x, 0, this.player.pos.z);
+      this.localAvatar.rotation.y = this.player.yaw + Math.PI;
+
+      // Head & Neck Pitch
+      if (this.avatarBones.head) {
+        const initHeadX = this.initialBoneRot['Head'] ? this.initialBoneRot['Head'].x : 0;
+        this.avatarBones.head.rotation.x = initHeadX - this.player.pitch * 0.75;
+      }
+      if (this.avatarBones.neck) {
+        const initNeckX = this.initialBoneRot['Neck'] ? this.initialBoneRot['Neck'].x : 0;
+        this.avatarBones.neck.rotation.x = initNeckX - this.player.pitch * 0.25;
+      }
+
+      // Locomotion animations
+      const isMoving = len > 0;
+      if (isMoving) {
+        this.walkCycle += dt * (this.keys.sprint ? 14 : 9.5);
+        const stride = this.keys.sprint ? 0.62 : 0.42;
+        const phase = Math.sin(this.walkCycle);
+        const b = this.avatarBones;
+        const inits = this.initialBoneRot;
+
+        if (b.leftUpLeg) b.leftUpLeg.rotation.x = (inits['LeftUpLeg']?.x || 0) + phase * stride;
+        if (b.rightUpLeg) b.rightUpLeg.rotation.x = (inits['RightUpLeg']?.x || 0) - phase * stride;
+        if (b.leftLeg) b.leftLeg.rotation.x = (inits['LeftLeg']?.x || 0) + Math.max(0, -phase) * 0.55;
+        if (b.rightLeg) b.rightLeg.rotation.x = (inits['RightLeg']?.x || 0) + Math.max(0, phase) * 0.55;
+
+        const armStride = this.keys.sprint ? 0.45 : 0.28;
+        if (b.leftArm) b.leftArm.rotation.x = (inits['LeftArm']?.x || 0) - phase * armStride;
+        if (b.rightArm) b.rightArm.rotation.x = (inits['RightArm']?.x || 0) + phase * armStride;
+        if (b.hips) b.hips.position.y = this.baseHipsY + Math.abs(Math.sin(this.walkCycle * 2)) * 0.025;
+      } else {
+        const damp = 0.18;
+        const b = this.avatarBones;
+        const inits = this.initialBoneRot;
+        if (b.leftUpLeg) b.leftUpLeg.rotation.x += ((inits['LeftUpLeg']?.x || 0) - b.leftUpLeg.rotation.x) * damp;
+        if (b.rightUpLeg) b.rightUpLeg.rotation.x += ((inits['RightUpLeg']?.x || 0) - b.rightUpLeg.rotation.x) * damp;
+        if (b.leftLeg) b.leftLeg.rotation.x += ((inits['LeftLeg']?.x || 0) - b.leftLeg.rotation.x) * damp;
+        if (b.rightLeg) b.rightLeg.rotation.x += ((inits['RightLeg']?.x || 0) - b.rightLeg.rotation.x) * damp;
+        if (b.leftArm) b.leftArm.rotation.x += ((inits['LeftArm']?.x || 0) - b.leftArm.rotation.x) * damp;
+        if (b.rightArm) b.rightArm.rotation.x += ((inits['RightArm']?.x || 0) - b.rightArm.rotation.x) * damp;
+        if (b.hips) b.hips.position.y += (this.baseHipsY - b.hips.position.y) * damp;
+      }
+    }
+
+    // Sync camera position & orientation (Third Person character focus vs First Person)
     if (this.camera) {
-      this.camera.position.set(this.player.pos.x, this.player.height, this.player.pos.z);
-      this.camera.rotation.y = this.player.yaw;
-      this.camera.rotation.x = this.player.pitch;
+      if (this.cameraMode === 'third_person') {
+        const pitchClamped = Math.max(-0.62, Math.min(0.65, this.player.pitch));
+        const horizDist = this.cameraDistance * Math.cos(pitchClamped);
+        const vertDist = this.cameraDistance * Math.sin(pitchClamped);
+
+        let camX = this.player.pos.x + Math.sin(this.player.yaw) * horizDist;
+        let camZ = this.player.pos.z + Math.cos(this.player.yaw) * horizDist;
+        let camY = Math.max(0.45, this.cameraHeightOffset - vertDist);
+
+        // Clamp camera position inside room boundaries (X in [-5.5, 5.5], Z in [7.4, 16.6])
+        camX = Math.max(-5.5, Math.min(5.5, camX));
+        camZ = Math.max(7.4, Math.min(16.6, camZ));
+
+        this.camera.position.set(camX, camY, camZ);
+        this.camera.lookAt(this.player.pos.x, 1.45, this.player.pos.z);
+        if (this.localAvatar) this.localAvatar.visible = true;
+      } else {
+        this.camera.position.set(this.player.pos.x, this.player.height, this.player.pos.z);
+        this.camera.rotation.y = this.player.yaw;
+        this.camera.rotation.x = this.player.pitch;
+        if (this.localAvatar) this.localAvatar.visible = false;
+      }
     }
 
     // Update door slide animation
@@ -1544,6 +1634,9 @@ class LobbyFPSRoom {
 
     this.remotePlayers.set(socketId, rData);
     this.createRealisticRemoteAvatar(socketId, pData, rData);
+    if (typeof window !== 'undefined' && typeof window.updateLobbyWaitingState === 'function') {
+      window.updateLobbyWaitingState();
+    }
   }
 
   updateRemotePlayer(socketId, posData) {
@@ -1584,6 +1677,9 @@ class LobbyFPSRoom {
     }
     this.remotePlayers.delete(socketId);
     console.log(`[3D LOBBY] Removed remote player (${socketId})`);
+    if (typeof window !== 'undefined' && typeof window.updateLobbyWaitingState === 'function') {
+      window.updateLobbyWaitingState();
+    }
   }
 
   clearRemotePlayers() {
@@ -1770,7 +1866,119 @@ class LobbyFPSRoom {
     loader.load('3D-assets/nancy-wheeler/source/64de1345c603b299c004f2d6.glb', onParsed);
   }
 
-    destroy() {
+    // --- 3D Local Player Avatar Implementation for Third Person View ---
+  initLocalAvatar(retries = 0) {
+    const THREE = this.getThree();
+    if (!THREE) return;
+    const gltfLoaderClass = (typeof window !== 'undefined' && window.THREE?.GLTFLoader) || THREE.GLTFLoader;
+    if (typeof gltfLoaderClass === 'undefined' && retries < 40) {
+      setTimeout(() => this.initLocalAvatar(retries + 1), 100);
+      return;
+    }
+
+    const localId = (typeof window !== 'undefined' && window.gameState && window.gameState.localAvatarId) || 'boy_1';
+    const preset = (typeof window !== 'undefined' && window.AvatarSystem)
+      ? window.AvatarSystem.getPreset(localId)
+      : { id: 'boy_1', gender: 'male', role: 'GSFC FLIGHT COMMANDER', modelType: 'male', suitTrimColor: 0x0284c7 };
+
+    const onModelSuccess = (gltf) => {
+      try {
+        const model = gltf.scene;
+        model.scale.set(1.0, 1.0, 1.0);
+
+        model.traverse((child) => {
+          if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+            child.frustumCulled = false;
+            if (child.material) {
+              if (Array.isArray(child.material)) {
+                child.material.forEach((m) => {
+                  if (m) m.roughness = Math.max(0.3, m.roughness || 0.5);
+                });
+              } else {
+                child.material.roughness = Math.max(0.3, child.material.roughness || 0.5);
+              }
+            }
+          }
+          if (child.isBone) {
+            const name = child.name;
+            if (name === 'Head') this.avatarBones.head = child;
+            else if (name === 'Neck') this.avatarBones.neck = child;
+            else if (name === 'LeftUpLeg') this.avatarBones.leftUpLeg = child;
+            else if (name === 'RightUpLeg') this.avatarBones.rightUpLeg = child;
+            else if (name === 'LeftLeg') this.avatarBones.leftLeg = child;
+            else if (name === 'RightLeg') this.avatarBones.rightLeg = child;
+            else if (name === 'LeftArm') this.avatarBones.leftArm = child;
+            else if (name === 'RightArm') this.avatarBones.rightArm = child;
+            else if (name === 'Spine' || name === 'Spine1') this.avatarBones.spine = child;
+            else if (name === 'Hips') {
+              this.avatarBones.hips = child;
+              this.baseHipsY = child.position.y;
+            }
+            this.initialBoneRot[name] = child.rotation.clone();
+          }
+        });
+
+        if (this.localAvatar && this.scene) {
+          this.scene.remove(this.localAvatar);
+        }
+
+        this.localAvatar = model;
+        this.localAvatar.position.set(this.player.pos.x, 0, this.player.pos.z);
+        this.localAvatar.rotation.y = this.player.yaw + Math.PI;
+        this.localAvatar.visible = (this.cameraMode === 'third_person');
+        if (this.scene) {
+          this.scene.add(this.localAvatar);
+        }
+        console.log('[3D LOBBY] 3D Local Character Avatar loaded successfully!');
+      } catch (err) {
+        console.error('[3D LOBBY] onModelSuccess error:', err);
+      }
+    };
+
+    if (typeof gltfLoaderClass !== 'undefined') {
+      const loader = new gltfLoaderClass();
+      if (typeof window !== 'undefined' && window.AvatarSystem) {
+        window.AvatarSystem.loadModelForPreset(preset, loader, onModelSuccess, (err) => {
+          this.loadAvatarFromFallback(loader, onModelSuccess);
+        });
+        return;
+      }
+      this.loadAvatarFromFallback(loader, onModelSuccess);
+    }
+  }
+
+  loadAvatarFromFallback(loader, onModelSuccess) {
+    const parseBase64Data = (dataUri) => {
+      try {
+        const base64Index = dataUri.indexOf('base64,');
+        if (base64Index === -1) return null;
+        const b64 = dataUri.substring(base64Index + 7);
+        const binStr = window.atob(b64);
+        const len = binStr.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
+        return bytes.buffer;
+      } catch (e) {
+        return null;
+      }
+    };
+
+    if (typeof window !== 'undefined' && window.AVATAR_GLB_DATA) {
+      const buf = parseBase64Data(window.AVATAR_GLB_DATA);
+      if (buf) {
+        loader.parse(buf, '', onModelSuccess, (err) => console.warn('Failed parsing avatar in lobby:', err));
+        return;
+      }
+    }
+
+    loader.load('3D-assets/nancy-wheeler/source/64de1345c603b299c004f2d6.glb', onModelSuccess, undefined, (err) => {
+      console.warn('Fallback GLB failed in lobby:', err);
+    });
+  }
+
+  destroy() {
     this.stop();
 
     if (this.doorCloseTimeout) {
