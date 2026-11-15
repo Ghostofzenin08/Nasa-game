@@ -2,6 +2,16 @@
   <img src="assets/images/Space Apps Logo Color and White motif.png" alt="NASA Space Apps Challenge Logo" width="480">
 </p>
 
+<p align="center">
+  <b>Horizon-X</b> is an interactive 3D aerospace engineering simulation and educational mission design game developed for the NASA Space Apps Challenge. Players collaborate in real-time across Mechanical, Electronic, and Network engineering departments inside a virtual NASA Goddard Space Flight Center cleanroom to design, procure, assemble, and launch the Hubble Space Telescope into Low Earth Orbit.
+</p>
+
+<p align="center">
+  <b>Technologies Used:</b> WebGL &bull; Three.js &bull; JavaScript (ES6+) &bull; HTML5 &bull; CSS3 &bull; NASA GMAT R2026a &bull; WebSocket Relay &bull; ReadyPlayerMe &bull; Vercel Edge
+</p>
+
+---
+
 # Horizon-X: NASA Space Apps Challenge
 
 ## Introduction of the Challenge
@@ -37,9 +47,7 @@ Horizon-X strictly incorporates the official data, tools, datasets, and systems-
 - JPL Concept Maturity Levels (CML 1 through 4): Guides the progressive mission lifecycle from initial concept definition (CML 1) and project constraint feasibility (CML 2) to multi-tier procurement trade studies (CML 3) and point-design subsystem assembly (CML 4).
 - GSFC Mission Design Lab (MDL): Provides the collaborative concurrent engineering model used across the cleanroom, where multidisciplinary desks resolve subsystem dependencies simultaneously.
 - A Learning Game About Telescopes (Webb: Build It Yourself): Informs the core educational mechanic wherein scientific targets (ultraviolet, optical, infrared, or X-ray) dictate physical hardware requirements, sensor choices, and thermal management.
-- NASA CubeSat 101 and Workmanship Standards: Enforces authentic technical directives, including NASA-STD-5020 for structural threaded fastener preloads and NASA-STD-8739 for high-reliability soldering, cable harness shielding, and fiber splicing.
 - NASA Mission Viz and 3D/VR Visualization Challenge: Guides spatial navigation, chronological event staging, and mobile-friendly virtual joystick kinematics.
-- Canadian Space Agency (CSA) Digital Frameworks: Informs gamification balancing, error handling without dead ends, and accessible shift timer mechanics.
 
 ---
 
@@ -69,12 +77,19 @@ Each official NASA resource is concretely implemented within the Horizon-X appli
 
 ---
 
-## Live and Development Web Application Information
+## Technologies and Development Information
 
-### Production Deployments
-The application is deployed across global content delivery networks and is accessible without any software installation:
-- Primary Production Deployment (Vercel Edge Network): https://nasagame.vercel.app
-- Alternative Production Deployment (Firebase Hosting): https://na-game-sa.web.app
+### Core Technologies
+- 3D Graphics and Spatial Visualization: WebGL, Three.js
+- Web Application Framework: Modern Vanilla JavaScript (ES6+), HTML5, CSS3
+- Orbital Trajectory Engine: NASA General Mission Analysis Tool (GMAT R2026a)
+- Real-Time Multiplayer Networking: WebSockets, Socket.IO Relay
+- 3D Astronaut Geometry and Avatars: ReadyPlayerMe
+- Global Cloud Hosting and Delivery: Vercel Edge Network
+
+### Production Deployment
+The application is deployed globally and is accessible instantly without any software installation:
+- Production Deployment (Vercel Edge Network): https://nasagame.vercel.app
 
 ### Technical Platform Architecture
 - Web-First Engine: Built entirely using modern web standards including HTML5, CSS3, and WebGL with Three.js. Runs natively in all modern desktop and mobile web browsers without compilation or plugins.
